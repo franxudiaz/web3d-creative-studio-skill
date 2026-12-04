@@ -43,6 +43,21 @@ Before declaring a web project complete, verify:
 - [ ] **Contrast & Accessibility**: ≥ 4.5:1 text contrast over shaders, `prefers-reduced-motion: reduce` respected, `focus-visible` clean.
 - [ ] **SEO & Production Hygiene**: `<title>`, description, OpenGraph `1200×630`, JSON-LD, semantic `sr-only` fallback for pure SPAs, clean `public/` folder.
 
+## Live Interactive Showcase Gallery (`showcase/`)
+
+This skill includes a **self-contained live visual catalog** at `showcase/index.html` served by `showcase/server.mjs` (`http://localhost:5174/`).
+
+Whenever the user asks to **see examples** of effects (e.g. *"enséñame ejemplos de cursores"*, *"quiero ver fondos"*, *"muéstrame los efectos de la skill"*):
+1. Start the showcase server outside the sandbox as a daemon (if not already running):
+   `node C:\Users\franx\.gemini\config\skills\web3d-creative-studio\showcase\server.mjs`
+2. Give the user the direct filtered URL so they can test every effect live and copy its exact codename:
+   - All effects: `http://localhost:5174/`
+   - Cursors & Particles: `http://localhost:5174/?category=cursors`
+   - Backgrounds & Atmospheres: `http://localhost:5174/?category=backgrounds`
+   - Transitions & Preloaders: `http://localhost:5174/?category=transitions`
+   - Typography & Widgets: `http://localhost:5174/?category=typography`
+3. Whenever a **new effect** is added to `references/shaders-and-effects.md`, also add a live playable entry for it in `showcase/index.html` with its exact codename before pushing to GitHub.
+
 ## Self-Improvement & Knowledge Capture Loop
 
 This skill is a **living studio playbook** versioned at `https://github.com/franxudiaz/web3d-creative-studio-skill.git`.

@@ -1,6 +1,16 @@
 # Shaders, GPU Effects & Audio Recipes
 
-## 1. GPU Ping-Pong FBO Particle Cursor (*The Spirit* 1:1 Port)
+## Catálogo Rápido de Efectos (Nombres Característicos)
+
+- **Cursor & Partículas GPU:** `Spirit Smoke FBO` (#1) · `Plasma Ribbon Cursor (KKQaGrE)` (#11) · `Lightning Bolt Cursor` (#14) · `Chiaroscuro 3D Logo` (#9)
+- **Transiciones & Revelado:** `Ink-Smoke Dissolve` (#2) · `Liquid Ink-Blot Wordmark` (#8)
+- **Tipografía & UI Interactiva:** `Neon Letter Ignition` (#6) · `Spotlight Text Reveal` (#12) · `Tracking Eyes Widget` (#13)
+- **Fondos & Preloaders:** `Neuro Noise Space` (#3) · `Luxury Neuro Silk` (#10) · `Polar fBm Ring Preloader` (#4) · `Storm Rain WebGL` (#15) · `Halcyon Flow Gradient` (#16)
+- **Post-Proceso, Movimiento & Audio:** `Liquid Water Refraction` (#5) · `Hyperspace Warp Tunnel` (#5) · `Reactive Space Audio` (#7)
+
+---
+
+## 1. `Spirit Smoke FBO` — GPU Ping-Pong FBO Particle Cursor (*The Spirit* 1:1 Port)
 
 - **Architecture**: Two `WebGLRenderTarget`s (`spiritRtA` / `spiritRtB`) swapped each frame with an orthographic simulation pass (`THREE.NoBlending`, `depthTest: false`, `depthWrite: false`).
 - **Precision**: Prefer `THREE.FloatType` when `EXT_color_buffer_float` (WebGL2) or `OES_texture_float` (WebGL1) is available; fallback to `THREE.HalfFloatType`.
@@ -75,3 +85,39 @@
   - **Cleanest integration**: Put the `Points` mesh in its own `pcScene` + `pcCamera` (`fov = 50, z = 50`) and render it right after your main scene/post-processing pass (`renderer.autoClear = false; renderer.clearDepth(); renderer.render(pcScene, pcCamera);`).
 - **Exact `KKQaGrE` Parameters**: `coordScale: 0.5`, `noiseIntensity: 0.001`, `pointDecay: 0.0025`, `pointSize: 5.0` (exact `gl_PointSize = max(0.0, vPos.w) * (vVel.w + 0.5) * uPointSize;` WITHOUT multiplying by `pixelRatio`), `uTime = elapsed * 0.1`, and `uMouse.lerp(pcMouseTarget, 0.05)` for the signature comet whip.
 - **White-Hot Core with Dynamic Theme Colors**: Use `AdditiveBlending` + hard circle discard (`if (dist > 0.5) discard;`) + a high-contrast RGB triad rotated around the active theme color (`uColorHead = activeColor`, `uColorA = hue + 0.33`, `uColorB = hue + 0.66`) so dense overlapping particles burn blazing white-hot down the spine while fanning into colorful nebula dust.
+
+## 12. `Spotlight Text Reveal` — Unclipped Radial Glow Typography (Framer `CursorReveal` 1:1)
+
+- **Signature Look**: Dimmed editorial headline or subtitle that lights up with a smooth lerped spotlight halo (`--x`, `--y`, `--r`) as the cursor glides over it, with zero WebGL overhead (pure CSS Mask + `requestAnimationFrame`).
+- **Two-Layer + Unmasked Glow Architecture**:
+  - **Base Layer**: Text rendered in `dim` color (e.g. `#3d4c63`).
+  - **Unmasked Glow Wrapper** (`position: absolute; inset: 0; pointer-events: none;`): Holds `filter: drop-shadow(0 0 10px bright) drop-shadow(0 0 24px bright)` (scaled by `glowStrength`).
+    - **CRITICAL Trick**: Put the glow `drop-shadow` on the **unmasked parent wrapper**, NEVER `text-shadow` on the masked text itself — otherwise the glow gets hard-clipped to the font's bounding box!
+  - **Masked Bright Layer**: Identical text in `bright` color (`#eef3fb`, `#34d399`, `#f5d487`, etc.) with `mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 0%, #000 22%, transparent 68%)`.
+- **Motion Physics**: Snap `--x`/`--y` on `pointerenter` and open `--r` to `radius` (`~90–120px`), smoothly lerp `current += (target - current) * follow` (`follow = 0.20`) on `pointermove`, and collapse `--r` to `0px` on `pointerleave`.
+
+## 13. `Tracking Eyes Widget` — Interactive Cursor-Following Eyes (Framer `eyes-ZYGv` 1:1)
+
+- **Signature Look**: Playful pair of pill-shaped oval eyes (`24×36 px` each, `56×36 px` pair, scalable via `--eye-scale`) with oval pupils (`16×22 px`) and a crisp `3×3 px` specular catchlight glint — ideal inline inside hero headlines (`L 👀 KING GOOD`), navbars, or brand mascots.
+- **Tracking Math**: Each eye computes its own independent center (`cx, cy` via `getBoundingClientRect()`), vector `(dx, dy)` to the pointer, `angle = Math.atan2(dy, dx)`, and clamps movement elliptically inside the sclera (`maxX = width * 0.17`, `maxY = height * 0.20`, scaled by `min(1, hypot(dx, dy) / (width * 1.4))`) with smooth `lerp` (`0.25`) in `requestAnimationFrame`.
+- **Polish**: Add an optional organic blink every `3.2–5.8 s` (`scaleY(0.08)` for `120 ms`) and CSS variable theming (`--sclera`, `--pupil`, `--glint`) to match Classic White, Cyber Neon, or Warm Editorial palettes.
+
+## 14. `Lightning Bolt Cursor` — Electric Arrow & Branching Bolt Trail (Canvas 2D 60fps)
+
+- **Signature Look**: Custom cursor arrow polygon (`[(0,0),(0,18),(5,14),(9,23),(12,21),(8,12),(15,12),(0,0)]`) drawn from live crackling lightning segments, trailing a chain of branching electric bolts (`trailLength = 12`) with white-hot cores and neon glow (`#3e1ee3` electric violet, `#10b981` emerald, `#22d3ee` tesla cyan).
+- **Performance Rule**: Render everything on a single DPR-scaled full-screen `<canvas>` instead of mounting dozens of React `<svg>` nodes per frame (zero DOM churn, silky 60fps).
+- **Bolt Algorithm**: For each segment `(p1 -> p2)`, subdivide into `steps = max(3, ceil(dist / 5))` with perpendicular jitter `min(dist * 0.3, 10)`, spawn secondary 2-segment forked branches with `20%` probability when `dist > 15`, and stroke twice (`ctx.shadowColor = color`, outer colored glow stroke `thickness * 1.9` + inner pure `#ffffff` core `thickness`).
+
+## 15. `Storm Rain WebGL` — Depth-Layered Raindrops, Splashes, Cursor Light & Lightning (Framer `RainEffect` 1:1)
+
+- **Architecture**: Single pure WebGL 1.0 draw call (`gl.POINTS`) combining two particle types (`a_type = 0` raindrops, `a_type = 1` bottom-edge splashes) with per-particle depth `a_depth ∈ [0, 1]` and mouse parallax (`parallaxStrength = (1.5 - a_depth) * 0.15`).
+- **Drop & Splash Shading**:
+  - Raindrops rotate `gl_PointCoord` along `atan(v_velocity.y, v_velocity.x) - PI/2`, shape a tapered teardrop (`taper = smoothstep(0.4, -0.4, rotated.y)`) with fading tail + `exp(-glowDist * 6.0)` specular core.
+  - When a raindrop hits `y < -1`, spawn `3..6` splash droplets into the splash pool with upward radial velocity + downward gravity (`vy -= 0.0015`, `life -= 0.03`).
+- **Atmosphere**: Inverse-square cursor spotlight (`1 / (1 + d² / r²)`) illuminating nearby drops/splashes, plus a double-flicker storm lightning state machine (`0–100ms: 1.0`, `100–150ms: 0.0`, `150–200ms: 0.6`, `200–250ms: 0.0`) tinting both clearColor and droplets. Pause automatically off-screen via `IntersectionObserver`.
+
+## 16. `Halcyon Flow Gradient` — WebGL Domain-Warped Liquid Silk Gradient (Framer `Halcyon` 1:1)
+
+- **Signature Look**: Ultra-smooth liquid aurora / mesh gradient with subtle volumetric highlights (`col *= 0.74 + 0.40 * r.x`) and animated film grain (`(hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * u_grain`), rendered on a single full-screen WebGL triangle (`[-1,-1, 3,-1, -1,3]`).
+- **Shader**: Double domain-warped 5-octave 2D fBm (`q`, `r`, `f = fbm(p + u_warp * r)`) mapped smoothly across 2–5 palette stops via `smoothstep` + contrast polish `(col - 0.5) * 1.08 + 0.5`.
+- **12 Curated Presets**: `Midnight Aurora`, `Acid Lime`, `Neon Magenta`, `Plasma Violet`, `Soft Bloom`, `Morning Haze`, `Mint Cloud`, `Sunset Drive`, `Vaporwave`, `Solar Flare`, `Ember`, `Arctic`. Always provide a CSS `linear-gradient` fallback and pause off-screen via `IntersectionObserver` (`rootMargin: "200px"`).

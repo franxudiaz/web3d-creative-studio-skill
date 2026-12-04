@@ -51,3 +51,18 @@
 - Decode MP3 into an `AudioBuffer`, automatically trim leading/trailing silence samples, and loop seamlessly with crossfaded `BufferSource` nodes.
 - **Click/Tap Whammy-Bar Pitch-Bend**: Detune `-115 cents` + wah `BiquadFilterNode` sweep ONLY on pointer click/tap. Always use `linearRampToValueAtTime` / `setTargetAtTime` on `detune` — NEVER `exponentialRampToValueAtTime` (throws errors on `0` or negative values!).
 - **Scene Muffling**: Modulate low-pass filter cutoff dynamically using `airlockDarkness` / `isModalOpen` so sound feels muffled in space/smoke transitions and crisp inside interiors.
+
+## 8. Navier-Stokes Liquid Ink-Blot Wordmark Reveal (`FluidRevealCanvas` — Proven in HomiotV3 & San Gracia)
+
+- **Pipeline**: 5-pass WebGL Navier-Stokes solver (`Splat → Advection → Divergence → Pressure Jacobi → Gradient Subtract → Composite`) over two full-bleed textures: `uBaseTexture` (monumental offscreen-canvas brand wordmark) and `uRevealTexture` (rich brand artwork underneath).
+- **Razor-Sharp `noth.in` Ink-Blot Edge**: Instead of muddy alpha fade, threshold the fluid dye with `float mask = smoothstep(0.50, 0.515, dye * 4.5); gl_FragColor = mix(baseColor, revealColor, mask);` for crisp liquid cutouts.
+- **Exact Wordmark-to-Art Alignment**: Match horizontal span proportionally (`scaleX = (width * 0.918) / Math.max(rawTotalW, 1)`) so the canvas-drawn letters line up pixel-for-pixel with custom artwork underneath. Mark the canvas container `data-lenis-prevent-touch` on mobile so dragging reveals liquid without hijacking scroll.
+
+## 9. 3D Chiaroscuro Particle Logo from a Flat PNG (`ParticleLogoCanvas` — Proven in San Gracia)
+
+- **Baked 3D Bevel Heightmap (`computeBevelShading`)**: Compute a distance-from-edge bevel heightmap and directional studio lighting per pixel from any transparent PNG logo silhouette. Lit stroke ridges receive permanent **large bright particles** (`mix(0.28, 1.38, pow(shade, 1.2))`), while shaded undersides get **tiny fine particles**—creating crisp 3D depth with zero blurry halo (`smoothstep(0.0, 0.09, 0.5 - distance(vUv, vec2(0.5)))`).
+- **Dual Interaction**: Combine a persistent `uTouch` trail canvas with direct radial cursor repulsion (`easeExpoOut` + Z pop-out) and subtle `snoise` idle breathing masked down (`calmMask = 1.0 - min(1.0, t * 2.0)`) when the user touches the logo.
+
+## 10. Warm Luxury Neuro Silk & Golden Polar Preloader (Proven in San Gracia)
+
+- Adapts Neuro Noise and Polar fBm for luxury wellness/editorial brands (not just dark sci-fi): use warm obsidian base (`vec3(0.051, 0.043, 0.039)`), 14-octave rotational `neuroShape` at slow tempo (`uTime * 0.12`), warm radial vignette, and a `gold / pearl / rose` palette (`vec3(0.84, 0.70, 0.49)`, `vec3(0.98, 0.94, 0.88)`, `vec3(0.79, 0.61, 0.56)`).

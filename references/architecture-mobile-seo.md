@@ -41,3 +41,14 @@
 
 - Ensure local `git config user.name` and `user.email` match the GitHub account owner so Vercel Hobby auto-deploys are never blocked.
 - Keep `public/` clean of unused backups or test audio files before committing.
+
+## 7. Proven Product Storytelling & Interactive Widget Patterns (HomiotV3 & San Gracia)
+
+- **Priority-Loaded 40-Frame Scroll Image Sequence (`Hero.tsx` — HomiotV3)**:
+  - Load frame `01.png` immediately with `decoding="async"` so the hero emerges with instant First Paint; wait `120ms` and silently preload frames `02..40` + reveal artwork in the background.
+  - Map scroll progress (`[0, 0.12] → [0, 39]`) with a deliberate ~3-step hold (`0.12 → 0.15`) before scaling out into a 3D logo—and only mount/activate the `Logo3D` WebGL loop while `p ∈ [0.08, 0.30]` (`0%` GPU outside its window).
+- **Organimo-Style 3D Centerpiece Journey + Live Lighting Switcher (`TableJourneySection.tsx` — San Gracia)**:
+  - Structure 5 full-viewport `100dvh` chapters orbiting a single 3D GLB centerpiece (`pointer-events-none` stage with alternating left/right `pointer-events-auto` glassmorphic editorial cards).
+  - End with a **360° Free-Inspect Sanctuary** featuring an open central drag zone and a 3-preset **Lighting Mood Switcher** (*Ámbar / Zen / Estudio*). Tag every UI overlay inside the 360° section with `data-no-orbit` so clicking buttons never rotates the 3D scene.
+- **Autonomous-Yet-Interactive Product Widgets (`ClimateWidgetHA.tsx` — HomiotV3)**:
+  - For SaaS/IoT/hardware showcases, build a real interactive SVG widget (e.g., 260° Home Assistant thermostat arc via `describeArc` + `polarToCartesian`) that runs an autonomous realistic demo choreography (switching modes, lerping temperature, flashing pressed buttons) when visible, and immediately pauses choreography (`manualPauseUntil`) whenever a real visitor interacts with it.

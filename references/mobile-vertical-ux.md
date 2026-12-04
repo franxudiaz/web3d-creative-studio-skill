@@ -61,3 +61,21 @@ function updateResponsiveCamera(camera: THREE.PerspectiveCamera, width: number, 
   - Prefer `THREE.HalfFloatType` (with `UnsignedByteType` fallback) on iOS Safari when `EXT_color_buffer_float` is unsupported.
 - **Handle `webglcontextlost`**: Listen to `canvas.addEventListener('webglcontextlost', e => e.preventDefault())` and restore cleanly if iOS suspends the tab in background.
 - **Real-Device Testing**: Test portrait layouts not just in Chrome DevTools (`390×844` / `360×800`), but on a real phone over local Wi-Fi using `npm run dev -- --host`.
+
+---
+
+## 6. Controlled Step-by-Step Mobile Touch Scroll (`useMobileStepScroll` — Proven in HomiotV3)
+
+On portrait mobile, native momentum flicks easily blast past an entire pinned sticky 3D sequence in one swipe. Use a **1-swipe = 1-scene** step controller when `window.innerWidth <= 768 || matchMedia('(pointer: coarse)')`:
+
+- **Escape Hatch for Interactive Canvases**: Ignore touch gestures starting inside `[data-lenis-prevent-touch]` (e.g., interactive fluid reveals or 3D inspect zones) so users can draw/drag freely without triggering a page jump.
+- **Vertical Swipe Guard**: Only intercept single-finger predominantly vertical swipes (`Math.abs(dy) > 8 && Math.abs(dy) > dx`), committing a step once `Math.abs(dy) >= 58 && Math.abs(dy) > dx * 1.25`.
+- **Safe Sticky Clamping**: Compute `maxPinnedY = Math.max(baseTop, baseTop + h - vh - 2)` so sticky stops never overshoot and leak the section underneath.
+- **Cinematic Easing**: Glide between stops with `easeInOutCubic` (`820ms` standard, `1250ms` for multi-frame hero opening sequences) and lock new gestures briefly (`120ms`) on settle.
+
+## 7. Hybrid Sticky + Normal-DOM `SectionRail` (Proven in HomiotV3 & San Gracia)
+
+For sites that combine a tall pinned sticky scrollytelling container with normal-flow sections below:
+- Place a fixed right-edge vertical rail (`fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-[70]`), rendering a glowing vertical pill (`w-[4px] h-7`) for the active section and subtle dots (`w-2 h-2`) for inactive ones, each wrapped in a `p-2` button with `focus-visible:ring-1`.
+- Track active state via a single `requestAnimationFrame`-throttled scroll listener: check normal-flow DOM sections below (`getBoundingClientRect().top <= vh * 0.5`) first, then fall back to `scrollY / stickyEl.offsetHeight` progress bands inside the sticky container.
+- Jump smoothly to sticky chapters via `window.scrollTo({ top: stickyEl.offsetTop + stickyEl.offsetHeight * stickyProgress, behavior: 'smooth' })` and to normal sections via `scrollIntoView({ behavior: 'smooth' })`.

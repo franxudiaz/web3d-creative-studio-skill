@@ -66,3 +66,12 @@
 ## 10. Warm Luxury Neuro Silk & Golden Polar Preloader (Proven in San Gracia)
 
 - Adapts Neuro Noise and Polar fBm for luxury wellness/editorial brands (not just dark sci-fi): use warm obsidian base (`vec3(0.051, 0.043, 0.039)`), 14-octave rotational `neuroShape` at slow tempo (`uTime * 0.12`), warm radial vignette, and a `gold / pearl / rose` palette (`vec3(0.84, 0.70, 0.49)`, `vec3(0.98, 0.94, 0.88)`, `vec3(0.79, 0.61, 0.56)`).
+
+## 11. `threejs-toys` `Particles Cursor` (`KKQaGrE`) 1:1 GPU Port (`GPUComputationRenderer` + `psrdnoise3`)
+
+- **Engine**: Port directly inside your existing `WebGLRenderer` using `three/examples/jsm/misc/GPUComputationRenderer.js` (`512 × 512 = 262,144` particles on PC, `192 × 192 = 36,864` on mobile) with Stefan Gustavson's exact `psrdnoise3` analytic gradient velocity shader (`vel.xyz += grad * uNoiseIntensity * pos.w`).
+- **CRITICAL Camera/Scale Secret (NEVER mount inside a close-up 3D camera!)**:
+  - `threejs-toys` uses a dedicated **`PerspectiveCamera(50, aspect, 0.1, 1000)` at `camera.position.z = 50`** (`wHeight = 46.6307`, `pos.z = 0.0`). Putting `particlesCursor` inside a closer scene camera (e.g. `z = 2.45` or `z = 5`) zooms the simulation 10× too close and lets `vel.z` explode particles across the entire screen!
+  - **Cleanest integration**: Put the `Points` mesh in its own `pcScene` + `pcCamera` (`fov = 50, z = 50`) and render it right after your main scene/post-processing pass (`renderer.autoClear = false; renderer.clearDepth(); renderer.render(pcScene, pcCamera);`).
+- **Exact `KKQaGrE` Parameters**: `coordScale: 0.5`, `noiseIntensity: 0.001`, `pointDecay: 0.0025`, `pointSize: 5.0` (exact `gl_PointSize = max(0.0, vPos.w) * (vVel.w + 0.5) * uPointSize;` WITHOUT multiplying by `pixelRatio`), `uTime = elapsed * 0.1`, and `uMouse.lerp(pcMouseTarget, 0.05)` for the signature comet whip.
+- **White-Hot Core with Dynamic Theme Colors**: Use `AdditiveBlending` + hard circle discard (`if (dist > 0.5) discard;`) + a high-contrast RGB triad rotated around the active theme color (`uColorHead = activeColor`, `uColorA = hue + 0.33`, `uColorB = hue + 0.66`) so dense overlapping particles burn blazing white-hot down the spine while fanning into colorful nebula dust.

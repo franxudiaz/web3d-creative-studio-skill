@@ -20,10 +20,13 @@
 
 - **NEVER run `THREE.Raycaster` loops over high-poly GLBs during scene init** (68 raycasts on a 200K-triangle mesh froze the main thread for 20 seconds!). Pre-position LEDs/decals using local coordinates (`0 ms` CPU).
 - Keep all 5 scenes inside a single WebGL context (`exteriorGroup`, `interiorGroup`, etc.) toggled via `.visible = sceneIdx === N` for instant zero-hitch scene swaps.
+- **Pre-compile ALL GPU Shaders & Textures During Preloader (`92% → 100%`)**: Before hiding the preloader, temporarily set all scene groups `.visible = true`, call `renderer.compile(scene, camera)`, warm up GPGPU passes (`pcGpu.compute()`) + post-processing + `SmokeTransitionCanvas` (`renderer.compile` + `renderer.clear()`), then restore visibility. Eliminates first-entry shader compilation stutters.
+- **Disable Heavy Full-Screen Neuro Noise Shaders on Mobile**: Hide `NeuroNoiseCanvas` and background `neuro` planes when `isMobileDevice` is true (and skip their uniform updates) to prevent mobile pixelation and frame drops while keeping them 100% crisp on PC.
 
 ## 4. Scroll UX (Lenis + GSAP) & Mobile Polish
 
 - **Scroll Budget**: Keep total desktop track around `~4,200 px` (`wheelMultiplier: 1.0`, `duration: 1.5`) so each scene takes ~5–6 comfortable wheel clicks and each smoke transition spans ~6 smooth steps.
+- **Mobile 1-Scene Flick Clamp (`syncTouch: true`)**: Lenis defaults to `syncTouch: false`, allowing native OS touch momentum to ignore `lenis.scrollTo()` locks and skip 3–4 scenes in one finger flick. On touch mobile, enable `syncTouch: true`, `syncTouchLerp: 0.085`, `touchInertiaExponent: 1.15`, `touchMultiplier: 1.0`, track `touchStartSceneIdx` on `touchstart`, and brake with `lenis.scrollTo(target, { duration: 0.45, lock: true, force: true })` so a single flick can advance/rewind **at most 1 scene**.
 - **Gentle Idle Auto-Complete (NEVER Instant Hijack)**:
   - Only auto-complete a scene transition if the user **stops scrolling for `~480 ms`** while resting inside the dense central smoke band (`cut ± 0.042`), gliding smoothly over `~1.8–1.9 s`.
   - Never trigger auto-complete at `< 250 ms` or on the outer transition edge — that hijacks consecutive wheel clicks.

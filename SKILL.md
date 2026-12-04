@@ -45,7 +45,7 @@ Before declaring a web project complete, verify:
 
 ## Live Interactive Showcase Gallery (`showcase/`)
 
-This skill includes a **self-contained live visual catalog** at `showcase/index.html` served by `showcase/server.mjs` (`http://localhost:5174/`).
+This skill includes a **modular, extensible live visual catalog** at `showcase/index.html` (powered by `showcase/app.js` + `showcase/effects/*.js`) served by `showcase/server.mjs` (`http://localhost:5174/`).
 
 Whenever the user asks to **see examples** of effects (e.g. *"enséñame ejemplos de cursores"*, *"quiero ver fondos"*, *"muéstrame los efectos de la skill"*):
 1. Start the showcase server outside the sandbox as a daemon (if not already running):
@@ -54,9 +54,10 @@ Whenever the user asks to **see examples** of effects (e.g. *"enséñame ejemplo
    - All effects: `http://localhost:5174/`
    - Cursors & Particles: `http://localhost:5174/?category=cursors`
    - Backgrounds & Atmospheres: `http://localhost:5174/?category=backgrounds`
-   - Transitions & Preloaders: `http://localhost:5174/?category=transitions`
+   - Transitions, Reveals & Rings: `http://localhost:5174/?category=transitions`
+   - Scroll Worlds & Galleries: `http://localhost:5174/?category=scroll`
    - Typography & Widgets: `http://localhost:5174/?category=typography`
-3. Whenever a **new effect** is added to `references/shaders-and-effects.md`, also add a live playable entry for it in `showcase/index.html` with its exact codename before pushing to GitHub.
+3. Whenever a **new effect** is added to `references/*.md`, also add a live playable plugin entry in the matching `showcase/effects/*.js` module (with `id`, `name`, `category`, `badge`, `source`, `desc`, `hint`, `mount(root)`) before pushing to GitHub.
 
 ## Self-Improvement & Knowledge Capture Loop
 

@@ -4,36 +4,60 @@ description: >-
   Senior creative web & 3D interactive development playbook combining Francisco's
   3D WebGL portfolio architecture with a curated library of WebGL/GLSL shaders,
   GPGPU cursors, CSS-only 3D/scroll galleries, kinetic typography, ring preloaders,
-  audio-reactive FX, and Awwwards-grade art direction benchmarks. Use whenever
-  creating, designing, or upgrading interactive 3D websites, landing pages, apps,
-  Three.js scenes, custom shaders, scroll-driven experiences, custom cursors,
-  galleries, Web Audio effects, or mobile-ready visual polish.
+  audio-reactive FX, UI/art direction craft, and Awwwards benchmarks. Includes a
+  self-improvement knowledge capture loop synced to GitHub. Use whenever creating,
+  designing, or upgrading interactive 3D websites, landing pages, apps, Three.js
+  scenes, custom shaders, scroll-driven experiences, custom cursors, galleries,
+  Web Audio effects, or mobile-ready visual polish.
 ---
 
 # Web 3D Creative Studio — Senior Playbook
 
-This skill encodes battle-tested visual effects, GLSL shaders, Three.js / WebGPU architectures, CSS-only interactions, scroll choreography, audio synthesis, and Awwwards-caliber art direction principles.
+This skill encodes battle-tested visual effects, GLSL shaders, Three.js / WebGPU architectures, CSS-only interactions, scroll choreography, audio synthesis, UI/art direction craft, and Awwwards-caliber benchmarks.
 
-## Senior Creative Direction Principles
+## Pre-Design 5-Point Creative Brief (Before Coding a New Site)
 
-1. **Purposeful Motion (Never Gimmicks)**: Pick **one signature visual metaphor** per site (e.g., *a guiding light*, *racing velocity*, *liquid ink*, *deep-space airlock*). Every shader, cursor, and scroll transition must reinforce that metaphor—never stack competing loud effects in the same viewport.
-2. **Right-Sized Tech Tier (Progressive Complexity)**:
-   - **Pure CSS first** for galleries (`:has()` blur focus, accordion flex zoom, `animation-timeline: scroll()`, 3D tagclouds) and lightweight ring loaders (`conic-gradient` + `mask`).
-   - **Canvas 2D (~3 KB)** for spring-chain curly cursors, snow/starfall parallax, and click bursts.
-   - **SVG + GSAP** for calligraphic hand-drawing signatures and lightweight neon-tube ignitions.
-   - **Three.js / GLSL / GPGPU** when real-time lighting, 3D geometry, fluid/Physarum physics, audio-reactive shaders, or volumetric atmosphere is the centerpiece.
-3. **Typography & Contrast First**: Dim and slow background shaders (`uTime * 0.16`, low boost) so headlines and CTAs stay effortlessly readable.
-4. **Mobile & Battery Respect**:
-   - Disable hover-trail cursors on coarse touch pointers (`matchMedia('(pointer: coarse)')`), swapping to tap bursts or idle auto-orbit.
-   - Halve GPGPU particle counts on mobile (`4k` vs `8k`), cap `pixelRatio <= 2`, and pause inactive WebGL canvases (`0%` idle GPU).
-   - Respect `prefers-reduced-motion: reduce` on scroll/marquee animations.
+When starting a new website or major redesign, align on these 5 decisions before writing code:
+1. **Goal & Audience**: Portfolio, SaaS/AI product, e-commerce, or interactive showcase? What is the #1 conversion action?
+2. **Single Visual Metaphor**: Pick **one** unifying concept (e.g., *a guiding light*, *racing velocity*, *liquid ink*, *deep-space airlock*). Every shader, cursor, and transition must serve it—never stack competing loud effects.
+3. **Complexity Tier**:
+   - *Tier 1 (Fast Editorial)*: Modern CSS (`:has()`, `animation-timeline`, `preserve-3d`) + GSAP + optional 3 KB Canvas 2D cursor.
+   - *Tier 2 (Rich Interactive)*: Tier 1 + targeted Three.js/GLSL hero backdrop, shader carousel, or SVG+GSAP choreography.
+   - *Tier 3 (Flagship 3D World)*: Multi-scene Three.js/WebGPU, GPGPU FBO particles, rigged GLB avatars, Lenis scrollytelling, reactive Web Audio.
+4. **Palette & Typography**: 60–30–10 color hierarchy + 1 expressive display font + 1 crisp UI font (see `art-direction-and-ui-craft.md`).
+5. **Mobile Strategy**: Decide upfront what simplifies on touch devices (disable hover cursors, halve GPGPU particles, keep full scroll/tap delight).
 
-## Workflow Rules
+## Senior Creative Direction & Workflow Rules
 
 1. **Test locally first**: Always iterate visual effects, shaders, and scroll feel on `http://localhost:5173/` and get user sign-off before committing or pushing to Git.
 2. **Type-check & build before deploy**: Run `npx tsc --noEmit` on local iterations and `npm run build` before any production push.
 3. **Never approximate famous WebGL physics**: When porting an open-source WebGL/GPGPU effect (*The Spirit*, *Physarum*, *Navier-Stokes*), preserve its exact native coordinate space and mathematical formulation.
-4. **Zero idle GPU waste**: Pause auxiliary WebGL canvases (smoke transitions, preloaders, offscreen heroes) when inactive.
+4. **Zero idle GPU waste**: Pause auxiliary WebGL canvases (smoke transitions, preloaders, offscreen heroes) when inactive (`0%` idle GPU).
+5. **Typography & Contrast First**: Dim and slow background shaders (`uTime * 0.16`, low boost) so headlines and CTAs stay effortlessly readable.
+
+## Awwwards-Grade Quality Gate (Before Finishing)
+
+Before declaring a web project complete, verify:
+- [ ] **60 FPS & GPU Hygiene**: Smooth on desktop, `pixelRatio <= 2`, no per-frame geometry allocation, inactive canvases paused.
+- [ ] **Mobile Real-Device Ergonomics**: `100dvh`, safe-area insets, hover cursors disabled on `(pointer: coarse)`, touch hit-areas ≥ 40px.
+- [ ] **Contrast & Accessibility**: ≥ 4.5:1 text contrast over shaders, `prefers-reduced-motion: reduce` respected, `focus-visible` clean.
+- [ ] **SEO & Production Hygiene**: `<title>`, description, OpenGraph `1200×630`, JSON-LD, semantic `sr-only` fallback for pure SPAs, clean `public/` folder.
+
+## Self-Improvement & Knowledge Capture Loop
+
+This skill is a **living studio playbook** versioned at `https://github.com/franxudiaz/web3d-creative-studio-skill.git`.
+
+Whenever a session produces any of the following:
+- A new reusable GLSL shader, Three.js/WebGPU technique, CSS animation, or UI pattern that worked great;
+- A hard-won bug fix or performance lesson (e.g., Safari/mobile WebGL quirk, GSAP/Lenis edge case);
+- A new benchmark website or creative-dev reference the user loved;
+
+**Proactively ask the user at the end of the milestone**:
+> *"Hemos dado con una solución muy buena para [X]. ¿Quieres que la documente en `web3d-creative-studio` y haga `git push` a GitHub?"*
+
+When the user confirms:
+1. Add the concise, reusable recipe or pitfall to the matching `references/*.md` file (keep `SKILL.md` lean!).
+2. Commit and push directly from `C:\Users\franx\.gemini\config\skills\web3d-creative-studio` to `origin main`.
 
 ## Core Stack
 
@@ -47,6 +71,8 @@ This skill encodes battle-tested visual effects, GLSL shaders, Three.js / WebGPU
 
 Choose only the guide(s) relevant to the current task:
 
+- **Art Direction, Typography & UI Craft**:
+  Read [art-direction-and-ui-craft.md](./references/art-direction-and-ui-craft.md) for 60–30–10 palettes, display/body font pairings, editorial grids, film grain, clean glassmorphism, magnetic buttons, and conversion-safe creative UX.
 - **Core Portfolio Shaders, FBO Particles & Audio**:
   Read [shaders-and-effects.md](./references/shaders-and-effects.md) for *The Spirit* 1:1 GPU FBO cursor, domain-warped smoke transitions, Neuro Noise backdrops, Polar fBm preloaders, Water refraction, Hyperspace Warp, and procedural reactive Web Audio.
 - **Cursors, Trails & Pointer Physics**:

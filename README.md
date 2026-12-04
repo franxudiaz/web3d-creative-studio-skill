@@ -6,7 +6,8 @@ Combines battle-tested Three.js / WebGL / GLSL production architectures with a c
 
 ## Structure
 
-- [`SKILL.md`](./SKILL.md) — Core playbook, senior creative direction rules, tech stack, and on-demand reference index.
+- [`SKILL.md`](./SKILL.md) — Core playbook, 5-point creative brief, Awwwards quality gate, self-improvement GitHub loop, and on-demand reference index.
+- [`references/art-direction-and-ui-craft.md`](./references/art-direction-and-ui-craft.md) — 60–30–10 palettes, typography pairings, editorial grids, film grain, clean glassmorphism, and conversion-safe creative UX.
 - [`references/shaders-and-effects.md`](./references/shaders-and-effects.md) — *The Spirit* 1:1 GPU FBO cursor, domain-warped smoke transitions, Neuro Noise backdrops, Polar fBm preloaders, Hyperspace Warp, and procedural Web Audio.
 - [`references/cursors-and-interactions.md`](./references/cursors-and-interactions.md) — 3 KB Canvas curly cursor, `legendary-cursor`, `threejs-toys` Neon/Particles cursors, WebGL/WebGPU Tubes cursor, GPGPU Physarum + Fluid advection, and WebGL Fluid + Text.
 - [`references/rings-loaders-and-text.md`](./references/rings-loaders-and-text.md) — Pure-CSS neon/conic/dots/fracture/3D-text rings, WebGL noisy ring, SVG+GSAP hand-drawing & neon flicker, CSS-only 3D spherical tagcloud, and elastic strings.

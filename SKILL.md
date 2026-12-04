@@ -81,6 +81,8 @@ Choose only the guide(s) relevant to the current task:
   Read [rings-loaders-and-text.md](./references/rings-loaders-and-text.md) for pure-CSS neon/conic/dots/fracture/3D-text rings, WebGL interactive noisy rings, SVG+GSAP hand-drawing & neon flicker, CSS-only 3D spherical tagclouds, and elastic strings text.
 - **Backgrounds, Galleries, Scroll Worlds & Atmospheric Shaders**:
   Read [backgrounds-galleries-scroll-audio.md](./references/backgrounds-galleries-scroll-audio.md) for 19-octave Marble Noise GLSL, Starfall/Snowfall/Neon Hex/Quantum Core, CSS-only galleries (circular `animation-timeline`, `:has()` blur focus, accordion, infinite marquee, 3D cube/room), WebGL shader carousels, Z-depth Hyper/Void/Stars scroll, FFT music-reactive shaders, and volumetric Spectral Wraith shaders.
+- **Mobile & Vertical Screen Design, Controls & 3D Framing**:
+  Read [mobile-vertical-ux.md](./references/mobile-vertical-ux.md) whenever designing or tuning portrait mobile layouts (`100dvh`, safe-area insets, thumb-zone controls, portrait `aspect < 1` 3D camera framing, `touch-action: pan-y`, touch parity for scroll FX, and iOS Safari GPU budgeting).
 - **3D Architecture, Rigged Avatars, Scroll UX, Mobile & SEO**:
   Read [architecture-mobile-seo.md](./references/architecture-mobile-seo.md) for `gltf-transform` asset optimization, Mixamo `SkeletonUtils` avatars, cursor head tracking, Lenis+GSAP scroll damping/auto-complete, mobile touch ergonomics, and SEO/firewall-safe HTML fallbacks.
 - **Art Direction Benchmarks & Reference Collections**:

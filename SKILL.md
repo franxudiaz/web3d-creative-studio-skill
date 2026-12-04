@@ -15,17 +15,17 @@ description: >-
 
 This skill encodes battle-tested visual effects, GLSL shaders, Three.js / WebGPU architectures, CSS-only interactions, scroll choreography, audio synthesis, UI/art direction craft, and Awwwards-caliber benchmarks.
 
-## Pre-Design 5-Point Creative Brief (Before Coding a New Site)
+## Pre-Design Guided Discovery (Before Coding a New Site)
 
-When starting a new website or major redesign, align on these 5 decisions before writing code:
-1. **Goal & Audience**: Portfolio, SaaS/AI product, e-commerce, or interactive showcase? What is the #1 conversion action?
-2. **Single Visual Metaphor**: Pick **one** unifying concept (e.g., *a guiding light*, *racing velocity*, *liquid ink*, *deep-space airlock*). Every shader, cursor, and transition must serve it—never stack competing loud effects.
-3. **Complexity Tier**:
-   - *Tier 1 (Fast Editorial)*: Modern CSS (`:has()`, `animation-timeline`, `preserve-3d`) + GSAP + optional 3 KB Canvas 2D cursor.
-   - *Tier 2 (Rich Interactive)*: Tier 1 + targeted Three.js/GLSL hero backdrop, shader carousel, or SVG+GSAP choreography.
+When starting a new website or major redesign—especially if the user has an idea in mind without technical jargon—**read [client-discovery-and-assets.md](./references/client-discovery-and-assets.md) first** and run a short, friendly, jargon-free discovery round (skipping anything already stated):
+1. **Sector & Goal**: What is the site about (local business like beauty salon/mechanic, portfolio, e-commerce, SaaS, event) and what is the #1 action visitors should take?
+2. **Mood & Aesthetic**: Warm & welcoming, bright minimalist, dark luxury, futuristic/tech, or vibrant?
+3. **Visual Impact Tier**:
+   - *Tier 1 (Fast & Clean)*: Modern CSS (`:has()`, `animation-timeline`, smooth reveals) + instant load, 100% conversion focus.
+   - *Tier 2 (Modern + "Wow" Touches)*: Tier 1 + fluid scroll, interactive galleries, subtle 3 KB Canvas cursor or targeted GLSL hero.
    - *Tier 3 (Flagship 3D World)*: Multi-scene Three.js/WebGPU, GPGPU FBO particles, rigged GLB avatars, Lenis scrollytelling, reactive Web Audio.
-4. **Palette & Typography**: 60–30–10 color hierarchy + 1 expressive display font + 1 crisp UI font (see `art-direction-and-ui-craft.md`).
-5. **Mobile Strategy**: Decide upfront what simplifies on touch devices (disable hover cursors, halve GPGPU particles, keep full scroll/tap delight).
+4. **Media & Assets Origin**: Will the user supply photos/videos/3D/logo, should AI generate them, or a mix? If user-supplied, **immediately create `public/assets/{brand,images,videos,models,audio}`** and guide them where to drop each file.
+5. **Single Visual Metaphor & Mobile Priority**: Pick **one** unifying visual concept and align portrait mobile controls (`100dvh`, thumb-zone CTA) upfront.
 
 ## Senior Creative Direction & Workflow Rules
 
@@ -71,6 +71,8 @@ When the user confirms:
 
 Choose only the guide(s) relevant to the current task:
 
+- **Guided Client Discovery & Asset Intake**:
+  Read [client-discovery-and-assets.md](./references/client-discovery-and-assets.md) at the start of any new website to run a jargon-free onboarding interview (sector, tone, visual tier, media origin, conversion goal), create `public/assets/{brand,images,videos,models,audio}` drop-in folders, and map business types to the right aesthetics.
 - **Art Direction, Typography & UI Craft**:
   Read [art-direction-and-ui-craft.md](./references/art-direction-and-ui-craft.md) for 60–30–10 palettes, display/body font pairings, editorial grids, film grain, clean glassmorphism, magnetic buttons, and conversion-safe creative UX.
 - **Core Portfolio Shaders, FBO Particles & Audio**:

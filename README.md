@@ -6,7 +6,8 @@ Combines battle-tested Three.js / WebGL / GLSL production architectures with a c
 
 ## What's Inside
 
-- [`SKILL.md`](./SKILL.md) — Core playbook, 5-point creative brief, Awwwards quality gate, self-improvement GitHub loop, and on-demand reference index.
+- [`SKILL.md`](./SKILL.md) — Core playbook, guided client discovery, Awwwards quality gate, self-improvement GitHub loop, and on-demand reference index.
+- [`references/client-discovery-and-assets.md`](./references/client-discovery-and-assets.md) — Jargon-free onboarding interview for any user (sector, mood, impact level, media origin), automatic `public/assets/` drop-in folder setup, and sector-to-design translation matrix.
 - [`references/art-direction-and-ui-craft.md`](./references/art-direction-and-ui-craft.md) — 60–30–10 palettes, typography pairings, editorial grids, film grain, clean glassmorphism, and conversion-safe creative UX.
 - [`references/mobile-vertical-ux.md`](./references/mobile-vertical-ux.md) — Portrait/vertical mobile ergonomics (`100dvh`, safe areas, thumb-zone controls), portrait 3D camera framing (`aspect < 1`), touch gesture parity, and iOS Safari GPU budgeting.
 - [`references/shaders-and-effects.md`](./references/shaders-and-effects.md) — *The Spirit* 1:1 GPU FBO cursor, domain-warped smoke transitions, Neuro Noise backdrops, Polar fBm preloaders, Hyperspace Warp, and procedural Web Audio.

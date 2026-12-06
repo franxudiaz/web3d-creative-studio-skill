@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export const TRANSITIONS_RINGS_EFFECTS = [
   // 1. Exact franxudiaz.es Polar fBm Ring Preloader (1:1 PolarRingCanvas.tsx)
   {
@@ -5,7 +7,8 @@ export const TRANSITIONS_RINGS_EFFECTS = [
     name: 'Polar fBm Ring Preloader (franxudiaz.es)',
     category: 'transitions',
     catLabel: 'Preloader · WebGL 1:1',
-    source: 'https://codepen.io/ksenia-k/pen/zYyqRWE',
+    author: 'Ksenia Kondrashova',
+    source: 'https://franxudiaz.es/',
     desc: 'Anillo de carga EXACTO de franxudiaz.es: fBm polar 8 octavas, arco progresivo 0→100%, reacción al cursor y explosión en 5 chispas al hacer clic.',
     mount({ stage, createFullCanvas, extraControls }) {
       const canvas = createFullCanvas();
@@ -31,11 +34,17 @@ export const TRANSITIONS_RINGS_EFFECTS = [
           float expl = pow(max(0.0, (1.0 - step(3.2, tc)) * tc), 0.6);
           float atg = atan(uv.y, uv.x), angle = (atg + PI) / TWO_PI;
           float cwAngle = fract(atan(uv.x, uv.y) / TWO_PI + 1.0);
-          float progMask = u_progress >= 0.995 ? 1.0 : smoothstep(u_progress + 0.035, u_progress - 0.015, cwAngle);
-          float tipGlow = u_progress < 0.995 ? exp(-pow((cwAngle - u_progress) * 26.0, 2.0)) * 0.85 : 0.0;
           vec2 puv = vec2(atg, t + 2.0 / pow(max(0.05, length(uv)), 0.5)) * 4.0;
           float nl = fbm(puv); puv.x = mod(puv.x, 4.0 * TWO_PI); float nr = fbm(puv);
           float n = mix(nr, nl, smoothstep(-0.2, 0.2, uv.x));
+          // Bordes orgánicos ahumados tanto en el inicio (12h) como en la punta, sin corte recto
+          float noiseWarp = (n - 0.5) * 0.055;
+          float headMask = smoothstep(u_progress + 0.045, u_progress - 0.025, cwAngle + noiseWarp);
+          float tailFade = smoothstep(0.0, 0.09, cwAngle + noiseWarp);
+          float closeBlend = smoothstep(0.86, 0.995, u_progress);
+          float progMask = mix(headMask * tailFade, 1.0, closeBlend);
+          float angDist = min(abs(cwAngle - u_progress), 1.0 - abs(cwAngle - u_progress));
+          float tipGlow = exp(-pow(angDist * 24.0, 2.0)) * 0.85 * (1.0 - closeBlend) * smoothstep(0.0, 0.05, u_progress);
           vec2 pt = (u_pointer * 2.0 - 1.0) * vec2(asp, 1.0); pt.x -= 0.14; pt *= 1.45;
           vec2 cl = (u_click * 2.0 - 1.0) * vec2(asp, 1.0); cl.x -= 0.14; cl *= 1.45;
           float ps = 0.0;
@@ -96,22 +105,28 @@ export const TRANSITIONS_RINGS_EFFECTS = [
     name: 'Ink-Smoke Dissolve (franxudiaz.es)',
     category: 'transitions',
     catLabel: 'Transición · WebGL 1:1',
-    source: 'https://vandanar.design/',
+    source: 'https://franxudiaz.es/',
     desc: 'Transición EXACTA de franxudiaz.es: humo negro tinta con bordes verde esmeralda (Domain-Warped fBm) que invade y descubre la siguiente escena.',
     mount({ stage, createFullCanvas, compileQuadGL, extraControls }) {
+      const scenes = [
+        { title: 'ESCENA A', bg: 'radial-gradient(circle at 60% 45%, #0f2922 0%, #07111a 65%, #03060a 100%)' },
+        { title: 'ESCENA B', bg: 'radial-gradient(circle at 40% 55%, #1d1236 0%, #090d1c 65%, #03040a 100%)' },
+      ];
+      let sceneIdx = 0;
+
       const bg = document.createElement('div');
       bg.className = 'center-demo';
-      bg.style.background = 'radial-gradient(circle at 60% 45%, #0f2922 0%, #07111a 65%, #03060a 100%)';
-      bg.innerHTML = `<h1 class="demo-h1" id="smokeSceneLabel">ESCENA A</h1><p class="demo-sub">Usa el deslizador o pulsa "Simular transición" para probar la cortina de humo negro-esmeralda</p>`;
+      bg.style.background = scenes[0].bg;
+      bg.innerHTML = `<h1 class="demo-h1" id="smokeSceneLabel">ESCENA A</h1><p class="demo-sub">Haz scroll con la rueda, usa el deslizador o pulsa "Simular transición" para cruzar el humo negro-esmeralda</p>`;
       stage.appendChild(bg);
 
       const canvas = createFullCanvas(); canvas.style.pointerEvents = 'none';
       const gl = canvas.getContext('webgl', { alpha: true });
-      const vs = `attribute vec2 a_pos; varying vec2 vUv; void main(){ vUv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0,1); }`;
+      const vs = `attribute vec2 a_pos; varying vec2 vUv; void main(){ vUv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0.0,1.0); }`;
       const fs = `
         precision highp float; varying vec2 vUv; uniform float uTime, uCover; uniform vec2 uRes;
         float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-        float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+        float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}
         const mat2 rot=mat2(0.8,0.6,-0.6,0.8);
         float fbm(vec2 p){float v=0.0,a=0.52;for(int i=0;i<5;i++){v+=a*noise(p);p=rot*p*2.03+vec2(17.1,31.7);a*=0.5;}return v;}
         void main(){
@@ -129,162 +144,470 @@ export const TRANSITIONS_RINGS_EFFECTS = [
           gl_FragColor=vec4(col,clamp(a,0.0,1.0));
         }
       `;
-      const prog=compileQuadGL(gl,vs,fs);
-      const uTime=gl.getUniformLocation(prog,'uTime'), uCover=gl.getUniformLocation(prog,'uCover'), uRes=gl.getUniformLocation(prog,'uRes');
-      let cover=0.52, autoAnim=false, animT=0, swapped=false;
-      const lbl=document.createElement('label'); lbl.innerHTML=`<span>Densidad humo</span><span id="smkVal">52%</span>`;
-      const sl=document.createElement('input'); sl.type='range'; sl.min='0'; sl.max='1'; sl.step='0.01'; sl.value='0.52';
-      sl.oninput=()=>{ autoAnim=false; cover=Number(sl.value); document.getElementById('smkVal').textContent=Math.round(cover*100)+'%'; };
-      const btn=document.createElement('button'); btn.textContent='▶ Simular transición completa'; btn.onclick=()=>{ autoAnim=true; animT=0; swapped=false; };
-      extraControls.append(lbl, sl, btn);
-      const resize=()=>{ const dpr=Math.min(devicePixelRatio||1,1.5); canvas.width=innerWidth*dpr; canvas.height=innerHeight*dpr; gl.viewport(0,0,canvas.width,canvas.height); gl.uniform2f(uRes,canvas.width,canvas.height); };
-      resize(); addEventListener('resize',resize);
-      let raf=0;
-      const loop=(now)=>{
-        if(autoAnim){
-          animT+=0.012; cover=Math.sin(Math.min(1,animT)*Math.PI); sl.value=cover.toFixed(2);
-          document.getElementById('smkVal').textContent=Math.round(cover*100)+'%';
-          if(animT>=0.5&&!swapped){ swapped=true; document.getElementById('smokeSceneLabel').textContent='ESCENA B'; }
-          if(animT>=1){ autoAnim=false; setTimeout(()=>{ const el=document.getElementById('smokeSceneLabel'); if(el&&!autoAnim) el.textContent='ESCENA A'; },1100); }
-        }
-        gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform1f(uTime,now*0.001); gl.uniform1f(uCover,cover); gl.drawArrays(gl.TRIANGLES,0,3);
-        raf=requestAnimationFrame(loop);
+      const prog = compileQuadGL(gl, vs, fs);
+      const uTime = gl.getUniformLocation(prog, 'uTime');
+      const uCover = gl.getUniformLocation(prog, 'uCover');
+      const uRes = gl.getUniformLocation(prog, 'uRes');
+
+      const setSceneVisual = (idx) => {
+        sceneIdx = idx;
+        bg.style.background = scenes[sceneIdx].bg;
+        const el = document.getElementById('smokeSceneLabel');
+        if (el) el.textContent = scenes[sceneIdx].title;
       };
-      raf=requestAnimationFrame(loop);
-      return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); };
+
+      // scrollPos in [0..1]: 0 = Scene A clear, 0.5 = full smoke cover, 1 = Scene B clear
+      let scrollTarget = 0.22;
+      let scrollCurrent = 0.22;
+      let cover = Math.sin(scrollCurrent * Math.PI);
+      let autoAnim = false;
+      let animElapsed = 0;
+      const ANIM_DURATION = 3.0; // 3 seconds cinematic crossfade
+      let swapped = false;
+
+      const lbl = document.createElement('label');
+      lbl.innerHTML = `<span>Densidad humo</span><span id="smkVal">${Math.round(cover * 100)}%</span>`;
+      const sl = document.createElement('input');
+      sl.type = 'range'; sl.min = '0'; sl.max = '1'; sl.step = '0.01'; sl.value = cover.toFixed(2);
+      sl.oninput = () => {
+        autoAnim = false;
+        cover = Number(sl.value);
+        scrollTarget = scrollCurrent = Math.asin(Math.min(1, Math.max(0, cover))) / Math.PI;
+        const vEl = document.getElementById('smkVal');
+        if (vEl) vEl.textContent = Math.round(cover * 100) + '%';
+      };
+      const btn = document.createElement('button');
+      btn.textContent = '▶ Simular transición completa (3s)';
+      btn.onclick = () => {
+        autoAnim = true;
+        animElapsed = 0;
+        swapped = false;
+      };
+      extraControls.append(lbl, sl, btn);
+
+      let manualSlider = false;
+      sl.addEventListener('pointerdown', () => { manualSlider = true; });
+      sl.addEventListener('pointerup', () => { manualSlider = false; });
+
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        autoAnim = false;
+        manualSlider = false;
+        scrollTarget = Math.max(0, Math.min(1, scrollTarget + e.deltaY * 0.00075));
+      };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+
+      const resize = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 1.5);
+        canvas.width = innerWidth * dpr;
+        canvas.height = innerHeight * dpr;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+      };
+      resize();
+      addEventListener('resize', resize);
+
+      let raf = 0;
+      let prev = performance.now();
+      const loop = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - prev) * 0.001));
+        prev = now;
+
+        if (autoAnim) {
+          animElapsed += dt;
+          const p = Math.min(1, animElapsed / ANIM_DURATION);
+          // Smooth bell curve: gentle fade-in, lush hold at peak cover, gentle dissolve-out
+          const eased = Math.sin(p * Math.PI);
+          cover = Math.pow(Math.max(0, eased), 0.85);
+          sl.value = cover.toFixed(2);
+          const vEl = document.getElementById('smkVal');
+          if (vEl) vEl.textContent = Math.round(cover * 100) + '%';
+          if (p >= 0.5 && !swapped) {
+            swapped = true;
+            setSceneVisual(sceneIdx === 0 ? 1 : 0);
+          }
+          if (p >= 1) {
+            autoAnim = false;
+            scrollTarget = scrollCurrent = sceneIdx;
+          }
+        } else if (!manualSlider) {
+          scrollCurrent += (scrollTarget - scrollCurrent) * (1 - Math.exp(-8 * dt));
+          cover = Math.sin(scrollCurrent * Math.PI);
+          sl.value = cover.toFixed(2);
+          const vEl = document.getElementById('smkVal');
+          if (vEl) vEl.textContent = Math.round(cover * 100) + '%';
+          const wantIdx = scrollCurrent >= 0.5 ? 1 : 0;
+          if (wantIdx !== sceneIdx) setSceneVisual(wantIdx);
+        }
+
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform1f(uTime, now * 0.001);
+        gl.uniform1f(uCover, cover);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('resize', resize);
+        stage.removeEventListener('wheel', onWheel);
+      };
     },
   },
 
-  // 3. Homiot Contact: Liquid Ink-Blot Wordmark Reveal (FluidRevealCanvas)
+  // 3. REAL 1:1 Homiot Contact: Liquid Ink-Blot Wordmark Reveal (FluidRevealCanvas.tsx Navier-Stokes 2D)
   {
     id: 'homiot-liquid-reveal',
     name: 'Liquid Ink-Blot Wordmark (Homiot)',
     category: 'transitions',
-    catLabel: 'Revelado · Fluido Homiot',
-    desc: 'Efecto de la sección Contacto de Homiot: al pasar el cursor, una mancha líquida con borde nítido revela la obra oculta tras el wordmark monumental.',
-    mount({ stage, createFullCanvas }) {
-      const canvas = createFullCanvas(); const ctx = canvas.getContext('2d');
-      let w=0, h=0;
-      const artCanvas = document.createElement('canvas'); const actx = artCanvas.getContext('2d');
-      const maskCanvas = document.createElement('canvas'); const mctx = maskCanvas.getContext('2d');
+    catLabel: 'Revelado · Navier-Stokes 1:1',
+    source: 'https://homiot.es/',
+    desc: 'Port EXACTO 1:1 de HomiotV3 (FluidRevealCanvas.tsx): simulación Navier-Stokes 2D en GPU (18 iteraciones Jacobi) con corte líquido nítido. ⚠️ Requiere una imagen de fondo personalizada (revealImageUrl) para revelar.',
+    mount({ stage, extraControls }) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText =
+        'position:absolute;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 3vw;gap:18px;user-select:none;';
+      const container = document.createElement('div');
+      container.style.cssText =
+        'position:relative;width:min(94%, 1180px);aspect-ratio:3/1;overflow:hidden;touch-action:none;cursor:crosshair;';
+      const caption = document.createElement('div');
+      caption.style.cssText =
+        'font:500 13px/1.5 Inter,system-ui,sans-serif;color:rgba(226,232,240,0.72);text-align:center;max-width:640px;pointer-events:none;';
+      caption.innerHTML =
+        'Pasa el cursor sobre <strong style="color:#fff">Hom<span style="color:#00d1ff">iOT</span></strong> para revelar la imagen oculta con fluido Navier-Stokes 2D.<br><span style="color:#38bdf8;font-size:12px">⚠️ Nota: Este efecto requiere proporcionar una imagen de fondo (<code>revealImageUrl</code>) — aquí usa <code>homiot_iot.png</code> de HomiotV3.</span>';
+      wrap.append(container, caption);
+      stage.appendChild(wrap);
 
-      const buildArt = () => {
-        artCanvas.width = w; artCanvas.height = h;
-        const grad = actx.createLinearGradient(0, 0, w, h);
-        grad.addColorStop(0, '#042f2e'); grad.addColorStop(0.45, '#0f766e'); grad.addColorStop(0.8, '#0284c7'); grad.addColorStop(1, '#312e81');
-        actx.fillStyle = grad; actx.fillRect(0, 0, w, h);
-        // Patrón geométrico luminoso oculto bajo el wordmark
-        actx.strokeStyle = 'rgba(110, 231, 183, 0.35)'; actx.lineWidth = 2;
-        for (let i = 0; i < 14; i++) {
-          actx.beginPath(); actx.arc(w*0.58, h*0.5, 60 + i*48, 0, 6.28); actx.stroke();
+      const BASE_VERTEX = `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = vec4(position, 1.0); }
+      `;
+      const SPLAT_FRAGMENT = `
+        precision highp float; varying vec2 vUv;
+        uniform sampler2D uTarget; uniform float uAspect; uniform vec2 uPoint; uniform vec3 uColor; uniform float uRadius;
+        void main() {
+          vec2 p = vUv - uPoint; p.x *= uAspect;
+          vec3 splat = exp(-dot(p, p) / uRadius) * uColor;
+          vec3 base = texture2D(uTarget, vUv).xyz;
+          gl_FragColor = vec4(base + splat, 1.0);
         }
-        actx.fillStyle = 'rgba(255,255,255,0.92)';
-        actx.font = `900 ${Math.min(130, w*0.11)}px Inter, sans-serif`;
-        actx.textAlign = 'center'; actx.textBaseline = 'middle';
-        actx.fillText('HOMIOT', w*0.56, h*0.5);
-      };
-
-      const resize = () => {
-        w = canvas.width = maskCanvas.width = innerWidth;
-        h = canvas.height = maskCanvas.height = innerHeight;
-        buildArt();
-      };
-      resize(); addEventListener('resize', resize);
-
-      const blobs = [];
-      const onMove = (e) => {
-        for (let i = 0; i < 2; i++) {
-          blobs.push({ x: e.clientX+(Math.random()-0.5)*22, y: e.clientY+(Math.random()-0.5)*22, r: 42+Math.random()*36, vx: (Math.random()-0.5)*1.4, vy: (Math.random()-0.5)*1.4, life: 1 });
+      `;
+      const ADVECTION_FRAGMENT = `
+        precision highp float; varying vec2 vUv;
+        uniform sampler2D uVelocity, uSource; uniform vec2 uTexelSize; uniform float uDt, uDissipation;
+        void main() {
+          vec2 coord = vUv - uDt * texture2D(uVelocity, vUv).xy * uTexelSize;
+          gl_FragColor = uDissipation * texture2D(uSource, coord);
         }
+      `;
+      const DIVERGENCE_FRAGMENT = `
+        precision highp float; varying vec2 vUv;
+        uniform sampler2D uVelocity; uniform vec2 uTexelSize;
+        void main() {
+          float L = texture2D(uVelocity, vUv - vec2(uTexelSize.x, 0.0)).x;
+          float R = texture2D(uVelocity, vUv + vec2(uTexelSize.x, 0.0)).x;
+          float T = texture2D(uVelocity, vUv + vec2(0.0, uTexelSize.y)).y;
+          float B = texture2D(uVelocity, vUv - vec2(0.0, uTexelSize.y)).y;
+          gl_FragColor = vec4(0.5 * (R - L + T - B), 0.0, 0.0, 1.0);
+        }
+      `;
+      const PRESSURE_FRAGMENT = `
+        precision highp float; varying vec2 vUv;
+        uniform sampler2D uPressure, uDivergence; uniform vec2 uTexelSize;
+        void main() {
+          float L = texture2D(uPressure, vUv - vec2(uTexelSize.x, 0.0)).x;
+          float R = texture2D(uPressure, vUv + vec2(uTexelSize.x, 0.0)).x;
+          float T = texture2D(uPressure, vUv + vec2(0.0, uTexelSize.y)).y;
+          float B = texture2D(uPressure, vUv - vec2(0.0, uTexelSize.y)).y;
+          float div = texture2D(uDivergence, vUv).x;
+          gl_FragColor = vec4((L + R + B + T - div) * 0.25, 0.0, 0.0, 1.0);
+        }
+      `;
+      const GRADIENT_SUBTRACT_FRAGMENT = `
+        precision highp float; varying vec2 vUv;
+        uniform sampler2D uPressure, uVelocity; uniform vec2 uTexelSize;
+        void main() {
+          float L = texture2D(uPressure, vUv - vec2(uTexelSize.x, 0.0)).x;
+          float R = texture2D(uPressure, vUv + vec2(uTexelSize.x, 0.0)).x;
+          float T = texture2D(uPressure, vUv + vec2(0.0, uTexelSize.y)).y;
+          float B = texture2D(uPressure, vUv - vec2(0.0, uTexelSize.y)).y;
+          vec2 vel = texture2D(uVelocity, vUv).xy - vec2(R - L, T - B);
+          gl_FragColor = vec4(vel, 0.0, 1.0);
+        }
+      `;
+      const COMPOSITE_FRAGMENT = `
+        precision highp float; varying vec2 vUv;
+        uniform sampler2D uBaseTexture, uRevealTexture, uDyeTexture;
+        void main() {
+          vec4 baseColor = texture2D(uBaseTexture, vUv);
+          vec4 revealColor = texture2D(uRevealTexture, vUv);
+          float dye = texture2D(uDyeTexture, vUv).r;
+          float mask = smoothstep(0.50, 0.515, dye * 4.5);
+          gl_FragColor = mix(baseColor, revealColor, mask);
+        }
+      `;
+
+      const createBaseWordmarkTexture = (width, height) => {
+        const c = document.createElement('canvas');
+        c.width = width; c.height = height;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, width, height);
+        const baseFontSize = Math.round(height * 0.84);
+        ctx.font = `700 ${baseFontSize}px Inter, system-ui, -apple-system, sans-serif`;
+        ctx.textBaseline = 'middle';
+        const homText = 'Hom', iotText = 'iOT';
+        const rawHomW = ctx.measureText(homText).width;
+        const rawTotalW = rawHomW + ctx.measureText(iotText).width;
+        const scaleX = (width * 0.918) / Math.max(rawTotalW, 1);
+        ctx.save();
+        ctx.translate(width * 0.048, height * 0.535);
+        ctx.scale(scaleX, 1.0);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(homText, 0, 0);
+        ctx.fillStyle = '#00d1ff';
+        ctx.fillText(iotText, rawHomW, 0);
+        ctx.restore();
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        return tex;
       };
-      addEventListener('mousemove', onMove);
 
-      let raf = 0;
-      const loop = () => {
-        // Base oscura con wordmark monumental en contorno
-        ctx.fillStyle = '#06090f'; ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.lineWidth = 2;
-        ctx.font = `900 ${Math.min(130, w*0.11)}px Inter, sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.strokeText('HOMIOT', w*0.56, h*0.5);
-        ctx.fillStyle = '#64748b'; ctx.font = '500 14px Inter, sans-serif';
-        ctx.fillText('Arrastra el ratón sobre el wordmark para descubrir la imagen oculta con recorte líquido', w*0.56, h*0.66);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(Math.max(container.clientWidth, 1), Math.max(container.clientHeight, 1));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      container.appendChild(renderer.domElement);
 
-        // Actualizar manchas líquidas
-        mctx.clearRect(0, 0, w, h);
-        mctx.fillStyle = '#fff';
-        for (let i = blobs.length - 1; i >= 0; i--) {
-          const b = blobs[i];
-          b.x += b.vx; b.y += b.vy; b.life -= 0.012;
-          if (b.life <= 0) { blobs.splice(i, 1); continue; }
-          const r = b.r * Math.min(1, b.life * 2.2);
-          mctx.beginPath(); mctx.arc(b.x, b.y, r, 0, 6.28); mctx.fill();
+      const isFloat = renderer.capabilities.isWebGL2
+        ? !!renderer.extensions.get('EXT_color_buffer_float')
+        : !!renderer.extensions.get('OES_texture_float');
+      const texType = isFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
+
+      const createDoubleFBO = (w, h) => {
+        const opts = {
+          type: texType, format: THREE.RGBAFormat,
+          minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+          wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping,
+          depthBuffer: false, stencilBuffer: false,
+        };
+        return {
+          read: new THREE.WebGLRenderTarget(w, h, opts),
+          write: new THREE.WebGLRenderTarget(w, h, opts),
+          swap() { const tmp = this.read; this.read = this.write; this.write = tmp; },
+          dispose() { this.read.dispose(); this.write.dispose(); },
+        };
+      };
+
+      const SIM_RES = 192, DYE_RES = 512;
+      const velocity = createDoubleFBO(SIM_RES, SIM_RES);
+      const pressure = createDoubleFBO(SIM_RES, SIM_RES);
+      const dye = createDoubleFBO(DYE_RES, DYE_RES);
+      const divergence = new THREE.WebGLRenderTarget(SIM_RES, SIM_RES, {
+        type: texType, format: THREE.RGBAFormat,
+        minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+        depthBuffer: false, stencilBuffer: false,
+      });
+
+      const quadScene = new THREE.Scene();
+      const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      const quadGeo = new THREE.PlaneGeometry(2, 2);
+      const quadMesh = new THREE.Mesh(quadGeo);
+      quadScene.add(quadMesh);
+
+      const splatMat = new THREE.ShaderMaterial({
+        vertexShader: BASE_VERTEX, fragmentShader: SPLAT_FRAGMENT,
+        uniforms: { uTarget: { value: null }, uAspect: { value: 3 }, uPoint: { value: new THREE.Vector2() }, uColor: { value: new THREE.Vector3() }, uRadius: { value: 0.0022 } },
+        depthTest: false, depthWrite: false,
+      });
+      const advectionMat = new THREE.ShaderMaterial({
+        vertexShader: BASE_VERTEX, fragmentShader: ADVECTION_FRAGMENT,
+        uniforms: { uVelocity: { value: null }, uSource: { value: null }, uTexelSize: { value: new THREE.Vector2(1 / SIM_RES, 1 / SIM_RES) }, uDt: { value: 0.016 }, uDissipation: { value: 0.962 } },
+        depthTest: false, depthWrite: false,
+      });
+      const divergenceMat = new THREE.ShaderMaterial({
+        vertexShader: BASE_VERTEX, fragmentShader: DIVERGENCE_FRAGMENT,
+        uniforms: { uVelocity: { value: null }, uTexelSize: { value: new THREE.Vector2(1 / SIM_RES, 1 / SIM_RES) } },
+        depthTest: false, depthWrite: false,
+      });
+      const pressureMat = new THREE.ShaderMaterial({
+        vertexShader: BASE_VERTEX, fragmentShader: PRESSURE_FRAGMENT,
+        uniforms: { uPressure: { value: null }, uDivergence: { value: divergence.texture }, uTexelSize: { value: new THREE.Vector2(1 / SIM_RES, 1 / SIM_RES) } },
+        depthTest: false, depthWrite: false,
+      });
+      const gradSubMat = new THREE.ShaderMaterial({
+        vertexShader: BASE_VERTEX, fragmentShader: GRADIENT_SUBTRACT_FRAGMENT,
+        uniforms: { uPressure: { value: null }, uVelocity: { value: null }, uTexelSize: { value: new THREE.Vector2(1 / SIM_RES, 1 / SIM_RES) } },
+        depthTest: false, depthWrite: false,
+      });
+
+      const baseTex = createBaseWordmarkTexture(1920, 640);
+      let customRevealTex = null;
+      const compositeMat = new THREE.ShaderMaterial({
+        vertexShader: BASE_VERTEX, fragmentShader: COMPOSITE_FRAGMENT,
+        uniforms: { uBaseTexture: { value: baseTex }, uRevealTexture: { value: baseTex }, uDyeTexture: { value: dye.read.texture } },
+        depthTest: false, depthWrite: false,
+      });
+
+      let disposed = false;
+      const loadRevealImage = (url) => {
+        new THREE.TextureLoader().load(url, (loadedTex) => {
+          if (disposed) { loadedTex.dispose(); return; }
+          loadedTex.colorSpace = THREE.SRGBColorSpace;
+          loadedTex.minFilter = loadedTex.magFilter = THREE.LinearFilter;
+          if (customRevealTex) customRevealTex.dispose();
+          customRevealTex = loadedTex;
+          compositeMat.uniforms.uRevealTexture.value = loadedTex;
+        });
+      };
+      loadRevealImage('/assets/homiot_iot.png');
+
+      // Allow testing with any local custom image as well
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.style.display = 'none';
+      let objectUrl = null;
+      fileInput.onchange = () => {
+        const f = fileInput.files?.[0];
+        if (!f) return;
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(f);
+        loadRevealImage(objectUrl);
+      };
+      const uploadBtn = document.createElement('button');
+      uploadBtn.textContent = '🖼 Probar con otra imagen';
+      uploadBtn.onclick = () => fileInput.click();
+      extraControls.append(fileInput, uploadBtn);
+
+      const blit = (target, mat) => {
+        quadMesh.material = mat;
+        renderer.setRenderTarget(target);
+        renderer.render(quadScene, quadCam);
+        renderer.setRenderTarget(null);
+      };
+
+      const splat = (x, y, dx, dy) => {
+        const aspect = Math.max(container.clientWidth, 1) / Math.max(container.clientHeight, 1);
+        splatMat.uniforms.uAspect.value = aspect;
+        splatMat.uniforms.uPoint.value.set(x, y);
+
+        splatMat.uniforms.uTarget.value = velocity.read.texture;
+        splatMat.uniforms.uColor.value.set(dx * 5400, dy * 5400, 0);
+        splatMat.uniforms.uRadius.value = 0.0046;
+        blit(velocity.write, splatMat);
+        velocity.swap();
+
+        splatMat.uniforms.uTarget.value = dye.read.texture;
+        splatMat.uniforms.uColor.value.set(1.0, 1.0, 1.0);
+        splatMat.uniforms.uRadius.value = 0.0072;
+        blit(dye.write, splatMat);
+        dye.swap();
+      };
+
+      let lastPtrX = -1, lastPtrY = -1;
+      const handlePointer = (clientX, clientY) => {
+        const rect = container.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const x = (clientX - rect.left) / rect.width;
+        const y = 1.0 - (clientY - rect.top) / rect.height;
+        if (x < 0 || x > 1 || y < 0 || y > 1) { lastPtrX = -1; lastPtrY = -1; return; }
+        if (lastPtrX < 0) { lastPtrX = x; lastPtrY = y; splat(x, y, 0.001, 0.001); return; }
+        const dx = x - lastPtrX, dy = y - lastPtrY;
+        lastPtrX = x; lastPtrY = y;
+        if (Math.abs(dx) > 0.0002 || Math.abs(dy) > 0.0002) splat(x, y, dx, dy);
+      };
+      const onPointerMove = (e) => handlePointer(e.clientX, e.clientY);
+      const onPointerDown = (e) => {
+        const rect = container.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / Math.max(rect.width, 1);
+        const y = 1.0 - (e.clientY - rect.top) / Math.max(rect.height, 1);
+        if (x >= 0 && x <= 1 && y >= 0 && y <= 1) { lastPtrX = x; lastPtrY = y; splat(x, y, 0.004, 0.002); }
+      };
+      const onPointerLeave = () => { lastPtrX = -1; lastPtrY = -1; };
+
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      container.addEventListener('pointerdown', onPointerDown, { passive: true });
+      container.addEventListener('pointerleave', onPointerLeave, { passive: true });
+
+      const onResize = () => {
+        renderer.setSize(Math.max(container.clientWidth, 1), Math.max(container.clientHeight, 1));
+      };
+      const ro = new ResizeObserver(onResize);
+      ro.observe(container);
+
+      let rafId = 0, lastTime = performance.now();
+      const tick = (now) => {
+        rafId = requestAnimationFrame(tick);
+        const dt = Math.min(0.016, Math.max(0.004, (now - lastTime) * 0.001));
+        lastTime = now;
+
+        divergenceMat.uniforms.uVelocity.value = velocity.read.texture;
+        blit(divergence, divergenceMat);
+
+        pressureMat.uniforms.uDivergence.value = divergence.texture;
+        for (let i = 0; i < 18; i++) {
+          pressureMat.uniforms.uPressure.value = pressure.read.texture;
+          blit(pressure.write, pressureMat);
+          pressure.swap();
         }
 
-        // Componer obra revelada dentro de la máscara líquida
-        mctx.globalCompositeOperation = 'source-in';
-        mctx.drawImage(artCanvas, 0, 0);
-        mctx.globalCompositeOperation = 'source-over';
-        ctx.drawImage(maskCanvas, 0, 0);
-        raf = requestAnimationFrame(loop);
+        gradSubMat.uniforms.uPressure.value = pressure.read.texture;
+        gradSubMat.uniforms.uVelocity.value = velocity.read.texture;
+        blit(velocity.write, gradSubMat);
+        velocity.swap();
+
+        advectionMat.uniforms.uVelocity.value = velocity.read.texture;
+        advectionMat.uniforms.uSource.value = velocity.read.texture;
+        advectionMat.uniforms.uTexelSize.value.set(1 / SIM_RES, 1 / SIM_RES);
+        advectionMat.uniforms.uDt.value = dt;
+        advectionMat.uniforms.uDissipation.value = 0.962;
+        blit(velocity.write, advectionMat);
+        velocity.swap();
+
+        advectionMat.uniforms.uVelocity.value = velocity.read.texture;
+        advectionMat.uniforms.uSource.value = dye.read.texture;
+        advectionMat.uniforms.uTexelSize.value.set(1 / DYE_RES, 1 / DYE_RES);
+        advectionMat.uniforms.uDissipation.value = 0.985;
+        blit(dye.write, advectionMat);
+        dye.swap();
+
+        compositeMat.uniforms.uDyeTexture.value = dye.read.texture;
+        blit(null, compositeMat);
       };
-      raf = requestAnimationFrame(loop);
-      return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('mousemove', onMove); };
+      rafId = requestAnimationFrame(tick);
+
+      return () => {
+        disposed = true;
+        cancelAnimationFrame(rafId);
+        ro.disconnect();
+        window.removeEventListener('pointermove', onPointerMove);
+        container.removeEventListener('pointerdown', onPointerDown);
+        container.removeEventListener('pointerleave', onPointerLeave);
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        velocity.dispose(); pressure.dispose(); dye.dispose(); divergence.dispose();
+        quadGeo.dispose(); splatMat.dispose(); advectionMat.dispose();
+        divergenceMat.dispose(); pressureMat.dispose(); gradSubMat.dispose(); compositeMat.dispose();
+        baseTex.dispose();
+        customRevealTex?.dispose();
+        renderer.dispose();
+        wrap.remove();
+      };
     },
   },
 
-  // 4. Homiot Hero Background (Ambient Smart-Home Glow & Architectural Grid)
-  {
-    id: 'homiot-hero-bg',
-    name: 'Homiot Hero Ambient Grid',
-    category: 'transitions',
-    catLabel: 'Fondo Hero · Homiot',
-    desc: 'Fondo arquitectónico del Hero de Homiot: rejilla técnica sutil con aura radial inteligente reactiva al ratón y pulso domótico.',
-    mount({ stage, createFullCanvas }) {
-      const canvas = createFullCanvas(); const ctx = canvas.getContext('2d');
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1">HOMIOT HERO</h1><p class="demo-sub">Rejilla técnica de precisión + iluminación ambiental reactiva</p></div>`);
-      let w=0, h=0; const resize=()=>{ w=canvas.width=innerWidth; h=canvas.height=innerHeight; }; resize(); addEventListener('resize',resize);
-      const ptr={x:w*0.55,y:h*0.5,tx:w*0.55,ty:h*0.5};
-      const onMove=(e)=>{ptr.tx=e.clientX;ptr.ty=e.clientY;}; addEventListener('mousemove',onMove);
-      let raf=0, t=0;
-      const loop=()=>{
-        t+=0.015; ptr.x+=(ptr.tx-ptr.x)*0.08; ptr.y+=(ptr.ty-ptr.y)*0.08;
-        ctx.fillStyle='#05080d'; ctx.fillRect(0,0,w,h);
-        const g=ctx.createRadialGradient(ptr.x,ptr.y,10,ptr.x,ptr.y,380);
-        g.addColorStop(0,'rgba(16,185,129,0.22)'); g.addColorStop(0.5,'rgba(14,165,233,0.08)'); g.addColorStop(1,'rgba(5,8,13,0)');
-        ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
-        ctx.strokeStyle='rgba(52,211,153,0.07)'; ctx.lineWidth=1;
-        const step=44;
-        for(let x=0;x<w;x+=step){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
-        for(let y=0;y<h;y+=step){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
-        raf=requestAnimationFrame(loop);
-      };
-      raf=requestAnimationFrame(loop);
-      return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); removeEventListener('mousemove',onMove); };
-    },
-  },
-
-  // 5. Pure CSS Neon Conic Ring
-  {
-    id: 'css-conic-ring',
-    name: 'Neon Conic Ring (CSS)',
-    category: 'transitions',
-    catLabel: 'Anillo · 100% CSS',
-    desc: 'Anillo neón ultra-limpio usando conic-gradient + mask sin una sola línea de JavaScript.',
-    mount({ stage }) {
-      stage.innerHTML = `<div class="center-demo"><div class="ring-conic"></div><p class="demo-sub">0 JS · 60 FPS en GPU mediante transform: rotate()</p></div>`;
-      return () => {};
-    },
-  },
-
-  // 6. Dots & Ring Loader (josetxu / gOEYMyQ)
+  // 4. Dots & Ring Loader (josetxu / gOEYMyQ)
   {
     id: 'dots-ring-loader',
     name: 'Dots & Ring Orbit Loader',
     category: 'transitions',
     catLabel: 'Anillo · 100% CSS',
-    source: 'https://codepen.io/josetxu/pen/gOEYMyQ',
+    author: 'Josetxu',
     desc: 'Anillo de 12 puntos orbitales con onda escalonada de escala y brillo.',
     mount({ stage }) {
       const dots = Array.from({ length: 12 }, (_, i) => `<span style="--a:${i * 30}deg;--d:${(-i * 0.1).toFixed(2)}s"></span>`).join('');
@@ -299,7 +622,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
     name: 'Fracture Ring Loader',
     category: 'transitions',
     catLabel: 'Anillo · 100% CSS',
-    source: 'https://codepen.io/daniel-mu-oz/pen/dPpgdPo',
+    author: 'Daniel Muñoz',
     desc: 'Anillo segmentado que se fractura radialmente hacia afuera y se recompone con ritmo orgánico.',
     mount({ stage }) {
       const segs = Array.from({ length: 16 }, (_, i) => `<span style="--a:${i * 22.5}deg;--d:${(-i * 0.1).toFixed(2)}s"></span>`).join('');
@@ -314,7 +637,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
     name: '3D Rotating Text Ring',
     category: 'transitions',
     catLabel: 'Anillo · CSS 3D',
-    source: 'https://codepen.io/jkantner/pen/qBdBJxY',
+    author: 'Jon Kantner',
     desc: 'Cilindro 3D de caracteres girando en preserve-3d alrededor de un eje central (cero WebGL).',
     mount({ stage }) {
       const txt = 'LOADING • WEB3D STUDIO • ';
@@ -324,29 +647,56 @@ export const TRANSITIONS_RINGS_EFFECTS = [
     },
   },
 
-  // 9. Skateboard-Like Hop Preloader (jkantner / abEoyeK)
+  // 7. REAL 1:1 Skateboard-Like Halfpipe Preloader (jkantner / abEoyeK)
   {
     id: 'skateboard-hop-loader',
     name: 'Skateboard Hop Preloader',
     category: 'transitions',
-    catLabel: 'Preloader · SVG Squash',
-    source: 'https://codepen.io/jkantner/pen/abEoyeK',
-    desc: 'Preloader juguetón en SVG con salto elástico, rotación en el aire y squash-and-stretch al aterrizar.',
-    mount({ stage }) {
+    catLabel: 'Preloader · SVG 1:1',
+    author: 'Jon Kantner',
+    desc: 'Port EXACTO 1:1 de jkantner/pen/abEoyeK: gusano degradado naranja-rojo deslizándose en halfpipe con saltos y giros de 360° en cada extremo (100% SVG + CSS).',
+    mount({ stage, extraControls }) {
       stage.innerHTML = `
-        <div class="center-demo">
-          <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
-            <svg width="130" height="80" viewBox="0 0 130 80" style="animation:skateHop 1.15s cubic-bezier(0.65,0,0.35,1) infinite">
-              <rect x="15" y="42" width="100" height="10" rx="5" fill="#34d399"/>
-              <path d="M15 47 Q5 42 4 36" stroke="#34d399" stroke-width="8" stroke-linecap="round" fill="none"/>
-              <path d="M115 47 Q125 42 126 36" stroke="#34d399" stroke-width="8" stroke-linecap="round" fill="none"/>
-              <circle cx="36" cy="60" r="8" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
-              <circle cx="94" cy="60" r="8" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
-            </svg>
-            <div style="width:120px;height:4px;border-radius:99px;background:rgba(52,211,153,0.35)"></div>
-          </div>
-          <p class="demo-sub">Animación SVG con curva elástica y squash-and-stretch</p>
+        <div class="center-demo" id="skateStage" style="background:hsl(223,10%,10%);transition:background 0.3s">
+          <svg class="pl-skate" viewBox="0 0 176 160" width="176px" height="160px" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="pl-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="hsl(33,90%,55%)" />
+                <stop offset="30%" stop-color="hsl(33,90%,55%)" />
+                <stop offset="100%" stop-color="hsl(3,90%,55%)" />
+              </linearGradient>
+            </defs>
+            <g fill="none" stroke-width="16" stroke-linecap="round">
+              <circle class="pl__ring" r="56" cx="88" cy="96" />
+              <path class="pl__worm1" d="M144,96A56,56,0,0,1,32,96" stroke="url(#pl-grad)" stroke-dasharray="43.98 307.87" />
+              <path class="pl__worm2" d="M32,136V96s-.275-25.725,14-40" stroke="hsl(33,90%,55%)" stroke-dasharray="0 40 0 44" stroke-dashoffset="0.001" visibility="hidden" />
+              <path class="pl__worm3" d="M144,136V96s.275-25.725-14-40" stroke="hsl(33,90%,55%)" stroke-dasharray="0 40 0 44" stroke-dashoffset="0.001" visibility="hidden" />
+            </g>
+          </svg>
+          <p class="demo-sub">Port exacto 1:1 de jkantner/abEoyeK · 0 JS, 100% SVG + CSS</p>
         </div>`;
+
+      [
+        { n: 'Modo Oscuro', bg: 'hsl(223,10%,10%)', light: false },
+        { n: 'Modo Claro', bg: 'hsl(223,10%,90%)', light: true },
+      ].forEach((m, idx) => {
+        const b = document.createElement('button');
+        b.textContent = m.n;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = () => {
+          const el = document.getElementById('skateStage');
+          if (el) {
+            el.style.background = m.bg;
+            el.classList.toggle('pl-skate-light', m.light);
+            const sub = el.querySelector('.demo-sub');
+            if (sub) sub.style.color = m.light ? 'rgba(15,23,42,0.68)' : 'rgba(226,232,240,0.72)';
+          }
+          extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
+      });
+
       return () => {};
     },
   },

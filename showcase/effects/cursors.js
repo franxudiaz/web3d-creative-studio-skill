@@ -43,7 +43,8 @@ export const CURSORS_EFFECTS = [
     name: 'Plasma Ribbon Cursor (KKQaGrE)',
     category: 'cursors',
     catLabel: 'Cursor · GPGPU Three.js 1:1',
-    source: 'https://codepen.io/soju22/pen/KKQaGrE',
+    author: 'Kevin Levron',
+    source: 'https://franxudiaz.es/',
     desc: 'Port EXACTO 1:1 del usado en franxudiaz.es (Escena 4): GPUComputationRenderer 512×512 (262k partículas), psrdnoise3 y cámara z=50.',
     mount({ stage, extraControls }) {
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
@@ -234,165 +235,427 @@ export const CURSORS_EFFECTS = [
     },
   },
 
-  // 2. REAL 1:1 The Spirit FBO (Edan Kwan simplexNoiseDerivatives4 + curl4 + triangles!)
+  // 2. REAL 1:1 The Spirit FBO (Port exacto de Scene3D.tsx commit 42f70c5 / edankwan/The-Spirit)
   {
     id: 'spirit-smoke-fbo',
     name: 'Spirit Smoke FBO',
     category: 'cursors',
     catLabel: 'Cursor · GPGPU Three.js 1:1',
-    source: 'https://github.com/edankwan/The-Spirit',
-    desc: 'Port EXACTO 1:1 de edankwan/The-Spirit: 8k partículas triangulares en GPU Ping-Pong FBO con derivadas 4D Simplex curl4 sin normalizar.',
+    author: 'Edan Kwan',
+    source: 'https://franxudiaz.es/',
+    desc: 'Port EXACTO 1:1 del cursor anterior de la escena Anonymous (edankwan/The-Spirit): 8.192 triángulos cristalinos en Ping-Pong FBO con simplexNoiseDerivatives4 + curl4 (3 octavas).',
     mount({ stage, extraControls }) {
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
       renderer.setSize(innerWidth, innerHeight);
       renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
       stage.appendChild(renderer.domElement);
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1" style="opacity:0.2">THE SPIRIT FBO</h1><p class="demo-sub">Simulación 1:1 en GPU con 8.192 triángulos + curl4 de 3 octavas</p></div>`);
+      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1" style="opacity:0.18">THE SPIRIT FBO</h1><p class="demo-sub">Port exacto 1:1 de Anonymous anterior · 8.192 triángulos + curl4 de 3 octavas</p></div>`);
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 1000);
-      camera.position.z = 320;
+      const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(0, 0, 5.5);
 
-      const W = 128, H = 64, COUNT = W * H;
-      const supportsFloat = renderer.capabilities.isWebGL2 && Boolean(renderer.extensions.get('EXT_color_buffer_float'));
-      const texType = supportsFloat ? THREE.FloatType : THREE.HalfFloatType;
+      const SPIRIT_TEX_W = 128;
+      const SPIRIT_TEX_H = 64;
+      const SPIRIT_COUNT = SPIRIT_TEX_W * SPIRIT_TEX_H;
+      const SPIRIT_WORLD_SCALE = 0.0046;
+      const SPIRIT_PLANE_Z = 2.45;
 
-      const defData = new Float32Array(COUNT * 4);
-      for (let i = 0; i < COUNT; i++) {
-        const r = (0.5 + Math.random() * 0.5) * 50, phi = (Math.random() - 0.5) * Math.PI, th = Math.random() * Math.PI * 2;
-        defData[i * 4] = r * Math.cos(th) * Math.cos(phi);
-        defData[i * 4 + 1] = r * Math.sin(phi);
-        defData[i * 4 + 2] = r * Math.sin(th) * Math.cos(phi);
-        defData[i * 4 + 3] = Math.random();
+      const supportsFloatFBO =
+        (renderer.capabilities.isWebGL2 && Boolean(renderer.extensions.get('EXT_color_buffer_float'))) ||
+        (!renderer.capabilities.isWebGL2 && Boolean(renderer.extensions.get('OES_texture_float')));
+      const simTexType = supportsFloatFBO ? THREE.FloatType : THREE.HalfFloatType;
+
+      const defaultPosData = new Float32Array(SPIRIT_COUNT * 4);
+      for (let i = 0; i < SPIRIT_COUNT; i++) {
+        const r = (0.5 + Math.random() * 0.5) * 50.0;
+        const phi = (Math.random() - 0.5) * Math.PI;
+        const theta = Math.random() * Math.PI * 2;
+        defaultPosData[i * 4 + 0] = r * Math.cos(theta) * Math.cos(phi);
+        defaultPosData[i * 4 + 1] = r * Math.sin(phi);
+        defaultPosData[i * 4 + 2] = r * Math.sin(theta) * Math.cos(phi);
+        defaultPosData[i * 4 + 3] = Math.random();
       }
-      const defTex = new THREE.DataTexture(defData, W, H, THREE.RGBAFormat, THREE.FloatType);
-      defTex.minFilter = defTex.magFilter = THREE.NearestFilter; defTex.needsUpdate = true;
+      const spiritDefaultPosTex = new THREE.DataTexture(
+        defaultPosData,
+        SPIRIT_TEX_W,
+        SPIRIT_TEX_H,
+        THREE.RGBAFormat,
+        THREE.FloatType
+      );
+      spiritDefaultPosTex.minFilter = THREE.NearestFilter;
+      spiritDefaultPosTex.magFilter = THREE.NearestFilter;
+      spiritDefaultPosTex.generateMipmaps = false;
+      spiritDefaultPosTex.flipY = false;
+      spiritDefaultPosTex.needsUpdate = true;
 
-      const mkRT = () => new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat, type: texType, depthBuffer: false, stencilBuffer: false });
-      let rtA = mkRT(), rtB = mkRT(), init = true;
-      const simScene = new THREE.Scene(), simCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      const simMat = new THREE.ShaderMaterial({
+      const createSpiritRT = () =>
+        new THREE.WebGLRenderTarget(SPIRIT_TEX_W, SPIRIT_TEX_H, {
+          wrapS: THREE.ClampToEdgeWrapping,
+          wrapT: THREE.ClampToEdgeWrapping,
+          minFilter: THREE.NearestFilter,
+          magFilter: THREE.NearestFilter,
+          format: THREE.RGBAFormat,
+          type: simTexType,
+          depthBuffer: false,
+          stencilBuffer: false,
+        });
+
+      let spiritRtA = createSpiritRT();
+      let spiritRtB = createSpiritRT();
+      let spiritInitialized = false;
+
+      const spiritSimScene = new THREE.Scene();
+      const spiritSimCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      const spiritSimMat = new THREE.ShaderMaterial({
         uniforms: {
-          uPos: { value: defTex }, uDef: { value: defTex }, uFollow: { value: new THREE.Vector3() },
-          uTime: { value: 0 }, uInit: { value: 1 },
+          uTexturePosition: { value: spiritDefaultPosTex },
+          uTextureDefault: { value: spiritDefaultPosTex },
+          uFollowPos: { value: new THREE.Vector3(0.0, 0.0, SPIRIT_PLANE_Z / SPIRIT_WORLD_SCALE) },
+          uTime: { value: 0 },
+          uSpeed: { value: 1.0 },
+          uDieSpeed: { value: 0.015 },
+          uRadius: { value: 0.42 },
+          uCurlSize: { value: 0.02 },
+          uAttraction: { value: 1.0 },
+          uInit: { value: 1.0 },
         },
-        blending: THREE.NoBlending, depthWrite: false, depthTest: false,
-        vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0,1); }`,
-        fragmentShader: `
-          precision highp float; varying vec2 vUv;
-          uniform sampler2D uPos, uDef; uniform vec3 uFollow; uniform float uTime, uInit;
-          vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;} float mod289(float x){return x-floor(x*(1.0/289.0))*289.0;}
-          vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);} float permute(float x){return mod289(((x*34.0)+1.0)*x);}
-          vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;} float taylorInvSqrt(float r){return 1.79284291400159-0.85373472095314*r;}
-          vec4 grad4(float j, vec4 ip){ const vec4 ones=vec4(1,1,1,-1); vec4 p,s; p.xyz=floor(fract(vec3(j)*ip.xyz)*7.0)*ip.z-1.0; p.w=1.5-dot(abs(p.xyz),ones.xyz); s=vec4(lessThan(p,vec4(0.0))); p.xyz+=(s.xyz*2.0-1.0)*s.www; return p; }
-          vec4 snoise4(vec4 v){
-            const vec4 C=vec4(0.138196601125011,0.276393202250021,0.414589803375032,-0.447213595499958);
-            vec4 i=floor(v+dot(v,vec4(0.309016994374947451))), x0=v-i+dot(i,C.xxxx), i0;
-            vec3 isX=step(x0.yzw,x0.xxx), isYZ=step(x0.zww,x0.yyz);
-            i0.x=isX.x+isX.y+isX.z; i0.yzw=1.0-isX; i0.y+=isYZ.x+isYZ.y; i0.zw+=1.0-isYZ.xy; i0.z+=isYZ.z; i0.w+=1.0-isYZ.z;
-            vec4 i3=clamp(i0,0.0,1.0), i2=clamp(i0-1.0,0.0,1.0), i1=clamp(i0-2.0,0.0,1.0);
-            vec4 x1=x0-i1+C.xxxx, x2=x0-i2+C.yyyy, x3=x0-i3+C.zzzz, x4=x0+C.wwww;
-            i=mod289(i);
-            float j0=permute(permute(permute(permute(i.w)+i.z)+i.y)+i.x);
-            vec4 j1=permute(permute(permute(permute(i.w+vec4(i1.w,i2.w,i3.w,1.0))+i.z+vec4(i1.z,i2.z,i3.z,1.0))+i.y+vec4(i1.y,i2.y,i3.y,1.0))+i.x+vec4(i1.x,i2.x,i3.x,1.0));
-            vec4 ip=vec4(1.0/294.0,1.0/49.0,1.0/7.0,0.0);
-            vec4 p0=grad4(j0,ip), p1=grad4(j1.x,ip), p2=grad4(j1.y,ip), p3=grad4(j1.z,ip), p4=grad4(j1.w,ip);
-            vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
-            p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w; p4*=taylorInvSqrt(dot(p4,p4));
-            vec3 v0=vec3(dot(p0,x0),dot(p1,x1),dot(p2,x2)); vec2 v1=vec2(dot(p3,x3),dot(p4,x4));
-            vec3 m0=max(0.5-vec3(dot(x0,x0),dot(x1,x1),dot(x2,x2)),0.0); vec2 m1=max(0.5-vec2(dot(x3,x3),dot(x4,x4)),0.0);
-            vec3 t0=-6.0*m0*m0*v0, mmm0=m0*m0*m0; vec2 t1=-6.0*m1*m1*v1, mmm1=m1*m1*m1;
-            return vec4(
-              t0[0]*x0.x+t0[1]*x1.x+t0[2]*x2.x+t1[0]*x3.x+t1[1]*x4.x+mmm0[0]*p0.x+mmm0[1]*p1.x+mmm0[2]*p2.x+mmm1[0]*p3.x+mmm1[1]*p4.x,
-              t0[0]*x0.y+t0[1]*x1.y+t0[2]*x2.y+t1[0]*x3.y+t1[1]*x4.y+mmm0[0]*p0.y+mmm0[1]*p1.y+mmm0[2]*p2.y+mmm1[0]*p3.y+mmm1[1]*p4.y,
-              t0[0]*x0.z+t0[1]*x1.z+t0[2]*x2.z+t1[0]*x3.z+t1[1]*x4.z+mmm0[0]*p0.z+mmm0[1]*p1.z+mmm0[2]*p2.z+mmm1[0]*p3.z+mmm1[1]*p4.z,
-              0.0
-            ) * 49.0;
-          }
-          vec3 curl(vec3 p, float nt, float pers){
-            vec4 xd=vec4(0), yd=vec4(0), zd=vec4(0);
-            for(int i=0;i<3;i++){
-              float tp=pow(2.0,float(i)), sc=0.5*tp*pow(pers,float(i));
-              xd+=snoise4(vec4(p*tp,nt))*sc;
-              yd+=snoise4(vec4((p+vec3(123.4,129845.6,-1239.1))*tp,nt))*sc;
-              zd+=snoise4(vec4((p+vec3(-9519.0,9051.0,-123.0))*tp,nt))*sc;
-            }
-            return vec3(zd[1]-yd[2], xd[2]-zd[0], yd[0]-xd[1]);
-          }
-          void main(){
-            vec4 pi=texture2D(uPos,vUv); vec3 p=pi.xyz; float l=pi.a-0.015;
-            if(uInit>0.5||l<0.0){ vec4 d=texture2D(uDef,vUv); p=d.xyz*(1.0+sin(uTime*15.0)*0.2)*0.4*0.42+uFollow; l=uInit>0.5?d.w:(0.5+fract(d.w*21.4131+uTime)); }
-            else { vec3 dl=uFollow-p; p+=dl*(0.005+l*0.01)*(1.0-smoothstep(50.0,350.0,length(dl))); p+=curl(p*0.02,uTime,0.1+(1.0-l)*0.1); }
-            gl_FragColor=vec4(p,l);
-          }
-        `,
-      });
-      simScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), simMat));
-
-      const geo = new THREE.BufferGeometry();
-      const uvs = new Float32Array(COUNT * 2);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; uvs[i*2] = (x+0.5)/W; uvs[i*2+1] = (y+0.5)/H; }
-      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3));
-      geo.setAttribute('aUv', new THREE.BufferAttribute(uvs, 2));
-
-      const mat = new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, depthTest: false,
-        uniforms: { uPos: { value: rtA.texture }, uTint: { value: new THREE.Color(0xffffff) }, uFollow: { value: new THREE.Vector3() } },
+        blending: THREE.NoBlending,
+        transparent: false,
+        depthWrite: false,
+        depthTest: false,
         vertexShader: `
-          attribute vec2 aUv; uniform sampler2D uPos; uniform vec3 uFollow;
-          varying float vLife, vShade, vAng;
-          void main(){
-            vec4 pi=texture2D(uPos,aUv); vLife=pi.w;
-            vAng=fract(sin(dot(aUv,vec2(12.9898,78.233)))*43758.5453)*6.283+pi.w*2.4;
-            vShade=clamp(0.56+(pi.z-uFollow.z)*0.006+(pi.y-uFollow.y)*0.004,0.2,1.15);
-            gl_PointSize=smoothstep(0.0,0.2,pi.w)*(3.0+pi.w*4.0);
-            gl_Position=projectionMatrix*modelViewMatrix*vec4(pi.xyz,1.0);
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position.xy, 0.0, 1.0);
           }
         `,
         fragmentShader: `
-          precision mediump float; varying float vLife, vShade, vAng; uniform vec3 uTint;
-          float sdTri(vec2 p, float r){ const float k=1.73205; p.x=abs(p.x)-r; p.y+=r/k; if(p.x+k*p.y>0.0) p=vec2(p.x-k*p.y,-k*p.x-p.y)*0.5; p.x-=clamp(p.x,-2.0*r,0.0); return -length(p)*sign(p.y); }
-          void main(){
-            vec2 p=gl_PointCoord-0.5; float c=cos(vAng),s=sin(vAng); p=mat2(c,-s,s,c)*p;
-            float d=sdTri(p,0.36); if(d>0.04) discard;
-            float a=smoothstep(0.04,-0.06,d)*smoothstep(0.0,0.2,vLife)*0.94;
-            vec3 col=mix(uTint*0.48, mix(uTint,vec3(1.0),0.75), smoothstep(0.2,1.1,vShade));
-            gl_FragColor=vec4(col,a);
+          precision highp float;
+          varying vec2 vUv;
+          uniform sampler2D uTexturePosition;
+          uniform sampler2D uTextureDefault;
+          uniform vec3 uFollowPos;
+          uniform float uTime;
+          uniform float uSpeed;
+          uniform float uDieSpeed;
+          uniform float uRadius;
+          uniform float uCurlSize;
+          uniform float uAttraction;
+          uniform float uInit;
+
+          vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+          float mod289(float x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+          vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
+          float permute(float x) { return mod289(((x * 34.0) + 1.0) * x); }
+          vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+          float taylorInvSqrt(float r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+          vec4 grad4(float j, vec4 ip) {
+            const vec4 ones = vec4(1.0, 1.0, 1.0, -1.0);
+            vec4 p, s;
+            p.xyz = floor(fract(vec3(j) * ip.xyz) * 7.0) * ip.z - 1.0;
+            p.w = 1.5 - dot(abs(p.xyz), ones.xyz);
+            s = vec4(lessThan(p, vec4(0.0)));
+            p.xyz = p.xyz + (s.xyz * 2.0 - 1.0) * s.www;
+            return p;
+          }
+
+          #define F4 0.309016994374947451
+
+          vec4 simplexNoiseDerivatives(vec4 v) {
+            const vec4 C = vec4(0.138196601125011, 0.276393202250021, 0.414589803375032, -0.447213595499958);
+            vec4 i = floor(v + dot(v, vec4(F4)));
+            vec4 x0 = v - i + dot(i, C.xxxx);
+
+            vec4 i0;
+            vec3 isX = step(x0.yzw, x0.xxx);
+            vec3 isYZ = step(x0.zww, x0.yyz);
+            i0.x = isX.x + isX.y + isX.z;
+            i0.yzw = 1.0 - isX;
+            i0.y += isYZ.x + isYZ.y;
+            i0.zw += 1.0 - isYZ.xy;
+            i0.z += isYZ.z;
+            i0.w += 1.0 - isYZ.z;
+
+            vec4 i3 = clamp(i0, 0.0, 1.0);
+            vec4 i2 = clamp(i0 - 1.0, 0.0, 1.0);
+            vec4 i1 = clamp(i0 - 2.0, 0.0, 1.0);
+
+            vec4 x1 = x0 - i1 + C.xxxx;
+            vec4 x2 = x0 - i2 + C.yyyy;
+            vec4 x3 = x0 - i3 + C.zzzz;
+            vec4 x4 = x0 + C.wwww;
+
+            i = mod289(i);
+            float j0 = permute(permute(permute(permute(i.w) + i.z) + i.y) + i.x);
+            vec4 j1 = permute(permute(permute(permute(
+                      i.w + vec4(i1.w, i2.w, i3.w, 1.0))
+                    + i.z + vec4(i1.z, i2.z, i3.z, 1.0))
+                    + i.y + vec4(i1.y, i2.y, i3.y, 1.0))
+                    + i.x + vec4(i1.x, i2.x, i3.x, 1.0));
+
+            vec4 ip = vec4(1.0 / 294.0, 1.0 / 49.0, 1.0 / 7.0, 0.0);
+            vec4 p0 = grad4(j0, ip);
+            vec4 p1 = grad4(j1.x, ip);
+            vec4 p2 = grad4(j1.y, ip);
+            vec4 p3 = grad4(j1.z, ip);
+            vec4 p4 = grad4(j1.w, ip);
+
+            vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+            p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+            p4 *= taylorInvSqrt(dot(p4, p4));
+
+            vec3 values0 = vec3(dot(p0, x0), dot(p1, x1), dot(p2, x2));
+            vec2 values1 = vec2(dot(p3, x3), dot(p4, x4));
+
+            vec3 m0 = max(0.5 - vec3(dot(x0, x0), dot(x1, x1), dot(x2, x2)), 0.0);
+            vec2 m1 = max(0.5 - vec2(dot(x3, x3), dot(x4, x4)), 0.0);
+
+            vec3 temp0 = -6.0 * m0 * m0 * values0;
+            vec2 temp1 = -6.0 * m1 * m1 * values1;
+
+            vec3 mmm0 = m0 * m0 * m0;
+            vec2 mmm1 = m1 * m1 * m1;
+
+            float dx = temp0[0] * x0.x + temp0[1] * x1.x + temp0[2] * x2.x + temp1[0] * x3.x + temp1[1] * x4.x + mmm0[0] * p0.x + mmm0[1] * p1.x + mmm0[2] * p2.x + mmm1[0] * p3.x + mmm1[1] * p4.x;
+            float dy = temp0[0] * x0.y + temp0[1] * x1.y + temp0[2] * x2.y + temp1[0] * x3.y + temp1[1] * x4.y + mmm0[0] * p0.y + mmm0[1] * p1.y + mmm0[2] * p2.y + mmm1[0] * p3.y + mmm1[1] * p4.y;
+            float dz = temp0[0] * x0.z + temp0[1] * x1.z + temp0[2] * x2.z + temp1[0] * x3.z + temp1[1] * x4.z + mmm0[0] * p0.z + mmm0[1] * p1.z + mmm0[2] * p2.z + mmm1[0] * p3.z + mmm1[1] * p4.z;
+            float dw = temp0[0] * x0.w + temp0[1] * x1.w + temp0[2] * x2.w + temp1[0] * x3.w + temp1[1] * x4.w + mmm0[0] * p0.w + mmm0[1] * p1.w + mmm0[2] * p2.w + mmm1[0] * p3.w + mmm1[1] * p4.w;
+
+            return vec4(dx, dy, dz, dw) * 49.0;
+          }
+
+          vec3 curl(in vec3 p, in float noiseTime, in float persistence) {
+            vec4 xNoisePotentialDerivatives = vec4(0.0);
+            vec4 yNoisePotentialDerivatives = vec4(0.0);
+            vec4 zNoisePotentialDerivatives = vec4(0.0);
+
+            for (int i = 0; i < 3; ++i) {
+              float twoPowI = pow(2.0, float(i));
+              float scale = 0.5 * twoPowI * pow(persistence, float(i));
+              xNoisePotentialDerivatives += simplexNoiseDerivatives(vec4(p * twoPowI, noiseTime)) * scale;
+              yNoisePotentialDerivatives += simplexNoiseDerivatives(vec4((p + vec3(123.4, 129845.6, -1239.1)) * twoPowI, noiseTime)) * scale;
+              zNoisePotentialDerivatives += simplexNoiseDerivatives(vec4((p + vec3(-9519.0, 9051.0, -123.0)) * twoPowI, noiseTime)) * scale;
+            }
+
+            return vec3(
+              zNoisePotentialDerivatives[1] - yNoisePotentialDerivatives[2],
+              xNoisePotentialDerivatives[2] - zNoisePotentialDerivatives[0],
+              yNoisePotentialDerivatives[0] - xNoisePotentialDerivatives[1]
+            );
+          }
+
+          void main() {
+            vec4 positionInfo = texture2D(uTexturePosition, vUv);
+            vec3 pos = positionInfo.xyz;
+            float life = positionInfo.a - uDieSpeed;
+
+            if (uInit > 0.5 || life < 0.0) {
+              vec4 defInfo = texture2D(uTextureDefault, vUv);
+              pos = defInfo.xyz * (1.0 + sin(uTime * 15.0) * 0.2) * 0.4 * uRadius;
+              pos += uFollowPos;
+              life = uInit > 0.5 ? defInfo.w : (0.5 + fract(defInfo.w * 21.4131 + uTime));
+            } else {
+              vec3 delta = uFollowPos - pos;
+              pos += delta * (0.005 + life * 0.01) * uAttraction * (1.0 - smoothstep(50.0, 350.0, length(delta))) * uSpeed;
+              pos += curl(pos * uCurlSize, uTime, 0.1 + (1.0 - life) * 0.1) * uSpeed;
+            }
+
+            gl_FragColor = vec4(pos, life);
           }
         `,
       });
-      const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+      spiritSimScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), spiritSimMat));
 
-      [{ n: 'Blanco Spirit', c: 0xffffff }, { n: 'Emerald', c: 0x10ff62 }, { n: 'Cyan', c: 0x22d3ee }, { n: 'Gold', c: 0xfacc15 }].forEach((p, i) => {
-        const b = document.createElement('button'); b.textContent = p.n; if (i === 0) b.classList.add('active');
-        b.onclick = () => { mat.uniforms.uTint.value.setHex(p.c); extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active')); b.classList.add('active'); };
+      const spiritRefPositions = new Float32Array(SPIRIT_COUNT * 3);
+      const spiritSimUvs = new Float32Array(SPIRIT_COUNT * 2);
+      for (let y = 0; y < SPIRIT_TEX_H; y++) {
+        for (let x = 0; x < SPIRIT_TEX_W; x++) {
+          const i = y * SPIRIT_TEX_W + x;
+          spiritSimUvs[i * 2 + 0] = (x + 0.5) / SPIRIT_TEX_W;
+          spiritSimUvs[i * 2 + 1] = (y + 0.5) / SPIRIT_TEX_H;
+        }
+      }
+      const spiritGeo = new THREE.BufferGeometry();
+      spiritGeo.setAttribute('position', new THREE.BufferAttribute(spiritRefPositions, 3));
+      spiritGeo.setAttribute('aSimUv', new THREE.BufferAttribute(spiritSimUvs, 2));
+
+      const spiritMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          uTexturePosition: { value: spiritRtA.texture },
+          uPixelRatio: { value: renderer.getPixelRatio() },
+          uFollowPos: { value: new THREE.Vector3(0, 0, SPIRIT_PLANE_Z) },
+          uTint: { value: new THREE.Color(0x10ff62) },
+          uWorldScale: { value: SPIRIT_WORLD_SCALE },
+        },
+        vertexShader: `
+          attribute vec2 aSimUv;
+          uniform sampler2D uTexturePosition;
+          uniform float uPixelRatio;
+          uniform vec3 uFollowPos;
+          uniform float uWorldScale;
+          varying float vLife;
+          varying float vDepthShade;
+          varying float vAngle;
+          void main() {
+            vec4 posInfo = texture2D(uTexturePosition, aSimUv);
+            vec3 pos = posInfo.xyz * uWorldScale;
+            float life = posInfo.w;
+            vLife = life;
+            vAngle = fract(sin(dot(aSimUv, vec2(12.9898, 78.233))) * 43758.5453) * 6.28318 + life * 2.4;
+            vDepthShade = clamp(0.56 + (pos.z - uFollowPos.z) * 1.45 + (pos.y - uFollowPos.y) * 0.85, 0.18, 1.18);
+            vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+            float ptSize = smoothstep(0.0, 0.20, life) * (1.35 + life * 2.15);
+            gl_PointSize = ptSize * uPixelRatio * (3.3 / max(1.0, -mvPos.z));
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          precision mediump float;
+          varying float vLife;
+          varying float vDepthShade;
+          varying float vAngle;
+          uniform vec3 uTint;
+
+          float sdEquilateralTriangle(vec2 p, float r) {
+            const float k = 1.7320508;
+            p.x = abs(p.x) - r;
+            p.y = p.y + r / k;
+            if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) * 0.5;
+            p.x -= clamp(p.x, -2.0 * r, 0.0);
+            return -length(p) * sign(p.y);
+          }
+
+          void main() {
+            vec2 p = gl_PointCoord - 0.5;
+            float c = cos(vAngle);
+            float s = sin(vAngle);
+            p = mat2(c, -s, s, c) * p;
+            float d = sdEquilateralTriangle(p, 0.36);
+            if (d > 0.04) discard;
+            float alpha = smoothstep(0.04, -0.06, d) * smoothstep(0.0, 0.20, vLife) * 0.94;
+            vec3 shadowCol = uTint * 0.48;
+            vec3 midCol = uTint * 1.05;
+            vec3 highlightCol = mix(uTint, vec3(1.0, 1.0, 1.0), 0.78);
+            vec3 col = mix(shadowCol, midCol, smoothstep(0.20, 0.68, vDepthShade));
+            col = mix(col, highlightCol, smoothstep(0.68, 1.15, vDepthShade) * (0.45 + 0.55 * vLife));
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+      });
+      const spiritPoints = new THREE.Points(spiritGeo, spiritMat);
+      spiritPoints.frustumCulled = false;
+      scene.add(spiritPoints);
+
+      [
+        { n: 'Emerald Anonymous', c: 0x10ff62 },
+        { n: 'Blanco Spirit', c: 0xffffff },
+        { n: 'Cyan', c: 0x22d3ee },
+        { n: 'Gold', c: 0xfacc15 },
+      ].forEach((p, i) => {
+        const b = document.createElement('button');
+        b.textContent = p.n;
+        if (i === 0) b.classList.add('active');
+        b.onclick = () => {
+          spiritMat.uniforms.uTint.value.setHex(p.c);
+          extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        };
         extraControls.appendChild(b);
       });
 
-      const follow = new THREE.Vector3(), target = new THREE.Vector3();
-      const onMove = (e) => {
-        const h = 2 * Math.tan((45 * Math.PI) / 360) * 320, w = h * (innerWidth / innerHeight);
-        target.set(((e.clientX / innerWidth) * 2 - 1) * 0.5 * w, (1 - (e.clientY / innerHeight) * 2) * 0.5 * h, 0);
-      };
-      const onResize = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); };
-      addEventListener('mousemove', onMove); addEventListener('resize', onResize);
+      const emitterPos = new THREE.Vector3(0, 0, SPIRIT_PLANE_Z);
+      const emitterPosNative = new THREE.Vector3(0, 0, SPIRIT_PLANE_Z / SPIRIT_WORLD_SCALE);
+      const rayDir = new THREE.Vector3();
+      const target3D = new THREE.Vector3(0, 0, SPIRIT_PLANE_Z);
+      let pointerX = 0.5, pointerY = 0.5, hasHover = false;
 
-      let raf = 0; const st = performance.now();
+      const onMove = (e) => {
+        hasHover = true;
+        pointerX = e.clientX / Math.max(1, innerWidth);
+        pointerY = e.clientY / Math.max(1, innerHeight);
+      };
+      const onLeave = () => { hasHover = false; };
+      const onResize = () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+        renderer.setSize(innerWidth, innerHeight);
+        spiritMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+      };
+      addEventListener('mousemove', onMove);
+      addEventListener('mouseleave', onLeave);
+      addEventListener('resize', onResize);
+
+      let raf = 0;
+      const start = performance.now();
+      let prevTime = start;
+
       const loop = (now) => {
-        follow.lerp(target, 0.25);
-        simMat.uniforms.uPos.value = rtA.texture;
-        simMat.uniforms.uFollow.value.copy(follow);
-        simMat.uniforms.uTime.value = (now - st) * 0.001;
-        simMat.uniforms.uInit.value = init ? 1 : 0; init = false;
-        renderer.setRenderTarget(rtB); renderer.render(simScene, simCam); renderer.setRenderTarget(null);
-        const tmp = rtA; rtA = rtB; rtB = tmp;
-        mat.uniforms.uPos.value = rtA.texture; mat.uniforms.uFollow.value.copy(follow);
+        const elapsed = (now - start) * 0.001;
+        const frameDt = Math.min(0.05, Math.max(0.001, (now - prevTime) * 0.001));
+        prevTime = now;
+
+        if (hasHover) {
+          const ndcX = pointerX * 2.0 - 1.0;
+          const ndcY = 1.0 - pointerY * 2.0;
+          rayDir.set(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
+          const t = Math.abs(rayDir.z) > 0.001 ? (SPIRIT_PLANE_Z - camera.position.z) / rayDir.z : 3.05;
+          target3D.copy(camera.position).addScaledVector(rayDir, Math.max(0.5, t));
+        } else {
+          target3D.set(Math.cos(elapsed * 1.15) * 0.72, Math.sin(elapsed * 1.85) * 0.48, SPIRIT_PLANE_Z);
+        }
+
+        const emitFollow = 1.0 - Math.exp(-32.0 * frameDt);
+        emitterPos.lerp(target3D, emitFollow);
+        emitterPosNative.copy(emitterPos).multiplyScalar(1.0 / SPIRIT_WORLD_SCALE);
+
+        const spiritDeltaRatio = Math.min(2.0, frameDt * 60.0);
+        spiritSimMat.uniforms.uTexturePosition.value = spiritRtA.texture;
+        spiritSimMat.uniforms.uFollowPos.value.copy(emitterPosNative);
+        spiritSimMat.uniforms.uTime.value = elapsed;
+        spiritSimMat.uniforms.uSpeed.value = 1.0 * spiritDeltaRatio;
+        spiritSimMat.uniforms.uDieSpeed.value = 0.015 * spiritDeltaRatio;
+        spiritSimMat.uniforms.uInit.value = spiritInitialized ? 0.0 : 1.0;
+        spiritInitialized = true;
+
+        renderer.setRenderTarget(spiritRtB);
+        renderer.render(spiritSimScene, spiritSimCamera);
+        renderer.setRenderTarget(null);
+
+        const tmpRt = spiritRtA;
+        spiritRtA = spiritRtB;
+        spiritRtB = tmpRt;
+
+        spiritMat.uniforms.uTexturePosition.value = spiritRtA.texture;
+        spiritMat.uniforms.uFollowPos.value.copy(emitterPos);
         renderer.render(scene, camera);
+
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
-      return () => { cancelAnimationFrame(raf); removeEventListener('mousemove', onMove); removeEventListener('resize', onResize); geo.dispose(); mat.dispose(); simMat.dispose(); defTex.dispose(); rtA.dispose(); rtB.dispose(); renderer.dispose(); };
+
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('mousemove', onMove);
+        removeEventListener('mouseleave', onLeave);
+        removeEventListener('resize', onResize);
+        spiritGeo.dispose();
+        spiritMat.dispose();
+        spiritSimMat.dispose();
+        spiritDefaultPosTex.dispose();
+        spiritRtA.dispose();
+        spiritRtB.dispose();
+        renderer.dispose();
+      };
     },
   },
 
@@ -402,7 +665,7 @@ export const CURSORS_EFFECTS = [
     name: 'Curly Ribbon Trail (3KB)',
     category: 'cursors',
     catLabel: 'Cursor · Canvas 2D',
-    source: 'https://codepen.io/ksenia-k/pen/rNoBgbV',
+    author: 'Ksenia Kondrashova',
     desc: 'Cinta fluida con cadena de muelles y curvas Bézier cuadráticas en solo 3 KB. Ultraligera y sedosa en cualquier dispositivo.',
     mount({ stage, createFullCanvas }) {
       const canvas = createFullCanvas();
@@ -447,7 +710,7 @@ export const CURSORS_EFFECTS = [
     name: 'Neon Glow Cursor',
     category: 'cursors',
     catLabel: 'Cursor · Neón',
-    source: 'https://codepen.io/soju22/pen/wvyBorP',
+    author: 'Kevin Levron',
     desc: 'Cinta neón fluida multicolor que cambia de intensidad según la velocidad del puntero (estilo threejs-toys Neon Cursor).',
     mount({ stage, createFullCanvas }) {
       const canvas = createFullCanvas();
@@ -483,109 +746,149 @@ export const CURSORS_EFFECTS = [
     },
   },
 
-  // 5. 3D Tubes Cursor (soju22 / qEbdVjK)
+  // 5. REAL 1:1 3D Tubes Cursor (soju22 / qEbdVjK · threejs-components tubes1.min.js)
   {
     id: 'tubes-3d-cursor',
     name: 'Tubes 3D Iridescent Cursor',
     category: 'cursors',
-    catLabel: 'Cursor · 3D Three.js',
-    source: 'https://codepen.io/soju22/pen/qEbdVjK',
-    desc: 'Tubos 3D metálicos iridiscentes siguiendo el ratón a lo largo de curvas CatmullRomCurve3 (estilo Tubes Cursor).',
-    mount({ stage }) {
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-      renderer.setSize(innerWidth, innerHeight);
-      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
-      stage.appendChild(renderer.domElement);
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1" style="opacity:0.25">TUBES 3D</h1><p class="demo-sub">3 tubos 3D metálicos con CatmullRomCurve3 y reflejos especulares</p></div>`);
+    catLabel: 'Cursor · WebGL/WebGPU 1:1',
+    author: 'Kevin Levron',
+    desc: 'Componente oficial 1:1 TubesCursor (threejs-components / Kevin Levron): tubos metálicos afilados con 4 luces neón y Bloom real. Clic para cambiar colores.',
+    mount({ stage, extraControls }) {
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
+      stage.appendChild(canvas);
+      stage.insertAdjacentHTML(
+        'beforeend',
+        `<div class="center-demo no-pointer"><h1 class="demo-h1" style="opacity:0.22">TUBES CURSOR</h1><p class="demo-sub">threejs-components oficial 1:1 con Bloom y 4 luces neón · Clic para colores aleatorios</p></div>`
+      );
 
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
-      camera.position.z = 12;
-      scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-      const l1 = new THREE.PointLight(0x22d3ee, 40, 30); l1.position.set(6, 5, 8); scene.add(l1);
-      const l2 = new THREE.PointLight(0xf472b6, 40, 30); l2.position.set(-6, -4, 8); scene.add(l2);
+      let app = null;
+      let disposed = false;
 
-      const colors = [0x38bdf8, 0xa855f7, 0x34d399];
-      const tubes = colors.map((col, ti) => {
-        const pts = Array.from({ length: 22 }, () => new THREE.Vector3(0, 0, -ti * 0.4));
-        const mat = new THREE.MeshStandardMaterial({ color: col, metalness: 0.75, roughness: 0.18, emissive: col, emissiveIntensity: 0.25 });
-        const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
-        scene.add(mesh);
-        return { pts, mesh, mat, lerp: 0.14 + ti * 0.06, off: (ti - 1) * 0.28 };
+      const randomColors = (count) =>
+        Array.from({ length: count }, () => '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0'));
+
+      const presets = [
+        { n: 'Original Neón', tubes: ['#f967fb', '#53bc28', '#6958d5'], lights: ['#83f36e', '#fe8a2e', '#ff008a', '#60aed5'] },
+        { n: 'Cyber Cyan', tubes: ['#00f5ff', '#7c3aed', '#10ff62'], lights: ['#22d3ee', '#a855f7', '#10ff62', '#38bdf8'] },
+        { n: 'Solar Gold', tubes: ['#ff4d00', '#facc15', '#ff008a'], lights: ['#ff8800', '#fde047', '#ff006e', '#ffffff'] },
+        { n: 'Aleatorio', random: true },
+      ];
+
+      const applyPreset = (p) => {
+        if (!app?.tubes) return;
+        if (p.random) {
+          app.tubes.setColors(randomColors(3));
+          app.tubes.setLightsColors(randomColors(4));
+        } else {
+          app.tubes.setColors(p.tubes);
+          app.tubes.setLightsColors(p.lights);
+        }
+      };
+
+      presets.forEach((p, i) => {
+        const b = document.createElement('button');
+        b.textContent = p.n;
+        if (i === 0) b.classList.add('active');
+        b.onclick = (e) => {
+          e.stopPropagation();
+          applyPreset(p);
+          extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
       });
 
-      const target = new THREE.Vector3(); let moved = false;
-      const onMove = (e) => { moved = true; const h = 2*Math.tan(25*Math.PI/180)*12, w = h*(innerWidth/innerHeight); target.set(((e.clientX/innerWidth)*2-1)*0.5*w, (1-(e.clientY/innerHeight)*2)*0.5*h, 0); };
-      const onResize = () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); };
-      addEventListener('mousemove', onMove); addEventListener('resize', onResize);
-
-      let raf = 0;
-      const loop = (now) => {
-        const t = now * 0.001;
-        if (!moved) target.set(Math.cos(t*1.6)*3.2, Math.sin(t*2.1)*2.1, 0);
-        tubes.forEach((tb) => {
-          tb.pts[0].x += (target.x + Math.cos(t*3 + tb.off*5)*0.3 - tb.pts[0].x) * tb.lerp;
-          tb.pts[0].y += (target.y + Math.sin(t*3 + tb.off*5)*0.3 - tb.pts[0].y) * tb.lerp;
-          for (let i = tb.pts.length - 1; i > 0; i--) tb.pts[i].lerp(tb.pts[i - 1], 0.55);
-          const curve = new THREE.CatmullRomCurve3(tb.pts);
-          const newGeo = new THREE.TubeGeometry(curve, 32, 0.14, 10, false);
-          tb.mesh.geometry.dispose();
-          tb.mesh.geometry = newGeo;
-        });
-        renderer.render(scene, camera);
-        raf = requestAnimationFrame(loop);
+      const onClick = (e) => {
+        if (e.target.closest('aside, .topbar, .extra-controls')) return;
+        if (!app?.tubes) return;
+        app.tubes.setColors(randomColors(3));
+        app.tubes.setLightsColors(randomColors(4));
       };
-      raf = requestAnimationFrame(loop);
-      return () => { cancelAnimationFrame(raf); removeEventListener('mousemove', onMove); removeEventListener('resize', onResize); tubes.forEach((tb) => { tb.mesh.geometry.dispose(); tb.mat.dispose(); }); renderer.dispose(); };
+      stage.addEventListener('click', onClick);
+
+      import('https://cdn.jsdelivr.net/npm/threejs-components@0.0.19/build/cursors/tubes1.min.js')
+        .then(({ default: TubesCursor }) => {
+          if (disposed) return;
+          app = TubesCursor(canvas, {
+            tubes: {
+              colors: ['#f967fb', '#53bc28', '#6958d5'],
+              lights: {
+                intensity: 200,
+                colors: ['#83f36e', '#fe8a2e', '#ff008a', '#60aed5'],
+              },
+            },
+          });
+        })
+        .catch((err) => {
+          console.error('TubesCursor load failed:', err);
+        });
+
+      return () => {
+        disposed = true;
+        stage.removeEventListener('click', onClick);
+        try {
+          if (app && typeof app.dispose === 'function') app.dispose();
+        } catch (_) {}
+        app = null;
+        canvas.remove();
+      };
     },
   },
 
-  // 6. Legendary Cursor (Domenicobrz/legendary-cursor)
+  // 6. REAL 1:1 Legendary Cursor (Domenicobrz/legendary-cursor)
   {
     id: 'legendary-cursor',
-    name: 'Legendary Ribbon + Sparkles',
+    name: 'Legendary Cursor (Domenicobrz)',
     category: 'cursors',
-    catLabel: 'Cursor · Cinta + Chispas',
-    source: 'https://github.com/Domenicobrz/legendary-cursor',
-    desc: 'Cinta afilada reactiva a la velocidad rodeada de chispas doradas/esmeralda que explotan al hacer clic.',
-    mount({ stage, createFullCanvas }) {
-      const canvas = createFullCanvas(); const ctx = canvas.getContext('2d');
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1">LEGENDARY CURSOR</h1><p class="demo-sub">Cinta afilada + 65 chispas brillantes · Haz clic para cambiar de modo</p></div>`);
-      let w=0, h=0, clicking=false;
-      const resize = () => { const dpr=Math.min(devicePixelRatio||1,2); w=innerWidth; h=innerHeight; canvas.width=w*dpr; canvas.height=h*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); };
-      resize(); addEventListener('resize', resize);
-      const trail = [], sparks = [];
-      const ptr = { x: w*0.55, y: h*0.5 };
-      const onMove = (e) => {
-        ptr.x = e.clientX; ptr.y = e.clientY;
-        trail.unshift({ x: ptr.x, y: ptr.y, life: 1 });
-        for (let i = 0; i < 2; i++) sparks.push({ x: ptr.x+(Math.random()-0.5)*16, y: ptr.y+(Math.random()-0.5)*16, vx: (Math.random()-0.5)*2.2, vy: (Math.random()-0.5)*2.2, life: 1, sz: 1.5+Math.random()*2.5 });
+    catLabel: 'Cursor · Three.js 1:1',
+    author: 'Domenico Barresi',
+    desc: 'Paquete oficial 1:1 Domenicobrz/legendary-cursor: cinta WebGL texturizada reactiva a la velocidad + lightshafts + 65 chispas. Mantén clic pulsado al mover para cambiar a la textura de ataque.',
+    mount({ stage, extraControls }) {
+      const iframe = document.createElement('iframe');
+      iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#070a10;';
+      iframe.srcdoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    html, body { width:100%; height:100%; overflow:hidden; margin:0; background:#070a10; transition:background .25s; }
+    .hint { position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; font-family:system-ui,sans-serif; text-align:center; user-select:none; }
+    .hint h1 { margin:0; font-size:clamp(32px,6vw,72px); letter-spacing:.08em; color:rgba(255,255,255,.12); }
+    .hint p { margin:8px 0 0; font-size:14px; color:rgba(255,255,255,.45); }
+    body.light { background:#eeeeee; }
+    body.light .hint h1 { color:rgba(0,0,0,.12); }
+    body.light .hint p { color:rgba(0,0,0,.5); }
+  </style>
+  <script src="https://unpkg.com/legendary-cursor@1.0.2/dist/main.js"></script>
+</head>
+<body>
+  <div class="hint"><div><h1>LEGENDARY CURSOR</h1><p>Mueve rápido el ratón · Mantén clic pulsado para cambiar textura + destellos</p></div></div>
+</body>
+</html>`;
+      stage.appendChild(iframe);
+
+      [
+        { n: 'Fondo Oscuro', light: false },
+        { n: 'Fondo Claro (Demo)', light: true },
+      ].forEach((m, idx) => {
+        const b = document.createElement('button');
+        b.textContent = m.n;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = () => {
+          try {
+            iframe.contentDocument?.body?.classList.toggle('light', m.light);
+          } catch (_) {}
+          extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
+      });
+
+      return () => {
+        iframe.remove();
       };
-      const onDown = () => { clicking = true; for (let i=0;i<24;i++) { const a=Math.random()*6.28, s=2+Math.random()*5; sparks.push({ x:ptr.x, y:ptr.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:1, sz:2+Math.random()*3 }); } };
-      const onUp = () => { clicking = false; };
-      addEventListener('mousemove', onMove); addEventListener('mousedown', onDown); addEventListener('mouseup', onUp);
-      let raf = 0;
-      const loop = () => {
-        ctx.clearRect(0, 0, w, h);
-        for (let i = trail.length - 1; i >= 0; i--) { trail[i].life -= 0.04; if (trail[i].life <= 0) trail.splice(i, 1); }
-        ctx.lineCap = 'round';
-        for (let i = 0; i < trail.length - 1; i++) {
-          const l = trail[i].life;
-          ctx.strokeStyle = clicking ? `rgba(250, 204, 21, ${l})` : `rgba(56, 189, 248, ${l})`;
-          ctx.lineWidth = l * 14;
-          ctx.beginPath(); ctx.moveTo(trail[i].x, trail[i].y); ctx.lineTo(trail[i+1].x, trail[i+1].y); ctx.stroke();
-        }
-        for (let i = sparks.length - 1; i >= 0; i--) {
-          const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.life -= 0.025;
-          if (s.life <= 0) { sparks.splice(i, 1); continue; }
-          ctx.fillStyle = clicking ? `rgba(254, 240, 138, ${s.life})` : `rgba(165, 243, 252, ${s.life})`;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.sz * s.life, 0, 6.28); ctx.fill();
-        }
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-      return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('mousemove', onMove); removeEventListener('mousedown', onDown); removeEventListener('mouseup', onUp); };
     },
   },
 
@@ -595,7 +898,6 @@ export const CURSORS_EFFECTS = [
     name: 'Lightning Bolt Cursor',
     category: 'cursors',
     catLabel: 'Cursor · Canvas 60fps',
-    source: 'https://forceful-checkbox-463832.framer.app/',
     desc: 'Flecha eléctrica chisporroteando con estela de rayos ramificados y doble halo neón.',
     mount({ stage, createFullCanvas, extraControls }) {
       const canvas = createFullCanvas(); const ctx = canvas.getContext('2d');
@@ -644,120 +946,955 @@ export const CURSORS_EFFECTS = [
     },
   },
 
-  // 8. Liquid Water Refraction
+  // 8. Liquid Water Refraction (2 modos: franxudiaz.es + Editorya 2D Wave FBO)
   {
     id: 'water-refraction',
     name: 'Liquid Water Refraction',
     category: 'cursors',
-    catLabel: 'Post-Proceso · WebGL',
-    desc: 'Refracción líquida subacuática con ondas concéntricas y dispersión cromática RGB al arrastrar el ratón o hacer clic (usado en franxudiaz.es).',
-    mount({ stage, createFullCanvas, compileQuadGL }) {
-      const canvas = createFullCanvas();
-      const gl = canvas.getContext('webgl');
-      const vs = `attribute vec2 a_pos; varying vec2 vUv; void main(){ vUv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0,1); }`;
-      const fs = `
-        precision highp float; varying vec2 vUv;
-        uniform vec2 uRes, uMouse, uClickPos; uniform float uTime, uClick;
-        vec3 bg(vec2 uv) {
-          vec2 g = abs(fract(uv*vec2(18.0,11.0)-0.5)-0.5)/0.04;
-          float grid = 1.0 - min(min(g.x,g.y),1.0);
-          float rings = smoothstep(0.03,0.0,abs(fract(length((uv-0.5)*vec2(1.6,1.0))*5.0)-0.5));
-          return mix(vec3(0.03,0.05,0.08),vec3(0.06,0.14,0.12),uv.y) + vec3(0.12,0.65,0.48)*grid*0.35 + vec3(0.3,0.85,0.95)*rings*0.25;
+    catLabel: 'Post-Proceso · WebGL / Wave FBO',
+    source: 'https://franxudiaz.es/',
+    desc: 'Dos modos de refracción líquida WebGL: (1) Ondas concéntricas RGB (franxudiaz.es) y (2) Simulación real de ecuación de onda 2D en FBO ping-pong + 8 anillos analíticos por clic (estilo Editorya). Admite imagen personalizada.',
+    mount({ stage, createFullCanvas, compileQuadGL, extraControls }) {
+      let mode = 'franxu'; // 'franxu' | 'editorya'
+      let cleanupMode = null;
+      let customImg = null;
+      let uploadBtn = null;
+
+      // Input oculto para probar cualquier imagen en modo Editorya
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.style.display = 'none';
+      stage.appendChild(fileInput);
+
+      // Genera una textura editorial nítida (cuadrícula suiza + ondas de luz cálida + tipografía)
+      // para que las ondas de refracción líquida se aprecien al instante sin depender de URLs externas.
+      function createEditorialCanvas() {
+        const off = document.createElement('canvas');
+        off.width = 1600;
+        off.height = 1000;
+        const c = off.getContext('2d');
+
+        // Fondo degradado editorial profundo
+        const bg = c.createLinearGradient(0, 0, off.width, off.height);
+        bg.addColorStop(0, '#0b0a10');
+        bg.addColorStop(0.45, '#191326');
+        bg.addColorStop(1, '#120d16');
+        c.fillStyle = bg;
+        c.fillRect(0, 0, off.width, off.height);
+
+        // Velos de color orgánicos (inspirados en la paleta Wave Gradient de Editorya)
+        const blobs = [
+          { x: 380, y: 310, r: 520, c0: 'rgba(255, 54, 36, 0.72)', c1: 'rgba(255, 54, 36, 0)' },
+          { x: 1180, y: 290, r: 540, c0: 'rgba(158, 171, 255, 0.68)', c1: 'rgba(158, 171, 255, 0)' },
+          { x: 840, y: 730, r: 560, c0: 'rgba(255, 174, 0, 0.58)', c1: 'rgba(255, 174, 0, 0)' },
+          { x: 1260, y: 760, r: 460, c0: 'rgba(226, 158, 255, 0.52)', c1: 'rgba(226, 158, 255, 0)' },
+        ];
+        c.globalCompositeOperation = 'screen';
+        for (const b of blobs) {
+          const g = c.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r);
+          g.addColorStop(0, b.c0);
+          g.addColorStop(1, b.c1);
+          c.fillStyle = g;
+          c.fillRect(0, 0, off.width, off.height);
         }
-        void main() {
-          float asp = uRes.x/max(1.0,uRes.y);
-          vec2 d = (vUv-uMouse)*vec2(asp,1.0); float r = length(d);
-          vec2 dir = r>0.001 ? d/r : vec2(0.0);
-          vec2 cd = (vUv-uClickPos)*vec2(asp,1.0); float cr = length(cd);
-          float cMask = smoothstep(0.08,0.0,abs(cr-uClick*0.55))*(1.0-uClick);
-          vec2 disp = dir*sin(r*45.0-uTime*5.0)*0.014*smoothstep(0.24,0.0,r) + (cr>0.001?cd/cr:vec2(0.0))*sin((cr-uClick*0.55)*40.0)*0.03*cMask;
-          disp.x /= asp;
-          gl_FragColor = vec4(bg(vUv+disp*1.45).r, bg(vUv+disp).g, bg(vUv+disp*0.55).b, 1.0);
+        c.globalCompositeOperation = 'source-over';
+
+        // Cuadrícula editorial fina para evidenciar la curvatura óptica de cada onda
+        c.strokeStyle = 'rgba(255,255,255,0.11)';
+        c.lineWidth = 1;
+        for (let x = 80; x < off.width; x += 80) {
+          c.beginPath(); c.moveTo(x, 0); c.lineTo(x, off.height); c.stroke();
         }
-      `;
-      const prog = compileQuadGL(gl, vs, fs);
-      const uRes=gl.getUniformLocation(prog,'uRes'), uMouse=gl.getUniformLocation(prog,'uMouse'), uTime=gl.getUniformLocation(prog,'uTime'), uClick=gl.getUniformLocation(prog,'uClick'), uClickPos=gl.getUniformLocation(prog,'uClickPos');
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1">WATER REFRACTION</h1><p class="demo-sub">Mueve el ratón y haz clic para lanzar ondas prismáticas RGB</p></div>`);
-      const m = { x:0.55, y:0.5, tx:0.55, ty:0.5 }; let cT=1, cP=[0.55,0.5];
-      const onMove=(e)=>{ m.tx=e.clientX/innerWidth; m.ty=1-e.clientY/innerHeight; };
-      const onDown=(e)=>{ cT=0; cP=[e.clientX/innerWidth, 1-e.clientY/innerHeight]; };
-      addEventListener('mousemove', onMove); addEventListener('mousedown', onDown);
-      const resize=()=>{ const dpr=Math.min(devicePixelRatio||1,2); canvas.width=innerWidth*dpr; canvas.height=innerHeight*dpr; gl.viewport(0,0,canvas.width,canvas.height); gl.uniform2f(uRes,canvas.width,canvas.height); };
-      resize(); addEventListener('resize', resize);
-      let raf=0;
-      const loop=(now)=>{ m.x+=(m.tx-m.x)*0.14; m.y+=(m.ty-m.y)*0.14; if(cT<1) cT=Math.min(1,cT+0.018); gl.uniform2f(uMouse,m.x,m.y); gl.uniform1f(uTime,now*0.001); gl.uniform1f(uClick,cT); gl.uniform2f(uClickPos,cP[0],cP[1]); gl.drawArrays(gl.TRIANGLES,0,3); raf=requestAnimationFrame(loop); };
-      raf=requestAnimationFrame(loop);
-      return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); removeEventListener('mousemove',onMove); removeEventListener('mousedown',onDown); };
+        for (let y = 80; y < off.height; y += 80) {
+          c.beginPath(); c.moveTo(0, y); c.lineTo(off.width, y); c.stroke();
+        }
+
+        // Anillos concéntricos sutiles de alto contraste
+        c.strokeStyle = 'rgba(255,255,255,0.18)';
+        c.lineWidth = 2;
+        for (let i = 0; i < 7; i++) {
+          c.beginPath();
+          c.arc(off.width * 0.5, off.height * 0.5, 120 + i * 95, 0, Math.PI * 2);
+          c.stroke();
+        }
+
+        // Tipografía editorial central
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(255,255,255,0.94)';
+        c.font = '700 132px "Playfair Display", Georgia, serif';
+        c.fillText('LIQUID GLASS', off.width * 0.5, off.height * 0.44);
+
+        c.fillStyle = 'rgba(255,255,255,0.72)';
+        c.font = '500 26px "JetBrains Mono", monospace';
+        c.fillText('2D WAVE EQUATION FBO  ·  8 ANALYTIC CLICK RINGS  ·  OPTICAL DISPERSION', off.width * 0.5, off.height * 0.56);
+
+        return off;
+      }
+
+      // ── MODO 1: Water Refraction (franxudiaz.es) ─────────────────────────
+      function mountFranxu() {
+        const canvas = createFullCanvas();
+        const gl = canvas.getContext('webgl');
+        const vs = `attribute vec2 a_pos; varying vec2 vUv; void main(){ vUv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0,1); }`;
+        const fs = `
+          precision highp float; varying vec2 vUv;
+          uniform vec2 uRes, uMouse, uClickPos; uniform float uTime, uClick;
+          vec3 bg(vec2 uv) {
+            vec2 g = abs(fract(uv*vec2(18.0,11.0)-0.5)-0.5)/0.04;
+            float grid = 1.0 - min(min(g.x,g.y),1.0);
+            float rings = smoothstep(0.03,0.0,abs(fract(length((uv-0.5)*vec2(1.6,1.0))*5.0)-0.5));
+            return mix(vec3(0.03,0.05,0.08),vec3(0.06,0.14,0.12),uv.y) + vec3(0.12,0.65,0.48)*grid*0.35 + vec3(0.3,0.85,0.95)*rings*0.25;
+          }
+          void main() {
+            float asp = uRes.x/max(1.0,uRes.y);
+            vec2 d = (vUv-uMouse)*vec2(asp,1.0); float r = length(d);
+            vec2 dir = r>0.001 ? d/r : vec2(0.0);
+            vec2 cd = (vUv-uClickPos)*vec2(asp,1.0); float cr = length(cd);
+            float cMask = smoothstep(0.08,0.0,abs(cr-uClick*0.55))*(1.0-uClick);
+            vec2 disp = dir*sin(r*45.0-uTime*5.0)*0.014*smoothstep(0.24,0.0,r) + (cr>0.001?cd/cr:vec2(0.0))*sin((cr-uClick*0.55)*40.0)*0.03*cMask;
+            disp.x /= asp;
+            gl_FragColor = vec4(bg(vUv+disp*1.45).r, bg(vUv+disp).g, bg(vUv+disp*0.55).b, 1.0);
+          }
+        `;
+        const prog = compileQuadGL(gl, vs, fs);
+        const uRes = gl.getUniformLocation(prog, 'uRes');
+        const uMouse = gl.getUniformLocation(prog, 'uMouse');
+        const uTime = gl.getUniformLocation(prog, 'uTime');
+        const uClick = gl.getUniformLocation(prog, 'uClick');
+        const uClickPos = gl.getUniformLocation(prog, 'uClickPos');
+
+        const overlay = document.createElement('div');
+        overlay.className = 'center-demo no-pointer';
+        overlay.innerHTML = `<h1 class="demo-h1">WATER REFRACTION</h1><p class="demo-sub">Mueve el ratón y haz clic para lanzar ondas prismáticas RGB</p>`;
+        stage.appendChild(overlay);
+
+        const m = { x: 0.55, y: 0.5, tx: 0.55, ty: 0.5 };
+        let cT = 1, cP = [0.55, 0.5];
+        const onMove = (e) => { m.tx = e.clientX / innerWidth; m.ty = 1 - e.clientY / innerHeight; };
+        const onDown = (e) => { cT = 0; cP = [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; };
+        addEventListener('mousemove', onMove);
+        addEventListener('mousedown', onDown);
+        const resize = () => {
+          const dpr = Math.min(devicePixelRatio || 1, 2);
+          canvas.width = innerWidth * dpr;
+          canvas.height = innerHeight * dpr;
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.uniform2f(uRes, canvas.width, canvas.height);
+        };
+        resize();
+        addEventListener('resize', resize);
+
+        let raf = 0;
+        const loop = (now) => {
+          m.x += (m.tx - m.x) * 0.14;
+          m.y += (m.ty - m.y) * 0.14;
+          if (cT < 1) cT = Math.min(1, cT + 0.018);
+          gl.uniform2f(uMouse, m.x, m.y);
+          gl.uniform1f(uTime, now * 0.001);
+          gl.uniform1f(uClick, cT);
+          gl.uniform2f(uClickPos, cP[0], cP[1]);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+
+        return () => {
+          cancelAnimationFrame(raf);
+          removeEventListener('resize', resize);
+          removeEventListener('mousemove', onMove);
+          removeEventListener('mousedown', onDown);
+          canvas.remove();
+          overlay.remove();
+        };
+      }
+
+      // ── MODO 2: Editorya Liquid Ripple (2D Wave Equation FBO + 8 Click Rings en Three.js) ──
+      function mountEditorya() {
+        const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+        stage.appendChild(renderer.domElement);
+
+        const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        const quadGeo = new THREE.PlaneGeometry(2, 2);
+
+        const vs = `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position.xy, 0.0, 1.0);
+          }
+        `;
+
+        // Buffer pass 1:1 de Editorya (ecuación de onda 2D ping-pong)
+        const fsSim = `
+          precision highp float;
+          varying vec2 vUv;
+
+          uniform sampler2D u_rippleTrail_buffer;
+          uniform vec2 u_resolution;
+          uniform float u_pixelRatio;
+          uniform float u_deltaTime;
+          uniform vec4 u_mousePosition; // xy = uv, zw = velocity
+          uniform float u_mouseHover;
+          uniform float u_mousePointerDown;
+          uniform float u_trailRadius;
+          uniform float u_trailSoftness;
+          uniform float u_centerFade;
+          uniform float u_trailStrength;
+          uniform float u_trailDecay;
+
+          void main() {
+            vec2 uv = vUv;
+            vec2 res = u_resolution / max(u_pixelRatio, 0.001);
+            float ref = sqrt(res.x * res.y);
+
+            const float simDetail = 800.0;
+            vec2 simRes = res / ref * simDetail;
+            vec2 px = 1.0 / simRes;
+
+            vec4 prevData = texture2D(u_rippleTrail_buffer, uv);
+            float current = prevData.r;
+            float previous = prevData.g;
+
+            float left  = texture2D(u_rippleTrail_buffer, uv - vec2(px.x, 0.0)).r;
+            float right = texture2D(u_rippleTrail_buffer, uv + vec2(px.x, 0.0)).r;
+            float down  = texture2D(u_rippleTrail_buffer, uv - vec2(0.0, px.y)).r;
+            float up    = texture2D(u_rippleTrail_buffer, uv + vec2(0.0, px.y)).r;
+
+            float neighborAverage = (left + right + down + up) * 0.25;
+            float r = clamp(u_deltaTime * 60.0, 0.25, 2.0);
+            float decay = pow(mix(0.95, 0.99, u_trailDecay), r);
+            float next = (neighborAverage * 2.0 - previous) * decay;
+
+            vec2 p     = uv * res / ref;
+            vec2 mouse = u_mousePosition.xy * res / ref;
+            float dist = distance(p, mouse);
+
+            float stamp = 1.0 - smoothstep(u_trailRadius * (1.0 - u_trailSoftness), u_trailRadius, dist);
+            float centerFade = smoothstep(0.0, u_centerFade * 0.2, dist);
+
+            float speed = length(u_mousePosition.zw);
+            float speedAmount = clamp(speed * u_trailStrength, 0.0, 1.0);
+            float pressAmount = 1.0 + u_mousePointerDown * 1.5;
+
+            next += stamp * centerFade * u_mouseHover * speedAmount * pressAmount * min(r, 3.0);
+            next = clamp(next, -2.5, 2.5);
+
+            gl_FragColor = vec4(next, current, 0.0, 1.0);
+          }
+        `;
+
+        // Main pass 1:1 de Editorya (gradiente de altura + 8 anillos analíticos + dispersión RGB + coverFit)
+        const fsMain = `
+          precision highp float;
+          varying vec2 vUv;
+
+          uniform sampler2D u_rippleTrail_buffer;
+          uniform sampler2D u_texture;
+          uniform vec2 u_resolution;
+          uniform vec2 u_texRes;
+          uniform float u_pixelRatio;
+          uniform float u_trailRadius;
+          uniform float u_trailStrength;
+          uniform float u_trailDecay;
+          uniform float u_trailDisplacement;
+          uniform float u_dispersion;
+          uniform float u_clickRipple;
+          uniform float u_clickSpeed;
+          uniform vec3 u_clicks[8]; // xy = originUV, z = age (<0 inactive)
+
+          vec2 coverFit(vec2 uv) {
+            vec2 ratio = u_resolution / max(u_texRes, vec2(1.0));
+            float maxRatio = max(ratio.x, ratio.y);
+            return (uv - 0.5) * (ratio / maxRatio) + 0.5;
+          }
+
+          float clickLifetime() {
+            float f = mix(0.9, 0.95, u_trailDecay);
+            return -3.0 / (log(f) / log(10.0)) / 60.0;
+          }
+
+          vec2 clickRingOffset(vec2 uv, vec2 res, float ref, vec2 originUV, float age) {
+            vec2 p      = uv * res / ref;
+            vec2 origin = originUV * res / ref;
+            vec2 d      = p - origin;
+            float dist  = length(d);
+            if (dist < 1e-5) return vec2(0.0);
+            vec2 dir    = d / dist;
+
+            float life = clickLifetime();
+            float t = clamp(u_clickSpeed * age / life, 0.0, 1.0);
+
+            float reach = u_trailRadius * 3.0;
+            float front = reach * t;
+            float k    = 6.2831853 / max(0.25 * reach, 1e-4);
+            float band = max(0.25 * reach, 1e-3);
+
+            float x        = dist - front;
+            float envelope = exp(-(x * x) / (band * band));
+            float fade     = 1.0 - smoothstep(life * 0.6, life, age);
+            float wave     = cos(k * x) * envelope * fade;
+
+            vec2 dirUV = normalize(dir * ref / res);
+            return dirUV * wave * u_trailStrength * 0.024;
+          }
+
+          void main() {
+            vec2 uv = vUv;
+            vec2 res = u_resolution / max(u_pixelRatio, 0.001);
+            float ref = sqrt(res.x * res.y);
+
+            const float simDetail = 800.0;
+            vec2 simRes = res / ref * simDetail;
+            vec2 px = 1.0 / simRes;
+
+            float hL = texture2D(u_rippleTrail_buffer, uv - vec2(px.x, 0.0)).r;
+            float hR = texture2D(u_rippleTrail_buffer, uv + vec2(px.x, 0.0)).r;
+            float hD = texture2D(u_rippleTrail_buffer, uv - vec2(0.0, px.y)).r;
+            float hU = texture2D(u_rippleTrail_buffer, uv + vec2(0.0, px.y)).r;
+
+            vec2 grad = vec2(hL - hR, hD - hU);
+            vec2 dragOffset = grad * u_trailDisplacement * ref / res;
+
+            vec2 clickOffset = vec2(0.0);
+            if (u_clickRipple > 0.5) {
+              float life = clickLifetime();
+              for (int i = 0; i < 8; i++) {
+                float age = u_clicks[i].z;
+                if (age < 0.0 || age > life) continue;
+                clickOffset += clickRingOffset(uv, res, ref, u_clicks[i].xy, age);
+              }
+            }
+
+            vec2 baseOffset = dragOffset + clickOffset;
+            vec2 offsetR = baseOffset * (1.0 - u_dispersion * 0.5);
+            vec2 offsetG = baseOffset;
+            vec2 offsetB = baseOffset * (1.0 + u_dispersion * 0.5);
+
+            vec4 sR = texture2D(u_texture, clamp(coverFit(uv + offsetR), 0.001, 0.999));
+            vec4 sG = texture2D(u_texture, clamp(coverFit(uv + offsetG), 0.001, 0.999));
+            vec4 sB = texture2D(u_texture, clamp(coverFit(uv + offsetB), 0.001, 0.999));
+
+            // Sutil brillo especular en las crestas de onda para realzar el efecto líquido
+            float spec = clamp(length(baseOffset) * 18.0, 0.0, 0.14);
+            gl_FragColor = vec4(vec3(sR.r, sG.g, sB.b) + spec, 1.0);
+          }
+        `;
+
+        // Textura de contenido (imagen personalizada o canvas editorial)
+        const baseSource = customImg || createEditorialCanvas();
+        let contentTex = new THREE.Texture(baseSource);
+        contentTex.minFilter = THREE.LinearFilter;
+        contentTex.magFilter = THREE.LinearFilter;
+        contentTex.wrapS = THREE.ClampToEdgeWrapping;
+        contentTex.wrapT = THREE.ClampToEdgeWrapping;
+        contentTex.needsUpdate = true;
+
+        const getSourceSize = (src) => [
+          src.naturalWidth || src.width || 1600,
+          src.naturalHeight || src.height || 1000,
+        ];
+        const [initW, initH] = getSourceSize(baseSource);
+
+        // Parámetros fieles al hero de Editorya
+        const PARAMS = {
+          trailRadius: 0.1,
+          trailSoftness: 0.5,
+          centerFade: 0.25,
+          trailStrength: 0.45,
+          trailDecay: 0.35,
+          trailDisplacement: 0.036,
+          dispersion: 0.14,
+          clickSpeed: 1.0,
+        };
+        const clickLife = () => {
+          const f = 0.9 + (0.95 - 0.9) * PARAMS.trailDecay;
+          return -3.0 / (Math.log(f) / Math.LN10) / 60.0;
+        };
+
+        // 8 slots de anillos analíticos por clic
+        const clicks = Array.from({ length: 8 }, () => new THREE.Vector3(0.5, 0.5, -1));
+        function spawnClick(uvx, uvy) {
+          let target = 0, best = -1e9;
+          for (let i = 0; i < 8; i++) {
+            const score = clicks[i].z < 0 ? 1e6 : clicks[i].z;
+            if (score > best) { best = score; target = i; }
+          }
+          clicks[target].set(uvx, uvy, 0);
+        }
+        spawnClick(0.5, 0.5);
+
+        const rtOpts = {
+          type: THREE.HalfFloatType,
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          wrapS: THREE.ClampToEdgeWrapping,
+          wrapT: THREE.ClampToEdgeWrapping,
+          depthBuffer: false,
+          stencilBuffer: false,
+        };
+
+        let rtA, rtB;
+        function buildRTs() {
+          if (rtA) rtA.dispose();
+          if (rtB) rtB.dispose();
+          const ref = Math.sqrt(innerWidth * innerHeight);
+          const simW = Math.max(128, Math.round((innerWidth / ref) * 800));
+          const simH = Math.max(128, Math.round((innerHeight / ref) * 800));
+          rtA = new THREE.WebGLRenderTarget(simW, simH, rtOpts);
+          rtB = new THREE.WebGLRenderTarget(simW, simH, rtOpts);
+          renderer.setRenderTarget(rtA); renderer.clearColor();
+          renderer.setRenderTarget(rtB); renderer.clearColor();
+          renderer.setRenderTarget(null);
+        }
+        buildRTs();
+
+        const simMat = new THREE.ShaderMaterial({
+          vertexShader: vs,
+          fragmentShader: fsSim,
+          depthTest: false,
+          depthWrite: false,
+          uniforms: {
+            u_rippleTrail_buffer: { value: rtA.texture },
+            u_resolution: { value: new THREE.Vector2(innerWidth * dpr, innerHeight * dpr) },
+            u_pixelRatio: { value: dpr },
+            u_deltaTime: { value: 1 / 60 },
+            u_mousePosition: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
+            u_mouseHover: { value: 0 },
+            u_mousePointerDown: { value: 0 },
+            u_trailRadius: { value: PARAMS.trailRadius },
+            u_trailSoftness: { value: PARAMS.trailSoftness },
+            u_centerFade: { value: PARAMS.centerFade },
+            u_trailStrength: { value: PARAMS.trailStrength },
+            u_trailDecay: { value: PARAMS.trailDecay },
+          },
+        });
+
+        const mainMat = new THREE.ShaderMaterial({
+          vertexShader: vs,
+          fragmentShader: fsMain,
+          depthTest: false,
+          depthWrite: false,
+          uniforms: {
+            u_rippleTrail_buffer: { value: rtA.texture },
+            u_texture: { value: contentTex },
+            u_resolution: { value: new THREE.Vector2(innerWidth * dpr, innerHeight * dpr) },
+            u_texRes: { value: new THREE.Vector2(initW, initH) },
+            u_pixelRatio: { value: dpr },
+            u_trailRadius: { value: PARAMS.trailRadius },
+            u_trailStrength: { value: PARAMS.trailStrength },
+            u_trailDecay: { value: PARAMS.trailDecay },
+            u_trailDisplacement: { value: PARAMS.trailDisplacement },
+            u_dispersion: { value: PARAMS.dispersion },
+            u_clickRipple: { value: 1.0 },
+            u_clickSpeed: { value: PARAMS.clickSpeed },
+            u_clicks: { value: clicks },
+          },
+        });
+
+        const simScene = new THREE.Scene();
+        simScene.add(new THREE.Mesh(quadGeo, simMat));
+        const mainScene = new THREE.Scene();
+        mainScene.add(new THREE.Mesh(quadGeo, mainMat));
+
+        const onResize = () => {
+          const curDpr = Math.min(devicePixelRatio || 1, 2);
+          renderer.setPixelRatio(curDpr);
+          renderer.setSize(innerWidth, innerHeight);
+          simMat.uniforms.u_resolution.value.set(innerWidth * curDpr, innerHeight * curDpr);
+          simMat.uniforms.u_pixelRatio.value = curDpr;
+          mainMat.uniforms.u_resolution.value.set(innerWidth * curDpr, innerHeight * curDpr);
+          mainMat.uniforms.u_pixelRatio.value = curDpr;
+          buildRTs();
+        };
+        addEventListener('resize', onResize);
+
+        let mx = 0.5, my = 0.5, prevMx = 0.5, prevMy = 0.5;
+        let hover = 0, pointerDown = 0;
+        const onMove = (e) => {
+          mx = e.clientX / innerWidth;
+          my = 1 - e.clientY / innerHeight;
+          hover = 1;
+        };
+        const onDown = (e) => {
+          mx = e.clientX / innerWidth;
+          my = 1 - e.clientY / innerHeight;
+          hover = 1;
+          pointerDown = 1;
+          spawnClick(mx, my);
+        };
+        const onUp = () => { pointerDown = 0; };
+        const onLeave = () => { hover = 0; pointerDown = 0; };
+
+        addEventListener('mousemove', onMove);
+        addEventListener('mousedown', onDown);
+        addEventListener('mouseup', onUp);
+        document.addEventListener('mouseleave', onLeave);
+
+        const onFileChange = (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            customImg = img;
+            const nextTex = new THREE.Texture(img);
+            nextTex.minFilter = THREE.LinearFilter;
+            nextTex.magFilter = THREE.LinearFilter;
+            nextTex.wrapS = THREE.ClampToEdgeWrapping;
+            nextTex.wrapT = THREE.ClampToEdgeWrapping;
+            nextTex.needsUpdate = true;
+            contentTex.dispose();
+            contentTex = nextTex;
+            mainMat.uniforms.u_texture.value = contentTex;
+            const [iw, ih] = getSourceSize(img);
+            mainMat.uniforms.u_texRes.value.set(iw, ih);
+            URL.revokeObjectURL(url);
+          };
+          img.src = url;
+        };
+        fileInput.addEventListener('change', onFileChange);
+
+        let raf = 0;
+        let lastTime = performance.now();
+        const loop = (now) => {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
+          lastTime = now;
+
+          const vx = (mx - prevMx) / dt;
+          const vy = (my - prevMy) / dt;
+          prevMx = mx;
+          prevMy = my;
+
+          const life = clickLife();
+          for (let i = 0; i < 8; i++) {
+            if (clicks[i].z >= 0) {
+              clicks[i].z += dt;
+              if (clicks[i].z > life) clicks[i].z = -1;
+            }
+          }
+
+          // 1) Simulación 2D Wave Equation en FBO ping-pong (rtA -> rtB)
+          simMat.uniforms.u_rippleTrail_buffer.value = rtA.texture;
+          simMat.uniforms.u_deltaTime.value = dt;
+          simMat.uniforms.u_mousePosition.value.set(mx, my, vx, vy);
+          simMat.uniforms.u_mouseHover.value = hover;
+          simMat.uniforms.u_mousePointerDown.value = pointerDown;
+
+          renderer.setRenderTarget(rtB);
+          renderer.render(simScene, orthoCam);
+
+          // Swap ping-pong
+          const tmp = rtA; rtA = rtB; rtB = tmp;
+
+          // 2) Pasada principal de refracción óptica + dispersión cromática RGB
+          mainMat.uniforms.u_rippleTrail_buffer.value = rtA.texture;
+          renderer.setRenderTarget(null);
+          renderer.render(mainScene, orthoCam);
+
+          raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+
+        return () => {
+          cancelAnimationFrame(raf);
+          removeEventListener('resize', onResize);
+          removeEventListener('mousemove', onMove);
+          removeEventListener('mousedown', onDown);
+          removeEventListener('mouseup', onUp);
+          document.removeEventListener('mouseleave', onLeave);
+          fileInput.removeEventListener('change', onFileChange);
+          rtA.dispose();
+          rtB.dispose();
+          contentTex.dispose();
+          quadGeo.dispose();
+          simMat.dispose();
+          mainMat.dispose();
+          renderer.dispose();
+          renderer.domElement.remove();
+        };
+      }
+
+      const MODES = [
+        { id: 'franxu', label: 'Water Refraction (franxudiaz.es)' },
+        { id: 'editorya', label: 'Editorya Liquid Ripple (Wave FBO)' },
+      ];
+      const modeBtns = [];
+
+      function activateMode(nextMode) {
+        if (cleanupMode) { cleanupMode(); cleanupMode = null; }
+        mode = nextMode;
+        modeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.mode === mode));
+        if (uploadBtn) uploadBtn.style.display = mode === 'editorya' ? '' : 'none';
+        cleanupMode = mode === 'editorya' ? mountEditorya() : mountFranxu();
+      }
+
+      if (extraControls) {
+        MODES.forEach((m) => {
+          const btn = document.createElement('button');
+          btn.className = 'pill-btn' + (m.id === mode ? ' is-active' : '');
+          btn.dataset.mode = m.id;
+          btn.textContent = m.label;
+          btn.addEventListener('click', () => activateMode(m.id));
+          extraControls.appendChild(btn);
+          modeBtns.push(btn);
+        });
+
+        uploadBtn = document.createElement('button');
+        uploadBtn.className = 'pill-btn';
+        uploadBtn.textContent = '🖼 Probar otra imagen';
+        uploadBtn.style.display = 'none';
+        uploadBtn.addEventListener('click', () => fileInput.click());
+        extraControls.appendChild(uploadBtn);
+      }
+
+      activateMode('franxu');
+
+      return () => {
+        if (cleanupMode) cleanupMode();
+        fileInput.remove();
+      };
     },
   },
 
-  // 9. Fireball / Ring of Fire Cursor (GabbeV / DMRPox)
+  // 9. Fireball & Ember Bokeh Cursor (GabbeV / DMRPox)
   {
     id: 'fireball-sparks',
-    name: 'Fireball & Ring of Fire',
+    name: 'Fireball & Ember Bokeh (DMRPox)',
     category: 'cursors',
-    catLabel: 'Cursor · Partículas Fuego',
-    source: 'https://codepen.io/GabbeV/pen/DMRPox',
-    desc: 'Emisor de brasas incandescentes (blanco → amarillo → naranja → rojo) en modo aditivo siguiendo el cursor.',
-    mount({ stage, createFullCanvas }) {
-      const canvas = createFullCanvas(); const ctx = canvas.getContext('2d');
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1">FIREBALL CURSOR</h1><p class="demo-sub">Partículas de fuego con rampa térmica y turbulencia ascendente</p></div>`);
-      let w=0, h=0;
-      const resize=()=>{ w=canvas.width=innerWidth; h=canvas.height=innerHeight; }; resize(); addEventListener('resize',resize);
-      const ptr={x:w*0.55,y:h*0.5}; const onMove=(e)=>{ptr.x=e.clientX;ptr.y=e.clientY;}; addEventListener('mousemove',onMove);
-      const sparks=[];
-      let raf=0;
-      const loop=()=>{
-        ctx.globalCompositeOperation='source-over'; ctx.fillStyle='rgba(5,7,11,0.22)'; ctx.fillRect(0,0,w,h);
-        ctx.globalCompositeOperation='lighter';
-        for(let i=0;i<6;i++) sparks.push({x:ptr.x+(Math.random()-0.5)*14,y:ptr.y+(Math.random()-0.5)*14,vx:(Math.random()-0.5)*2,vy:-1-Math.random()*2.5,life:1,r:4+Math.random()*8});
-        for(let i=sparks.length-1;i>=0;i--){
-          const s=sparks[i]; s.x+=s.vx; s.y+=s.vy; s.life-=0.028; if(s.life<=0){sparks.splice(i,1);continue;}
-          const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r*s.life);
-          g.addColorStop(0,`rgba(255,255,220,${s.life})`);
-          g.addColorStop(0.4,`rgba(255,150,20,${s.life*0.8})`);
-          g.addColorStop(1,'rgba(220,30,10,0)');
-          ctx.fillStyle=g; ctx.beginPath(); ctx.arc(s.x,s.y,s.r*s.life,0,6.28); ctx.fill();
-        }
-        raf=requestAnimationFrame(loop);
+    catLabel: 'Cursor · Bokeh + Chispas',
+    author: 'GabbeV',
+    desc: 'Enjambre de círculos bokeh cálidos (rojo, naranja, ámbar y dorado) con bordes nítidos semitransparentes + micro-chispas blancas disparadas radialmente desde el puntero.',
+    mount({ stage, createFullCanvas, extraControls }) {
+      const canvas = createFullCanvas();
+      const ctx = canvas.getContext('2d');
+      stage.insertAdjacentHTML(
+        'beforeend',
+        `<div class="center-demo no-pointer"><h1 class="demo-h1" style="opacity:0.14">EMBER BOKEH</h1><p class="demo-sub">Círculos bokeh cálidos + micro-chispas blancas · Clic para ráfaga extra</p></div>`
+      );
+
+      const PALETTES = [
+        {
+          n: 'Ember Original',
+          bg: '#11181f',
+          core: ['#ff2a2a', '#ff521b', '#ff8c1a', '#ffb703', '#facc15'],
+          outer: ['#ef4444', '#dc2626', '#991b1b', '#7f1d1d', '#ea580c', '#d97706', '#f59e0b', '#b45309', '#ca8a04'],
+          spark: '#ffffff',
+        },
+        {
+          n: 'Cyber Cyan',
+          bg: '#08111a',
+          core: ['#22d3ee', '#38bdf8', '#818cf8', '#e0f2fe'],
+          outer: ['#0284c7', '#0369a1', '#1d4ed8', '#4f46e5', '#06b6d4', '#0e7490'],
+          spark: '#e0f2fe',
+        },
+        {
+          n: 'Emerald',
+          bg: '#091411',
+          core: ['#10ff62', '#34d399', '#a7f3d0', '#4ade80'],
+          outer: ['#059669', '#047857', '#065f46', '#10b981', '#15803d', '#22c55e'],
+          spark: '#ecfdf5',
+        },
+      ];
+      let pal = PALETTES[0];
+
+      PALETTES.forEach((p, idx) => {
+        const b = document.createElement('button');
+        b.textContent = p.n;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = (e) => {
+          e.stopPropagation();
+          pal = p;
+          extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
+      });
+
+      let w = 0, h = 0;
+      const resize = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        w = innerWidth; h = innerHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
-      raf=requestAnimationFrame(loop);
-      return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); removeEventListener('mousemove',onMove); };
+      resize();
+      addEventListener('resize', resize);
+
+      const orbs = [];
+      const sparks = [];
+      const ptr = { x: w * 0.5, y: h * 0.5, px: w * 0.5, py: h * 0.5, active: false };
+      const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+
+      const spawnCluster = (x, y, intensity = 1) => {
+        const coreCount = Math.max(1, Math.round(2 * intensity));
+        for (let i = 0; i < coreCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = Math.random() * 1.4 * intensity;
+          orbs.push({
+            x: x + (Math.random() - 0.5) * 14,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.15,
+            r: 7 + Math.random() * 12,
+            life: 1,
+            decay: 0.022 + Math.random() * 0.018,
+            maxAlpha: 0.65 + Math.random() * 0.3,
+            color: pick(pal.core),
+            drag: 0.94,
+          });
+        }
+        const outerCount = Math.max(1, Math.round(2.4 * intensity));
+        for (let i = 0; i < outerCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (1.4 + Math.random() * 4.4) * Math.min(1.5, intensity);
+          orbs.push({
+            x: x + (Math.random() - 0.5) * 10,
+            y: y + (Math.random() - 0.5) * 10,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.25,
+            r: 9 + Math.random() * 17,
+            life: 1,
+            decay: 0.011 + Math.random() * 0.014,
+            maxAlpha: 0.32 + Math.random() * 0.52,
+            color: pick(pal.outer),
+            drag: 0.968,
+          });
+        }
+        const sparkCount = Math.max(1, Math.round(2.2 * intensity));
+        for (let i = 0; i < sparkCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (2.2 + Math.random() * 6.8) * Math.min(1.6, intensity);
+          sparks.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 0.9 + Math.random() * 1.1,
+            life: 1,
+            decay: 0.012 + Math.random() * 0.016,
+            drag: 0.976,
+          });
+        }
+      };
+
+      const onMove = (e) => {
+        ptr.active = true;
+        ptr.px = ptr.x; ptr.py = ptr.y;
+        ptr.x = e.clientX; ptr.y = e.clientY;
+        const speed = Math.hypot(ptr.x - ptr.px, ptr.y - ptr.py);
+        const intensity = Math.min(2.2, 0.75 + speed * 0.03);
+        spawnCluster(ptr.x, ptr.y, intensity);
+      };
+      const onDown = (e) => {
+        if (e.target.closest('aside, .topbar, .extra-controls')) return;
+        spawnCluster(e.clientX, e.clientY, 3.2);
+      };
+      const onLeave = () => { ptr.active = false; };
+      addEventListener('mousemove', onMove);
+      addEventListener('mousedown', onDown);
+      addEventListener('mouseleave', onLeave);
+
+      let raf = 0;
+      let frame = 0;
+      const loop = (now) => {
+        frame++;
+        const t = now * 0.001;
+        if (!ptr.active) {
+          ptr.x = w * 0.5 + Math.cos(t * 1.4) * Math.min(220, w * 0.18);
+          ptr.y = h * 0.5 + Math.sin(t * 2.1) * Math.min(130, h * 0.16);
+          if (frame % 2 === 0) spawnCluster(ptr.x, ptr.y, 0.95);
+        } else if (frame % 3 === 0) {
+          spawnCluster(ptr.x, ptr.y, 0.55);
+        }
+
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          const o = orbs[i];
+          o.x += o.vx; o.y += o.vy;
+          o.vx *= o.drag; o.vy *= o.drag;
+          o.life -= o.decay;
+          if (o.life <= 0) { orbs.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, o.life * o.maxAlpha);
+          ctx.fillStyle = o.color;
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r * (0.75 + 0.25 * o.life), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = pal.spark;
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.x += s.vx; s.y += s.vy;
+          s.vx *= s.drag; s.vy *= s.drag;
+          s.life -= s.decay;
+          if (s.life <= 0) { sparks.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, s.life * 0.92);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('resize', resize);
+        removeEventListener('mousemove', onMove);
+        removeEventListener('mousedown', onDown);
+        removeEventListener('mouseleave', onLeave);
+      };
     },
   },
 
-  // 10. Gravitation Orbit Particles (natewiley / GgQYyv)
+  // 10. REAL 1:1 Shrinking Ring-Cones Cursor (natewiley / GgQYyv)
   {
     id: 'gravitation-cursor',
-    name: 'Gravitation Orbit Cursor',
+    name: 'Gravitation 3D Rings (GgQYyv)',
     category: 'cursors',
-    catLabel: 'Cursor · Gravedad 2D',
-    source: 'https://codepen.io/natewiley/pen/GgQYyv',
-    desc: 'Campo de partículas con atracción gravitatoria orbital hacia el puntero (haz clic para invertir a repulsión).',
-    mount({ stage, createFullCanvas }) {
-      const canvas = createFullCanvas(); const ctx = canvas.getContext('2d');
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1">GRAVITATION</h1><p class="demo-sub">Atracción orbital al cursor · Mantén pulsado el clic para repeler</p></div>`);
-      let w=0, h=0, repel=false;
-      const resize=()=>{ w=canvas.width=innerWidth; h=canvas.height=innerHeight; }; resize(); addEventListener('resize',resize);
-      const ptr={x:w*0.55,y:h*0.5};
-      const onMove=(e)=>{ptr.x=e.clientX;ptr.y=e.clientY;};
-      const onDown=()=>{repel=true;}; const onUp=()=>{repel=false;};
-      addEventListener('mousemove',onMove); addEventListener('mousedown',onDown); addEventListener('mouseup',onUp);
-      const pts = Array.from({ length: 180 }, () => ({ x: Math.random()*w, y: Math.random()*h, vx: (Math.random()-0.5)*2, vy: (Math.random()-0.5)*2, hue: 160+Math.random()*70 }));
-      let raf=0;
-      const loop=()=>{
-        ctx.fillStyle='rgba(5,7,11,0.18)'; ctx.fillRect(0,0,w,h);
-        for(const p of pts){
-          const dx=ptr.x-p.x, dy=ptr.y-p.y, d=Math.max(25,Math.hypot(dx,dy));
-          const f=(repel?-1:1)*45/(d*d)*d*0.03;
-          p.vx=(p.vx+(dx/d)*f)*0.985; p.vy=(p.vy+(dy/d)*f)*0.985;
-          p.x+=p.vx; p.y+=p.vy;
-          ctx.fillStyle=`hsl(${p.hue},90%,65%)`; ctx.beginPath(); ctx.arc(p.x,p.y,2.2,0,6.28); ctx.fill();
-        }
-        raf=requestAnimationFrame(loop);
+    catLabel: 'Cursor · Canvas 2D 1:1',
+    author: 'Nate Wiley',
+    desc: 'Port EXACTO 1:1 de natewiley/pen/GgQYyv: 200 anillos que nacen en el cursor y se encogen hacia fuera (r *= 0.96) formando conos afilados con ciclo HSL continuo.',
+    mount({ stage, createFullCanvas, extraControls }) {
+      const canvas = createFullCanvas();
+      const ctx = canvas.getContext('2d');
+      stage.insertAdjacentHTML(
+        'beforeend',
+        `<div class="center-demo no-pointer"><h1 class="demo-h1" style="opacity:0.10">GRAVITATION</h1><p class="demo-sub">Port exacto 1:1 de natewiley/GgQYyv · 200 anillos decrecientes con ciclo HSL</p></div>`
+      );
+
+      let lockedHue = null;
+      [
+        { n: 'Ciclo Original', h: null },
+        { n: 'Magenta', h: 305 },
+        { n: 'Naranja', h: 16 },
+        { n: 'Lima', h: 92 },
+        { n: 'Turquesa', h: 162 },
+        { n: 'Azul', h: 226 },
+      ].forEach((m, idx) => {
+        const b = document.createElement('button');
+        b.textContent = m.n;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = (e) => {
+          e.stopPropagation();
+          lockedHue = m.h;
+          extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
+      });
+
+      let w = 0, h = 0;
+      const resize = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        w = innerWidth; h = innerHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, h);
       };
-      raf=requestAnimationFrame(loop);
-      return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); removeEventListener('mousemove',onMove); removeEventListener('mousedown',onDown); removeEventListener('mouseup',onUp); };
+      resize();
+      addEventListener('resize', resize);
+
+      const mouse = { x: null, y: null };
+      const onMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; };
+      const onTouchMove = (e) => { if (e.touches[0]) { mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; } };
+      const onLeave = () => { mouse.x = null; mouse.y = null; };
+      addEventListener('mousemove', onMove);
+      addEventListener('touchmove', onTouchMove, { passive: true });
+      addEventListener('mouseleave', onLeave);
+      addEventListener('touchend', onLeave);
+
+      const rand = (min, max) => (max === undefined ? Math.random() * min : min + Math.random() * (max - min));
+      const TWO_PI = Math.PI * 2;
+      const MAX = 200;
+      const clearColor = 'rgba(0,0,0,.1)';
+      let hue = 0;
+      const particles = [];
+      const timers = [];
+
+      function P() {}
+      P.prototype = {
+        constructor: P,
+        init() {
+          this.r = rand(10) + 10;
+          this.v = this.r / 3;
+          this.x = mouse.x !== null ? mouse.x : w / 2 - this.r;
+          this.y = mouse.y !== null ? mouse.y : h / 2 - this.r;
+          this.vx = rand(-1 * this.v, this.v);
+          this.vy = rand(-1 * this.v, this.v);
+          this.dv = 0.96;
+          const activeHue = lockedHue !== null ? lockedHue : hue;
+          this.color = `hsla(${activeHue}, 100%, 50%, 1)`;
+          this.life = 0;
+          this.maxLife = rand(500);
+        },
+        draw() {
+          ctx.globalCompositeOperation = 'source-atop';
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r, 0, TWO_PI);
+          ctx.stroke();
+          this.update();
+        },
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.r *= this.dv;
+          this.vx *= this.dv;
+          this.vy *= this.dv;
+          this.life++;
+          if (this.life >= this.maxLife || this.r <= 0.2) {
+            this.init();
+          }
+        },
+      };
+
+      for (let i = 0; i < MAX; i++) {
+        timers.push(
+          setTimeout(() => {
+            const p = new P();
+            p.init();
+            particles.push(p);
+          }, i * 10)
+        );
+      }
+
+      let raf = 0;
+      const loop = () => {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = clearColor;
+        ctx.fillRect(0, 0, w, h);
+        hue = (hue + 0.3) % 360;
+
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].draw();
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        timers.forEach((id) => clearTimeout(id));
+        removeEventListener('resize', resize);
+        removeEventListener('mousemove', onMove);
+        removeEventListener('touchmove', onTouchMove);
+        removeEventListener('mouseleave', onLeave);
+        removeEventListener('touchend', onLeave);
+      };
     },
   },
 ];

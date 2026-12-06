@@ -5,7 +5,7 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     name: '3D Wheel Image Transition',
     category: 'scroll',
     catLabel: 'Scroll · Transición 3D',
-    source: 'https://codepen.io/soju22/pen/zYqNEKp',
+    author: 'Kevin Levron',
     desc: 'Transición 3D por rueda de ratón donde una rejilla de teselas se eleva en espiral y gira para revelar la siguiente diapositiva.',
     mount({ stage, extraControls }) {
       const slides = [
@@ -43,81 +43,349 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     },
   },
 
-  // 2. Hyper Z-Depth Scroll Tunnel (aleksa-rakocevic: pvbboZx / bNeeGMa / Beyond Reality)
+  // 2. Hyper Z-Depth Scroll Tunnel (aleksa-rakocevic: pvbboZx / bNeeGMa / Brutalist Z-Tunnel)
   {
     id: 'hyper-z-scroll',
     name: 'Hyper Z-Depth Scroll Tunnel',
     category: 'scroll',
-    catLabel: 'Scroll · Túnel Z-3D',
-    source: 'https://codepen.io/aleksa-rakocevic/pen/pvbboZx',
-    desc: 'Capítulos y tarjetas flotando a lo largo del eje Z: al hacer scroll viajas a través del túnel con perspectiva y velocidad.',
-    mount({ stage }) {
+    catLabel: 'Scroll · Túnel Z-3D 1:1',
+    author: 'Aleksa Rakocevic',
+    desc: 'Túnel Z-3D brutalista con tarjetas escalonadas, tipografía gigante roja con aberración cromática RGB, desaparición gradual en profundidad (fog + blur) e inclinación 3D reactiva al cursor.',
+    mount({ stage, extraControls }) {
       const wrap = document.createElement('div');
-      wrap.className = 'center-demo';
-      wrap.style.perspective = '900px';
-      wrap.innerHTML = `<div id="zTunnel" style="position:relative;width:460px;height:280px;transform-style:preserve-3d"></div><p class="demo-sub">Haz scroll con la rueda para atravesar las tarjetas en profundidad Z</p>`;
+      wrap.style.cssText =
+        'position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 50%,#121216 0%,#060608 75%,#020203 100%);perspective:960px;user-select:none;';
+
+      // Subtle floating space-dust canvas behind the 3D tunnel
+      const dustCanvas = document.createElement('canvas');
+      dustCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.55;';
+      wrap.appendChild(dustCanvas);
+
+      const rig = document.createElement('div');
+      rig.style.cssText =
+        'position:absolute;inset:0;transform-style:preserve-3d;will-change:transform;';
+      wrap.appendChild(rig);
+
+      // Subtle crosshair reticle reacting to cursor
+      const cross = document.createElement('div');
+      cross.textContent = '+';
+      cross.style.cssText =
+        'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:300 20px/1 ui-monospace,monospace;color:rgba(255,255,255,0.55);pointer-events:none;z-index:5;will-change:transform;';
+      wrap.appendChild(cross);
+
+      const hint = document.createElement('div');
+      hint.textContent = 'SCROLL PARA VIAJAR EN PROFUNDIDAD Z  ·  MUEVE EL CURSOR PARA INCLINAR LA CÁMARA 3D';
+      hint.style.cssText =
+        'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font:600 10.5px/1.4 ui-monospace,monospace;letter-spacing:0.2em;color:rgba(255,255,255,0.42);pointer-events:none;white-space:nowrap;z-index:6;';
+      wrap.appendChild(hint);
+
       stage.appendChild(wrap);
-      const tunnel = wrap.querySelector('#zTunnel');
-      const labels = ['01 · BEYOND REALITY', '02 · HYPER SCROLL', '03 · VOID VELOCITY', '04 · QUANTUM DEPTH', '05 · INFINITE LOOP'];
-      const cards = labels.map((lb, i) => {
-        const c = document.createElement('div');
-        c.style.cssText = `position:absolute;inset:0;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;letter-spacing:0.06em;border:1px solid rgba(52,211,153,0.45);background:rgba(10,18,28,0.82);backdrop-filter:blur(8px);color:#ecfdf5;box-shadow:0 20px 50px rgba(0,0,0,0.5)`;
-        c.textContent = lb;
-        tunnel.appendChild(c);
-        return { el: c, baseZ: -i * 420 };
+
+      const ITEMS = [
+        { type: 'word', text: 'FUTURE' },
+        { type: 'card', id: 'ID-74', title: 'DESIGN', num: '05', grid: '3x1', size: '88.6MB', ox: -220, oy: -40, rot: -3 },
+        { type: 'card', id: 'ID-123', title: 'PIXEL', num: '06', grid: '4x2', size: '42.3MB', ox: 250, oy: 55, rot: 3 },
+        { type: 'word', text: 'NEON' },
+        { type: 'card', id: 'ID-144', title: 'HYPER', num: '07', grid: '4x8', size: '64.1MB', ox: 210, oy: -65, rot: 2 },
+        { type: 'card', id: 'ID-512', title: 'IMPACT', num: '09', grid: '2x4', size: '91.4MB', ox: -250, oy: 65, rot: -2.5 },
+        { type: 'word', text: 'BRUTAL' },
+        { type: 'card', id: 'ID-7879', title: 'VELOCITY', num: '011', grid: '8x7', size: '25.2MB', ox: -210, oy: -55, rot: -2 },
+        { type: 'card', id: 'ID-902', title: 'SYSTEM', num: '012', grid: '6x3', size: '51.8MB', ox: 230, oy: 35, rot: 2.5 },
+        { type: 'word', text: 'VOID' },
+      ];
+
+      const STEP_Z = 340;
+      const SPAN = ITEMS.length * STEP_Z;
+      const Z_FRONT_CUTOFF = 640;
+
+      const nodes = ITEMS.map((it, idx) => {
+        const el = document.createElement('div');
+        if (it.type === 'word') {
+          el.style.cssText =
+            'position:absolute;left:50%;top:50%;font:900 clamp(74px,11.5vw,165px)/0.92 Impact,"Arial Black",Inter,sans-serif;letter-spacing:0.04em;color:#e81c1c;white-space:nowrap;pointer-events:none;will-change:transform,opacity,filter;transform-origin:center center;';
+          el.textContent = it.text;
+        } else {
+          el.style.cssText =
+            'position:absolute;left:50%;top:50%;width:270px;height:350px;padding:18px 20px;box-sizing:border-box;border:1px solid rgba(255,255,255,0.14);background:rgba(12,12,15,0.78);backdrop-filter:blur(6px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;will-change:transform,opacity,filter;box-shadow:0 24px 60px rgba(0,0,0,0.65);';
+          el.innerHTML = `
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+                <span style="font:600 10px/1 ui-monospace,monospace;letter-spacing:0.14em;color:#e81c1c">${it.id}</span>
+                <span style="width:6px;height:6px;background:#e81c1c;display:inline-block"></span>
+              </div>
+              <div style="font:900 28px/1 Inter,system-ui,sans-serif;letter-spacing:0.04em;color:#f8fafc">${it.title}</div>
+            </div>
+            <div>
+              <div style="font:900 58px/0.9 Inter,system-ui,sans-serif;letter-spacing:-0.04em;color:rgba(255,255,255,0.09);text-align:right;margin-bottom:10px">${it.num}</div>
+              <div style="display:flex;justify-content:space-between;font:500 9.5px/1 ui-monospace,monospace;letter-spacing:0.1em;color:rgba(255,255,255,0.34);border-top:1px solid rgba(255,255,255,0.08);padding-top:8px">
+                <span>GRID: ${it.grid}</span>
+                <span>DATA_SIZE: ${it.size}</span>
+              </div>
+            </div>`;
+        }
+        rig.appendChild(el);
+        return { el, it, baseZ: -idx * STEP_Z };
       });
-      let zPos = 0, targetZ = 0;
-      const onWheel = (e) => { targetZ += e.deltaY * 1.4; };
-      addEventListener('wheel', onWheel, { passive: true });
+
+      let autoCruise = false;
+      const cruiseBtn = document.createElement('button');
+      cruiseBtn.textContent = '▶ Auto-Crucero';
+      cruiseBtn.onclick = () => {
+        autoCruise = !autoCruise;
+        cruiseBtn.classList.toggle('active', autoCruise);
+        cruiseBtn.textContent = autoCruise ? '⏸ Pausar Crucero' : '▶ Auto-Crucero';
+      };
+      extraControls.appendChild(cruiseBtn);
+
+      // Dust particles
+      const dctx = dustCanvas.getContext('2d');
+      let dw = 0, dh = 0;
+      const dots = Array.from({ length: 140 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.6 + Math.random() * 1.1,
+        a: 0.15 + Math.random() * 0.45,
+      }));
+      const resize = () => {
+        dw = dustCanvas.width = innerWidth;
+        dh = dustCanvas.height = innerHeight;
+        dctx.clearRect(0, 0, dw, dh);
+        for (const d of dots) {
+          dctx.fillStyle = `rgba(255,255,255,${d.a})`;
+          dctx.fillRect(d.x * dw, d.y * dh, d.r, d.r);
+        }
+      };
+      resize();
+      addEventListener('resize', resize);
+
+      let zPos = 180, targetZ = 180, scrollVel = 0;
+      let mx = 0.5, my = 0.5, cmx = 0.5, cmy = 0.5;
+
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        targetZ += e.deltaY * 1.25;
+      };
+      const onMove = (e) => {
+        mx = e.clientX / Math.max(1, innerWidth);
+        my = e.clientY / Math.max(1, innerHeight);
+      };
+      const onLeave = () => { mx = 0.5; my = 0.5; };
+
+      stage.addEventListener('wheel', onWheel, { passive: false });
+      addEventListener('mousemove', onMove);
+      addEventListener('mouseleave', onLeave);
+
       let raf = 0;
-      const loop = () => {
-        zPos += (targetZ - zPos) * 0.1;
-        const span = cards.length * 420;
-        cards.forEach((c) => {
-          let z = ((c.baseZ + zPos) % span + span) % span - span + 320;
-          const op = z > 180 ? Math.max(0, 1 - (z - 180) / 140) : Math.max(0, 1 + z / 1600);
-          c.el.style.transform = `translate3d(0,0,${z.toFixed(1)}px)`;
-          c.el.style.opacity = op.toFixed(3);
-        });
+      let prev = performance.now();
+      const loop = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - prev) * 0.001));
+        prev = now;
+
+        if (autoCruise) targetZ += 240 * dt;
+
+        const prevZ = zPos;
+        zPos += (targetZ - zPos) * (1 - Math.exp(-7.5 * dt));
+        scrollVel = (zPos - prevZ) / Math.max(0.008, dt);
+        const chroma = Math.min(10, 2.5 + Math.abs(scrollVel) * 0.006);
+
+        // Smooth 3D camera tilt reactive to cursor
+        const k = 1 - Math.exp(-6.5 * dt);
+        cmx += (mx - cmx) * k;
+        cmy += (my - cmy) * k;
+        const rotY = (cmx - 0.5) * 18;
+        const rotX = (0.5 - cmy) * 14;
+        const shiftX = (0.5 - cmx) * 48;
+        const shiftY = (0.5 - cmy) * 32;
+
+        rig.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        cross.style.transform = `translate(calc(-50% + ${((cmx - 0.5) * 140).toFixed(1)}px), calc(-50% + ${((cmy - 0.5) * 90).toFixed(1)}px))`;
+
+        // Smooth perspective stretch when scrolling fast
+        const dynPersp = Math.max(680, 960 - Math.min(220, Math.abs(scrollVel) * 0.14));
+        wrap.style.perspective = `${dynPersp.toFixed(0)}px`;
+
+        for (let i = 0; i < nodes.length; i++) {
+          const { el, it, baseZ } = nodes[i];
+          let z = (((baseZ + zPos) % SPAN) + SPAN) % SPAN - SPAN + Z_FRONT_CUTOFF;
+
+          // Smooth deep-fog fade-in AND smooth front fade-out (never pops abruptly!)
+          let op = 1;
+          let blur = 0;
+          if (z < -1100) {
+            const t = Math.max(0, (z + 2500) / 1400);
+            op = t * t;
+            blur = (1 - t) * 4.5;
+          } else if (z > 140) {
+            const t = Math.max(0, 1 - (z - 140) / 480);
+            op = t * t * (3 - 2 * t); // smoothstep fade-out
+            blur = (1 - t) * 5.5;
+          }
+
+          if (it.type === 'word') {
+            el.style.transform = `translate3d(-50%, -50%, ${z.toFixed(1)}px)`;
+            el.style.textShadow = `${(-chroma).toFixed(1)}px 0 rgba(0, 245, 255, ${(0.78 * op).toFixed(2)}), ${(chroma * 0.65).toFixed(1)}px 0 rgba(255, 20, 60, ${(0.55 * op).toFixed(2)})`;
+            // Subtle ghost-outline dissolve as the word passes close
+            if (z > 220) {
+              const ghostT = Math.min(1, (z - 220) / 260);
+              el.style.color = `rgba(232, 28, 28, ${(1 - ghostT * 0.78).toFixed(2)})`;
+              el.style.webkitTextStroke = `${(ghostT * 1.4).toFixed(2)}px rgba(255, 70, 70, ${(op * 0.7).toFixed(2)})`;
+            } else {
+              el.style.color = '#e81c1c';
+              el.style.webkitTextStroke = '0px transparent';
+            }
+          } else {
+            el.style.transform = `translate3d(calc(-50% + ${it.ox}px), calc(-50% + ${it.oy}px), ${z.toFixed(1)}px) rotateZ(${it.rot}deg)`;
+          }
+
+          el.style.opacity = op.toFixed(3);
+          el.style.filter = blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none';
+          el.style.visibility = op < 0.008 ? 'hidden' : 'visible';
+        }
+
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
-      return () => { cancelAnimationFrame(raf); removeEventListener('wheel', onWheel); };
+
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('resize', resize);
+        stage.removeEventListener('wheel', onWheel);
+        removeEventListener('mousemove', onMove);
+        removeEventListener('mouseleave', onLeave);
+        wrap.remove();
+      };
     },
   },
 
-  // 3. Void Velocity Stars Scroll (aleksa-rakocevic / QwEEWam)
+  // 3. Void Velocity & Warp Starfield (2 modos en un efecto: Void Velocity primero + Warp Starfield)
   {
     id: 'stars-scroll-velocity',
-    name: 'Void Velocity Stars Scroll',
+    name: 'Void Velocity & Warp Starfield',
     category: 'scroll',
-    catLabel: 'Scroll · Estrellas Z',
-    source: 'https://codepen.io/aleksa-rakocevic/pen/QwEEWam',
-    desc: 'Campo estelar que estira las estrellas en rayos largos proporcionales a la velocidad real de tu rueda de scroll.',
-    mount({ stage, createFullCanvas }) {
-      const canvas = createFullCanvas(); const ctx = canvas.getContext('2d');
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><h1 class="demo-h1">VOID VELOCITY</h1><p class="demo-sub">Haz scroll arriba o abajo: la longitud de los rayos reacciona a la velocidad</p></div>`);
-      let w=0, h=0, vel=0; const resize=()=>{ w=canvas.width=innerWidth; h=canvas.height=innerHeight; }; resize(); addEventListener('resize',resize);
-      const onWheel=(e)=>{ vel = Math.max(-70, Math.min(70, vel + e.deltaY * 0.14)); }; addEventListener('wheel',onWheel,{passive:true});
-      const stars = Array.from({length:320},()=>({x:(Math.random()-0.5)*1800,y:(Math.random()-0.5)*1200,z:Math.random()*1000+50}));
-      let raf=0;
-      const loop=()=>{
-        vel *= 0.92;
-        ctx.fillStyle='rgba(4,7,12,0.38)'; ctx.fillRect(0,0,w,h);
-        const cx=w*0.56, cy=h*0.5, spd=vel;
-        for(const s of stars){
-          const pz=s.z; s.z -= spd + 1.2;
-          if(s.z<15) s.z=1000; if(s.z>1050) s.z=20;
-          const sx=cx+(s.x/s.z)*300, sy=cy+(s.y/s.z)*300;
-          const px=cx+(s.x/pz)*300, py=cy+(s.y/pz)*300;
-          ctx.strokeStyle=`rgba(165,243,252,${Math.min(1,(1000-s.z)/700)})`;
-          ctx.lineWidth=Math.max(1,(1-s.z/1000)*2.5);
-          ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(sx,sy); ctx.stroke();
-        }
-        raf=requestAnimationFrame(loop);
+    catLabel: 'Scroll · Estrellas 2 Modos',
+    author: 'Aleksa Rakocevic',
+    desc: 'Dos variantes de campo estelar en túnel Z: (1) Void Velocity (estira rayos arriba/abajo según tu velocidad de scroll); (2) Warp Starfield (hiperespacio continuo con turbo al scroll o clic).',
+    mount({ stage, createFullCanvas, extraControls }) {
+      const canvas = createFullCanvas();
+      const ctx = canvas.getContext('2d');
+      stage.insertAdjacentHTML(
+        'beforeend',
+        `<div class="center-demo no-pointer"><h1 class="demo-h1" id="starModeTitle">VOID VELOCITY</h1><p class="demo-sub" id="starModeSub">Haz scroll arriba o abajo: la longitud y dirección de los rayos reaccionan a tu velocidad</p></div>`
+      );
+
+      let mode = 'void';
+      const modes = [
+        {
+          n: 'Void Velocity (Scroll)',
+          m: 'void',
+          title: 'VOID VELOCITY',
+          sub: 'Haz scroll arriba o abajo: la longitud y dirección de los rayos reaccionan a tu velocidad',
+        },
+        {
+          n: 'Warp Starfield (Hiperespacio)',
+          m: 'warp',
+          title: 'WARP STARFIELD',
+          sub: 'Haz scroll o mantén pulsado el clic para acelerar al hiperespacio esmeralda',
+        },
+      ];
+      modes.forEach((item, idx) => {
+        const b = document.createElement('button');
+        b.textContent = item.n;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = (e) => {
+          e.stopPropagation();
+          mode = item.m;
+          const tEl = document.getElementById('starModeTitle');
+          const sEl = document.getElementById('starModeSub');
+          if (tEl) tEl.textContent = item.title;
+          if (sEl) sEl.textContent = item.sub;
+          extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
+      });
+
+      let w = 0, h = 0, vel = 0, boost = 0, holding = false;
+      const resize = () => { w = canvas.width = innerWidth; h = canvas.height = innerHeight; };
+      resize();
+      addEventListener('resize', resize);
+
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        vel = Math.max(-70, Math.min(70, vel + e.deltaY * 0.14));
+        boost = Math.min(1, boost + 0.45);
       };
-      raf=requestAnimationFrame(loop);
-      return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); removeEventListener('wheel',onWheel); };
+      const onDown = (e) => { if (!e.target.closest('aside, .topbar, .extra-controls')) holding = true; };
+      const onUp = () => { holding = false; };
+      addEventListener('wheel', onWheel, { passive: true });
+      addEventListener('mousedown', onDown);
+      addEventListener('mouseup', onUp);
+
+      const stars = Array.from({ length: 420 }, () => ({
+        x: (Math.random() - 0.5) * 2000,
+        y: (Math.random() - 0.5) * 1400,
+        z: Math.random() * 1200 + 50,
+      }));
+
+      let raf = 0;
+      const loop = () => {
+        const cx = w * 0.56, cy = h * 0.5;
+        if (mode === 'void') {
+          vel *= 0.92;
+          ctx.fillStyle = 'rgba(4, 7, 12, 0.38)';
+          ctx.fillRect(0, 0, w, h);
+          const spd = vel;
+          for (const s of stars) {
+            const pz = s.z;
+            s.z -= spd + 1.2;
+            if (s.z < 15) s.z = 1100;
+            if (s.z > 1150) s.z = 20;
+            const sx = cx + (s.x / s.z) * 300, sy = cy + (s.y / s.z) * 300;
+            const px = cx + (s.x / pz) * 300, py = cy + (s.y / pz) * 300;
+            ctx.strokeStyle = `rgba(165, 243, 252, ${Math.min(1, (1150 - s.z) / 750)})`;
+            ctx.lineWidth = Math.max(1, (1 - s.z / 1150) * 2.5);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(sx, sy);
+            ctx.stroke();
+          }
+        } else {
+          boost = holding ? Math.min(1, boost + 0.06) : boost * 0.94;
+          const spd = 10 + boost * 58;
+          ctx.fillStyle = `rgba(3, 6, 12, ${0.36 - boost * 0.2})`;
+          ctx.fillRect(0, 0, w, h);
+          for (const s of stars) {
+            const pz = s.z;
+            s.z -= spd;
+            if (s.z <= 10) {
+              s.x = (Math.random() - 0.5) * 2000;
+              s.y = (Math.random() - 0.5) * 1400;
+              s.z = 1200;
+              continue;
+            }
+            const sx = cx + (s.x / s.z) * 320, sy = cy + (s.y / s.z) * 320;
+            const px = cx + (s.x / pz) * 320, py = cy + (s.y / pz) * 320;
+            const a = Math.min(1, (1200 - s.z) / 800);
+            ctx.strokeStyle = boost > 0.35 ? `rgba(52, 211, 153, ${a})` : `rgba(210, 240, 255, ${a})`;
+            ctx.lineWidth = (1 - s.z / 1200) * (1.8 + boost * 2.2);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(sx, sy);
+            ctx.stroke();
+          }
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('resize', resize);
+        removeEventListener('wheel', onWheel);
+        removeEventListener('mousedown', onDown);
+        removeEventListener('mouseup', onUp);
+      };
     },
   },
 
@@ -127,7 +395,7 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     name: 'Accordion Zoom Gallery',
     category: 'scroll',
     catLabel: 'Galería · 100% CSS',
-    source: 'https://codepen.io/yudizsolutions/pen/RNbXKNe',
+    author: 'Yudiz Solutions',
     desc: 'Galería horizontal en acordeón donde la tarjeta activa se expande suavemente (flex: 3.4) mientras las demás se recogen.',
     mount({ stage }) {
       const cards = [
@@ -161,100 +429,561 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     },
   },
 
-  // 6. 3D Spherical Tagcloud (NiklasKnaack / RwOvxKa)
+  // 6. REAL 1:1 3D Spherical Tagcloud (NiklasKnaack / RwOvxKa — texto flotante siempre de frente)
   {
     id: 'tagcloud-3d-sphere',
     name: '3D Spherical Tagcloud (CSS)',
     category: 'typography',
-    catLabel: 'Tipografía · CSS 3D',
-    source: 'https://codepen.io/NiklasKnaack/pen/RwOvxKa',
-    desc: 'Esfera Fibonacci 3D de etiquetas en CSS puro (se pausa automáticamente al pasar el ratón para pulsar cualquier tag).',
+    catLabel: 'Tipografía · CSS 3D 1:1',
+    author: 'Niklas Knaack',
+    desc: 'Port EXACTO 1:1 de NiklasKnaack/RwOvxKa: esfera Fibonacci en CSS puro con texto al aire libre siempre orientado de frente al lector. Personalizable con tus propias palabras y enlaces opcionales.',
     mount({ stage }) {
-      const tags = ['Three.js','WebGL','GLSL','React','TypeScript','GSAP','Lenis','Tailwind','Vite','Shaders','FBO','Canvas','CSS 3D','Audio API','Blender','Meshopt','WebP','Git'];
-      const N = tags.length;
-      const items = tags.map((t, i) => {
-        const phi = Math.acos(1 - 2 * (i + 0.5) / N) - Math.PI / 2;
-        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-        return `<div class="tagcloud-item" style="--th:${(theta * 180 / Math.PI).toFixed(1)}deg;--ph:${(phi * 180 / Math.PI).toFixed(1)}deg">${t}</div>`;
-      }).join('');
-      stage.innerHTML = `<div class="center-demo"><div class="tagcloud-scene"><div class="tagcloud-sphere">${items}</div></div><p class="demo-sub">Esfera Fibonacci 3D sin WebGL · Pasa el ratón encima para pausar</p></div>`;
+      // Editable por proyecto: el usuario define sus palabras y enlaces opcionales (href)
+      const tags = [
+        { label: 'Three.js', href: 'https://threejs.org/' },
+        { label: 'React', href: 'https://react.dev/' },
+        { label: 'WebGL', href: 'https://get.webgl.org/' },
+        { label: 'GLSL', href: 'https://thebookofshaders.com/' },
+        { label: 'TypeScript', href: 'https://www.typescriptlang.org/' },
+        { label: 'GSAP', href: 'https://gsap.com/' },
+        { label: 'Vite', href: 'https://vite.dev/' },
+        { label: 'Tailwind', href: 'https://tailwindcss.com/' },
+        { label: 'Vue.js', href: 'https://vuejs.org/' },
+        { label: 'Nuxt.js', href: 'https://nuxt.com/' },
+        { label: 'Svelte', href: 'https://svelte.dev/' },
+        { label: 'Next.js', href: 'https://nextjs.org/' },
+        { label: 'Node.js', href: 'https://nodejs.org/' },
+        { label: 'PixiJS', href: 'https://pixijs.com/' },
+        { label: 'Babylon.js', href: 'https://www.babylonjs.com/' },
+        { label: 'Blender', href: 'https://www.blender.org/' },
+        { label: 'Shaders', href: '#' },
+        { label: 'Lenis', href: '#' },
+        { label: 'Canvas', href: '#' },
+        { label: 'WebGPU', href: '#' },
+        { label: 'FBO', href: '#' },
+        { label: 'Audio API', href: '#' },
+        { label: 'Meshopt', href: '#' },
+        { label: 'Cesium', href: 'https://github.com/CesiumGS/cesium' },
+        { label: 'Zdog', href: 'https://zzz.dog/' },
+        { label: 'Vanta.js', href: 'https://www.vantajs.com/' },
+        { label: 'Tilt.js', href: 'https://github.com/micku7zu/vanilla-tilt.js' },
+        { label: 'Angular', href: 'https://angular.dev/' },
+        { label: 'D3.js', href: 'https://d3js.org/' },
+        { label: 'Anime.js', href: 'https://animejs.com/' },
+        { label: 'Chart.js', href: 'https://www.chartjs.org/' },
+        { label: 'Leaflet', href: 'https://leafletjs.com/' },
+        { label: 'p5.js', href: 'https://p5js.org/' },
+        { label: 'A-Frame', href: 'https://aframe.io/' },
+        { label: 'Konva', href: 'https://konvajs.org/' },
+        { label: 'Socket.IO', href: 'https://socket.io/' },
+        { label: 'Alpine.js', href: 'https://alpinejs.dev/' },
+        { label: 'Express.js', href: 'https://expressjs.com/' },
+        { label: 'Astro', href: 'https://astro.build/' },
+        { label: 'Motion', href: 'https://motion.dev/' },
+        { label: 'PlayCanvas', href: 'https://playcanvas.com/' },
+        { label: 'Granim.js', href: 'https://sarcadass.github.io/granim.js/' },
+        { label: 'Masonry', href: 'https://masonry.desandro.com/' },
+        { label: 'Popper.js', href: 'https://popper.js.org/' },
+        { label: 'VanillaJS', href: '#' },
+        { label: 'WebP', href: '#' },
+        { label: 'CSS 3D', href: '#' },
+        { label: 'Git', href: 'https://git-scm.com/' },
+      ];
+
+      const controlsHtml = Array.from(
+        { length: 20 },
+        (_, i) => `<div class="tagcloud-control-button" style="--index:${i + 1}"><input type="radio" name="tagcloud-control-input"></div>`
+      ).join('');
+
+      const tagsHtml = tags
+        .map((t, i) => {
+          const isExternal = t.href && t.href !== '#';
+          const attrs = isExternal
+            ? `href="${t.href}" target="_blank" rel="noopener"`
+            : `href="javascript:void(0)"`;
+          return `<li class="tagcloud-tag" style="--index:${i + 1}"><div><a ${attrs}>${t.label}</a></div></li>`;
+        })
+        .join('');
+
+      stage.innerHTML = `
+        <div class="tagcloud-stage">
+          <div class="tagcloud-wrapper">
+            <div class="tagcloud-controls" style="--num-elements: 20">
+              ${controlsHtml}
+              <div class="tagcloud-rotation">
+                <ul class="tagcloud-tags" style="--num-elements: ${tags.length}">
+                  ${tagsHtml}
+                </ul>
+              </div>
+            </div>
+          </div>
+          <p class="demo-sub" style="position:relative;z-index:10;margin-top:16px">100% CSS · Texto flotante siempre de frente · Pasa el ratón para enfocar o haz clic fuera para cambiar el ángulo de giro</p>
+        </div>`;
       return () => {};
     },
   },
 
-  // 7. Hand-Drawing SVG Signature (ksenia-k / roOVmm)
+  // 7. REAL 1:1 Hand-Drawing SVG Signature (ksenia-k / roOVmm — Authentic Dry-Brush Calligraphy "Franxu")
   {
     id: 'svg-hand-draw',
     name: 'Hand-Drawing SVG Signature',
     category: 'typography',
-    catLabel: 'Tipografía · SVG Stroke',
-    source: 'https://codepen.io/ksenia-k/pen/roOVmm',
-    desc: 'Trazado caligráfico progresivo sobre paths SVG usando stroke-dasharray + getTotalLength().',
+    catLabel: 'Tipografía · SVG Brush 1:1',
+    author: 'Ksenia Kondrashova',
+    desc: 'Firma caligráfica "Franxu" escrita trazo a trazo en tiempo real con efecto de pincel seco (cerdas orgánicas estilo Northwell + stroke-dashoffset fluido sin saltos).',
     mount({ stage, extraControls }) {
       const wrap = document.createElement('div');
       wrap.className = 'center-demo';
+      wrap.style.cssText = 'background:#ffffff;transition:background 0.3s;';
+
+      // Authentic hand-crafted Northwell-style calligraphic paths for "Franxu"
+      // Drawn in true human pen order: F (stem -> top bar -> mid bar) -> r -> a -> n -> x (stroke 1) -> u -> x (cross stroke last, like Mariane's i-dot!)
+      const STROKES = [
+        // F: tall slanted calligraphic stem (downwards with subtle flare at base)
+        { d: 'M 176 74 C 154 148, 128 240, 114 316', w: 22, dur: 520, delay: 0 },
+        // F: expressive top dry-brush flourish
+        { d: 'M 122 86 C 172 64, 242 54, 306 58', w: 19, dur: 340, delay: 110 },
+        // F: middle crossbar
+        { d: 'M 104 184 C 148 176, 200 168, 250 170', w: 16, dur: 260, delay: 90 },
+        // r: quick downstroke + fluid arch flick
+        { d: 'M 278 192 C 270 226, 260 264, 252 292 C 266 244, 294 188, 336 184 C 350 183, 358 192, 354 204', w: 17, dur: 380, delay: 75 },
+        // a: organic handwritten loop + stem + connecting exit tail
+        { d: 'M 472 206 C 452 178, 404 186, 376 226 C 352 260, 358 294, 386 292 C 420 290, 456 244, 474 204 C 464 242, 456 276, 468 290 C 482 302, 510 278, 534 252', w: 17, dur: 520, delay: 25 },
+        // n: downstroke + retrace up into arch + down + exit tail
+        { d: 'M 556 196 C 546 232, 534 268, 526 294 C 548 248, 588 186, 624 190 C 646 192, 636 248, 632 282 C 630 296, 650 296, 678 268', w: 17, dur: 480, delay: 20 },
+        // x (first stroke: top-left to bottom-right)
+        { d: 'M 712 194 C 738 228, 766 264, 796 292', w: 17, dur: 270, delay: 45 },
+        // x (second stroke: top-right to bottom-left)
+        { d: 'M 806 192 C 774 228, 738 262, 698 296', w: 16, dur: 270, delay: 85 },
+        // u: down curve + round bowl + up + down stem + graceful finishing flick
+        { d: 'M 852 194 C 840 236, 830 282, 854 292 C 882 302, 922 248, 944 194 C 934 236, 924 276, 938 290 C 954 304, 994 276, 1034 242', w: 17, dur: 540, delay: 40 },
+      ];
+
       wrap.innerHTML = `
-        <svg id="sigSvg" width="460" height="150" viewBox="0 0 460 150" fill="none">
-          <path d="M 35 110 C 45 30, 85 20, 95 75 C 105 120, 140 40, 165 55 C 190 70, 170 115, 210 105 C 245 95, 255 45, 290 55 C 320 65, 305 112, 345 102 C 375 95, 395 48, 425 58" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M 55 128 Q 230 112 415 125" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+        <svg id="franxuSigSvg" viewBox="0 0 1120 380" style="width:min(760px, 74vw);height:auto;overflow:visible">
+          <defs>
+            <!-- Dry-brush charcoal bristle displacement filter -->
+            <filter id="northwellBrush" x="-8%" y="-12%" width="116%" height="124%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.045 0.19" numOctaves="3" seed="11" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="5.2" xChannelSelector="R" yChannelSelector="G" result="rough" />
+              <feTurbulence type="turbulence" baseFrequency="0.18 0.55" numOctaves="2" seed="3" result="bristles" />
+              <feDisplacementMap in="rough" in2="bristles" scale="2.2" xChannelSelector="R" yChannelSelector="B" />
+            </filter>
+          </defs>
+          <g id="franxuBrushMain" fill="none" stroke="#2B2A29" stroke-linecap="round" stroke-linejoin="round" filter="url(#northwellBrush)"></g>
+          <g id="franxuBrushBristle" fill="none" stroke="#2B2A29" stroke-linecap="round" stroke-linejoin="round" opacity="0.48" filter="url(#northwellBrush)"></g>
         </svg>
-        <p class="demo-sub">Animación de firma caligráfica pura con stroke-dashoffset</p>
+        <p class="demo-sub" id="sigSub" style="color:rgba(15,23,42,0.62)">Caligrafía de pincel seco trazo a trazo · Texto: "Franxu"</p>
       `;
       stage.appendChild(wrap);
-      const paths = Array.from(wrap.querySelectorAll('path'));
-      const run = () => {
-        paths.forEach((p, i) => {
-          const len = p.getTotalLength();
-          p.style.transition = 'none';
-          p.style.strokeDasharray = String(len);
-          p.style.strokeDashoffset = String(len);
-          p.getBoundingClientRect();
-          p.style.transition = `stroke-dashoffset ${i === 0 ? 1.8 : 0.9}s cubic-bezier(0.4,0,0.2,1) ${i === 0 ? 0 : 1.5}s`;
-          p.style.strokeDashoffset = '0';
+
+      const mainG = wrap.querySelector('#franxuBrushMain');
+      const bristleG = wrap.querySelector('#franxuBrushBristle');
+      const ns = 'http://www.w3.org/2000/svg';
+
+      const items = STROKES.map((s) => {
+        const pMain = document.createElementNS(ns, 'path');
+        pMain.setAttribute('d', s.d);
+        pMain.setAttribute('stroke-width', String(s.w));
+        pMain.setAttribute('opacity', '0');
+        mainG.appendChild(pMain);
+
+        // Secondary slightly-offset dry-brush bristle streak synced 1:1
+        const pBristle = document.createElementNS(ns, 'path');
+        pBristle.setAttribute('d', s.d);
+        pBristle.setAttribute('stroke-width', String(Math.max(4, s.w * 0.34)));
+        pBristle.setAttribute('transform', 'translate(3.2, -2.6)');
+        pBristle.setAttribute('opacity', '0');
+        bristleG.appendChild(pBristle);
+
+        return { pMain, pBristle, len: pMain.getTotalLength(), dur: s.dur, delay: s.delay };
+      });
+
+      let disposed = false;
+      let timers = [];
+      const clearTimers = () => { timers.forEach((id) => clearTimeout(id)); timers = []; };
+
+      const playCycle = () => {
+        if (disposed) return;
+        clearTimers();
+
+        items.forEach(({ pMain, pBristle, len }) => {
+          [pMain, pBristle].forEach((p) => {
+            p.style.transition = 'none';
+            p.setAttribute('stroke-dasharray', String(len));
+            p.setAttribute('stroke-dashoffset', String(len));
+            p.setAttribute('opacity', '0');
+          });
         });
+        mainG.getBoundingClientRect();
+
+        let cursorMs = 380;
+        items.forEach(({ pMain, pBristle, dur, delay }) => {
+          cursorMs += delay;
+          const startAt = cursorMs;
+          timers.push(setTimeout(() => {
+            if (disposed) return;
+            [pMain, pBristle].forEach((p) => {
+              p.setAttribute('opacity', '1');
+              p.style.transition = `stroke-dashoffset ${dur}ms cubic-bezier(0.25, 0.1, 0.25, 1)`;
+              p.setAttribute('stroke-dashoffset', '0');
+            });
+          }, startAt));
+          cursorMs += dur;
+        });
+
+        // Hold completed signature, fade out smoothly, then write again
+        timers.push(setTimeout(() => {
+          if (disposed) return;
+          items.forEach(({ pMain, pBristle }) => {
+            [pMain, pBristle].forEach((p) => {
+              p.style.transition = 'opacity 360ms ease';
+              p.setAttribute('opacity', '0');
+            });
+          });
+        }, cursorMs + 1200));
+
+        timers.push(setTimeout(() => {
+          if (!disposed) playCycle();
+        }, cursorMs + 1850));
       };
-      run();
-      const b = document.createElement('button'); b.textContent = '↻ Volver a escribir'; b.onclick = run;
-      extraControls.appendChild(b);
-      return () => {};
+
+      playCycle();
+
+      const replayBtn = document.createElement('button');
+      replayBtn.textContent = '↻ Volver a escribir';
+      replayBtn.onclick = playCycle;
+      extraControls.appendChild(replayBtn);
+
+      [
+        { n: 'Papel Blanco (Original)', bg: '#ffffff', ink: '#2B2A29', sub: 'rgba(15,23,42,0.62)' },
+        { n: 'Modo Oscuro', bg: '#090d14', ink: '#f8fafc', sub: 'rgba(226,232,240,0.68)' },
+      ].forEach((m, idx) => {
+        const b = document.createElement('button');
+        b.textContent = m.n;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = () => {
+          wrap.style.background = m.bg;
+          mainG.setAttribute('stroke', m.ink);
+          bristleG.setAttribute('stroke', m.ink);
+          const sub = wrap.querySelector('#sigSub');
+          if (sub) sub.style.color = m.sub;
+          extraControls.querySelectorAll('button').forEach((x) => { if (x !== replayBtn) x.classList.remove('active'); });
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
+      });
+
+      return () => {
+        disposed = true;
+        clearTimers();
+        wrap.remove();
+      };
     },
   },
 
-  // 8. Elastic Strings Typography (shubniggurath / ZYpjorm)
+  // 8. REAL 1:1 Verlet Elastic Text Curtain (shubniggurath / ZYpjorm)
   {
     id: 'elastic-strings',
     name: 'Elastic Strings Interactive',
     category: 'typography',
-    catLabel: 'Tipografía · Cuerdas Elásticas',
-    source: 'https://codepen.io/shubniggurath/pen/ZYpjorm',
-    desc: 'Cuerdas tensas con oscilador armónico amortiguado: al cruzarlas con el cursor vibran y rebotan como cuerdas de guitarra.',
-    mount({ stage, createFullCanvas }) {
-      const canvas = createFullCanvas(); const ctx = canvas.getContext('2d');
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><p class="demo-sub" style="margin-top:260px">Cruza las cuerdas horizontales con el cursor para hacerlas vibrar</p></div>`);
-      let w=0, h=0; const resize=()=>{ w=canvas.width=innerWidth; h=canvas.height=innerHeight; }; resize(); addEventListener('resize',resize);
-      const strings = Array.from({length:7},(_,i)=>({ y: 0, cy: 0, vy: 0, idx: i }));
-      const ptr = { x: w*0.5, y: -999, py: -999 };
-      const onMove = (e) => { ptr.py = ptr.y; ptr.x = e.clientX; ptr.y = e.clientY; };
-      addEventListener('mousemove', onMove);
-      let raf=0;
-      const loop=()=>{
-        ctx.fillStyle='#05070b'; ctx.fillRect(0,0,w,h);
-        const startX = 290, endX = w - 60, topY = h*0.26, gap = (h*0.48)/6;
-        strings.forEach((s, i) => {
-          s.y = topY + i*gap;
-          if (ptr.x > startX && ptr.x < endX && ((ptr.py <= s.y && ptr.y >= s.y) || (ptr.py >= s.y && ptr.y <= s.y))) {
-            s.vy += (ptr.y - ptr.py) * 1.4;
+    catLabel: 'Tipografía · Tela Verlet 1:1',
+    author: 'Liam Egan',
+    desc: 'Port EXACTO 1:1 de shubniggurath/ZYpjorm: cortina de física Verlet formada por caracteres colgantes. Empuja con el ratón o haz clic y arrastra cualquier letra. Escribe tu propia frase abajo.',
+    mount({ stage, extraControls }) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText =
+        'position:absolute;inset:0;background:#eeeeee;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transition:background 0.25s;';
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;';
+      wrap.appendChild(canvas);
+      const hint = document.createElement('div');
+      hint.textContent = 'Pasa el cursor para ondear · Haz clic y arrastra cualquier letra de la cortina';
+      hint.style.cssText =
+        'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding-left:260px;font:500 12.5px/1.4 Inter,system-ui,sans-serif;color:rgba(15,23,42,0.58);pointer-events:none;white-space:nowrap;';
+      wrap.appendChild(hint);
+      stage.appendChild(wrap);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const ctx = canvas.getContext('2d');
+
+      const getPointID = (j, i, gridH) => i * gridH + j;
+      const smoothstep = (e0, e1, x) => {
+        const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+      };
+
+      const w0 = Math.min(440, Math.max(260, window.innerWidth - 360));
+      const h0 = Math.min(420, Math.max(260, window.innerHeight - 160));
+      const CONFIG = {
+        awidth: w0,
+        aheight: h0,
+        gridW: Math.min(36, Math.floor(w0 / 11)),
+        gridH: Math.min(36, Math.floor(h0 / 12)),
+        gravity: 0.2,
+        damping: 0.99,
+        iterationsPerFrame: 5,
+        compressFactor: 0.02,
+        stretchFactor: 1.1,
+        mouseSize: 5000,
+        mouseStrength: 4,
+      };
+      CONFIG.cellWidth = CONFIG.awidth / (CONFIG.gridW - 1);
+      CONFIG.cellHeight = CONFIG.aheight / (CONFIG.gridH - 1);
+
+      let phraseText = 'FRANXU · MAKE IT EASY · WEB 3D CREATIVE STUDIO · ';
+      let textColor = '#333333';
+      let charCanvases = {};
+      let particles = [];
+      let constraints = [];
+
+      const buildGlyphAtlas = () => {
+        charCanvases = {};
+        const fontSize = Math.max(12, CONFIG.cellHeight * 1.15);
+        const box = Math.ceil(fontSize * 1.45);
+        const src = phraseText && phraseText.trim().length ? phraseText : 'FRANXU · ';
+        for (const ch of new Set(src)) {
+          if (ch === ' ') continue;
+          const off = document.createElement('canvas');
+          off.width = off.height = Math.round(box * dpr);
+          const octx = off.getContext('2d');
+          octx.scale(dpr, dpr);
+          octx.font = `bold ${fontSize}px monospace`;
+          octx.textAlign = 'center';
+          octx.textBaseline = 'middle';
+          octx.fillStyle = textColor;
+          octx.fillText(ch, box / 2, box / 2);
+          off.logicalSize = box;
+          charCanvases[ch] = off;
+        }
+      };
+
+      const buildCurtain = () => {
+        const src = phraseText && phraseText.trim().length ? phraseText : 'FRANXU · ';
+        buildGlyphAtlas();
+        particles = [];
+        constraints = [];
+        const { gridW, gridH, cellWidth, cellHeight, compressFactor, stretchFactor } = CONFIG;
+
+        for (let i = 0; i < gridW; i++) {
+          for (let j = 0; j < gridH; j++) {
+            const x = i * cellWidth;
+            const y = j * cellHeight;
+            const id = getPointID(j, i, gridH);
+            const pinned = j === 0;
+            const charIndex = (i + j * gridW) % src.length;
+            particles.push({
+              x, y, ox: x, oy: y, ax: 0, ay: 0,
+              pinned, id, char: src[charIndex] || ' ', downConstraint: null,
+            });
           }
-          s.vy += -0.14 * s.cy; s.vy *= 0.88; s.cy += s.vy;
-          ctx.strokeStyle = `hsl(${155 + i*14}, 85%, 60%)`;
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(startX, s.y); ctx.quadraticCurveTo((startX+endX)/2, s.y + s.cy*2.2, endX, s.y); ctx.stroke();
-        });
-        ptr.py = ptr.y;
+        }
+
+        for (let i = 0; i < gridW; i++) {
+          for (let j = 0; j < gridH; j++) {
+            const id = getPointID(j, i, gridH);
+            const p = particles[id];
+            if (j < gridH - 1) {
+              const bottomP = particles[getPointID(j + 1, i, gridH)];
+              const vc = {
+                p1: p, p2: bottomP, length: cellHeight,
+                minLength: cellHeight * compressFactor,
+                maxLength: cellHeight * stretchFactor,
+              };
+              constraints.push(vc);
+              p.downConstraint = vc;
+            }
+            if (i < gridW - 1) {
+              const rightP = particles[getPointID(j, i + 1, gridH)];
+              constraints.push({
+                p1: p, p2: rightP, length: cellWidth,
+                minLength: cellWidth * 0.6,
+                maxLength: cellWidth * 4,
+              });
+            }
+          }
+        }
+      };
+
+      const sizeCanvas = () => {
+        canvas.style.width = innerWidth + 'px';
+        canvas.style.height = innerHeight + 'px';
+        canvas.width = Math.round(innerWidth * dpr);
+        canvas.height = Math.round(innerHeight * dpr);
+      };
+      sizeCanvas();
+      buildCurtain();
+
+      // Custom phrase input + Dark/Light toggle in extraControls
+      const phraseInput = document.createElement('input');
+      phraseInput.type = 'text';
+      phraseInput.value = phraseText.trim();
+      phraseInput.placeholder = 'Escribe tu frase...';
+      phraseInput.style.cssText =
+        'width:100%;padding:6px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.75);color:#f8fafc;font:500 11.5px Inter,sans-serif;outline:none;';
+      phraseInput.oninput = () => {
+        const val = phraseInput.value.trim();
+        phraseText = val ? val + ' · ' : 'FRANXU · ';
+        const src = phraseText;
+        buildGlyphAtlas();
+        for (let i = 0; i < CONFIG.gridW; i++) {
+          for (let j = 0; j < CONFIG.gridH; j++) {
+            const p = particles[getPointID(j, i, CONFIG.gridH)];
+            if (p) p.char = src[(i + j * CONFIG.gridW) % src.length] || ' ';
+          }
+        }
+      };
+      extraControls.appendChild(phraseInput);
+
+      [
+        { n: 'Claro (Original)', bg: '#eeeeee', ink: '#333333', hCol: 'rgba(15,23,42,0.58)' },
+        { n: 'Modo Oscuro', bg: '#070a10', ink: '#e2e8f0', hCol: 'rgba(226,232,240,0.62)' },
+      ].forEach((m, idx) => {
+        const b = document.createElement('button');
+        b.textContent = m.n;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = () => {
+          wrap.style.background = m.bg;
+          textColor = m.ink;
+          hint.style.color = m.hCol;
+          buildGlyphAtlas();
+          extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
+      });
+
+      const getOffsets = () => ({
+        offsetX: (canvas.width / dpr + 260 - CONFIG.awidth) / 2,
+        offsetY: (canvas.height / dpr - CONFIG.aheight) / 2 - 20,
+      });
+
+      const mousePos = { x: 0, y: 0 };
+      let grabbed = null;
+      let grabbedPrevPinned = false;
+
+      const setMouse = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const { offsetX, offsetY } = getOffsets();
+        mousePos.x = (e.clientX - rect.left) - offsetX;
+        mousePos.y = (e.clientY - rect.top) - offsetY;
+      };
+
+      const onDown = (e) => {
+        if (e.target.closest('aside, .topbar, .extra-controls')) return;
+        setMouse(e);
+        for (const p of particles) {
+          if (Math.hypot(mousePos.x - p.x, mousePos.y - p.y) < 22) {
+            grabbed = p;
+            grabbedPrevPinned = p.pinned;
+            p.pinned = true;
+            canvas.style.cursor = 'grabbing';
+            break;
+          }
+        }
+      };
+      const onUp = () => {
+        if (grabbed) {
+          grabbed.pinned = grabbedPrevPinned;
+          grabbed = null;
+          canvas.style.cursor = 'grab';
+        }
+      };
+      const onMove = (e) => {
+        setMouse(e);
+        if (grabbed) {
+          grabbed.x = grabbed.ox = mousePos.x;
+          grabbed.y = grabbed.oy = mousePos.y;
+        }
+        for (const p of particles) {
+          const dx = mousePos.x - p.x;
+          const dy = mousePos.y - p.y;
+          const ls = dx * dx + dy * dy;
+          if (ls < CONFIG.mouseSize) {
+            const a = Math.atan2(dy, dx) - Math.PI;
+            const str = (smoothstep(CONFIG.mouseSize, -2000, ls) * CONFIG.mouseStrength) / 300;
+            p.ax += Math.cos(a) * str;
+            p.ay += Math.sin(a) * str;
+          }
+        }
+      };
+
+      addEventListener('resize', sizeCanvas);
+      document.addEventListener('pointerdown', onDown);
+      document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointermove', onMove);
+
+      let raf = 0;
+      let lastDelta = performance.now();
+      const loop = (now) => {
         raf = requestAnimationFrame(loop);
+        const dtMs = Math.min(24, Math.max(8, now - lastDelta));
+        lastDelta = now;
+        const dd = dtMs * dtMs;
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.pinned) { p.ax = p.ay = 0; continue; }
+          const vx = (p.x - p.ox) * CONFIG.damping;
+          const vy = (p.y - p.oy) * CONFIG.damping;
+          p.ox = p.x; p.oy = p.y;
+          p.ay += CONFIG.gravity / dd;
+          p.x += vx + p.ax * dd;
+          p.y += vy + p.ay * dd;
+          p.ax = p.ay = 0;
+        }
+
+        for (let iter = 0; iter < CONFIG.iterationsPerFrame; iter++) {
+          for (let j = 0; j < constraints.length; j++) {
+            const ct = constraints[j];
+            const dx = ct.p2.x - ct.p1.x;
+            const dy = ct.p2.y - ct.p1.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist === 0) continue;
+            let target = ct.length;
+            if (dist < ct.minLength) target = ct.minLength;
+            else if (dist > ct.maxLength) target = ct.maxLength;
+            else continue;
+            const pct = (target - dist) / dist / 2;
+            const ox = dx * pct, oy = dy * pct;
+            if (!ct.p1.pinned) { ct.p1.x -= ox; ct.p1.y -= oy; }
+            if (!ct.p2.pinned) { ct.p2.x += ox; ct.p2.y += oy; }
+          }
+        }
+
+        const { offsetX, offsetY } = getOffsets();
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!p.char || p.char === ' ') continue;
+          const img = charCanvases[p.char];
+          if (!img) continue;
+          let cos = 1, sin = 0;
+          if (p.downConstraint) {
+            const angle = Math.atan2(p.downConstraint.p2.y - p.downConstraint.p1.y, p.downConstraint.p2.x - p.downConstraint.p1.x) - Math.PI / 2;
+            cos = Math.cos(angle);
+            sin = Math.sin(angle);
+          }
+          const tx = p.x + offsetX;
+          const ty = p.y + offsetY;
+          ctx.setTransform(dpr * cos, dpr * sin, -dpr * sin, dpr * cos, dpr * tx, dpr * ty);
+          const half = img.logicalSize / 2;
+          ctx.drawImage(img, -half, -half, img.logicalSize, img.logicalSize);
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
       };
       raf = requestAnimationFrame(loop);
-      return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); removeEventListener('mousemove',onMove); };
+
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('resize', sizeCanvas);
+        document.removeEventListener('pointerdown', onDown);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointermove', onMove);
+        wrap.remove();
+      };
     },
   },
 
@@ -264,7 +993,6 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     name: 'Spotlight Text Reveal',
     category: 'typography',
     catLabel: 'Tipografía · CSS Mask 1:1',
-    source: 'https://framer.com/m/CursorReveal-L9RMwO.js',
     desc: 'Texto editorial apagado que se ilumina con foco radial suave y glow sin recorte (drop-shadow en el contenedor padre).',
     mount({ stage, extraControls }) {
       const wrap = document.createElement('div'); wrap.className = 'center-demo';
@@ -298,6 +1026,7 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     name: 'Neon Letter Ignition (franxudiaz.es)',
     category: 'typography',
     catLabel: 'Tipografía · Neón',
+    source: 'https://franxudiaz.es/',
     desc: 'Encendido progresivo letra a letra estilo tubo de neón con parpadeos orgánicos independientes.',
     mount({ stage, extraControls }) {
       const wrap=document.createElement('div'); wrap.className='center-demo';
@@ -319,7 +1048,6 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     name: 'Tracking Eyes Widget',
     category: 'typography',
     catLabel: 'Widget · Interactivo 1:1',
-    source: 'https://framer.com/m/eyes-ZYGv.js',
     desc: 'Par de ojos interactivos con seguimiento individual atan2, destello especular y parpadeo natural.',
     mount({ stage }) {
       const wrap=document.createElement('div'); wrap.className='center-demo';
@@ -341,6 +1069,201 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       raf=requestAnimationFrame(loop);
       const iv=setInterval(()=>{ eyes.forEach((e)=>e.eyeEl.classList.add('blinking')); setTimeout(()=>eyes.forEach((e)=>e.eyeEl.classList.remove('blinking')),120); },3800);
       return ()=>{ cancelAnimationFrame(raf); clearInterval(iv); removeEventListener('mousemove',onMove); };
+    },
+  },
+
+  // 12. Cinematic 3D Intro Text Sequence (Nate Wiley 1:1)
+  {
+    id: 'cinematic-intro-text',
+    name: 'Cinematic 3D Intro Text',
+    category: 'typography',
+    catLabel: 'Tipografía · CSS 3D 1:1',
+    author: 'Nate Wiley',
+    desc: 'Secuencia cinematográfica de títulos en 3D con desenfoque de humo, giro rotateY(-90°→0°) y acercamiento en eje Z (100% CSS, textos personalizables por proyecto).',
+    mount({ stage, extraControls }) {
+      if (!document.getElementById('font-special-elite')) {
+        const link = document.createElement('link');
+        link.id = 'font-special-elite';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Special+Elite&display=swap';
+        document.head.appendChild(link);
+      }
+
+      const LINES = [
+        'FRANXU DIAZ',
+        'DISEÑO WEB 3D',
+        'SHADERS Y MOTION',
+        'A TU MEDIDA',
+        'FRANXU',
+        'MAKE IT EASY',
+        'OTRO NIVEL WEB',
+        'PULSA REPETIR...',
+      ];
+
+      const splitLine = (text) =>
+        text
+          .split(' ')
+          .map(
+            (word, wi) =>
+              `<span class="word${wi + 1}">${word
+                .split('')
+                .map((ch) => `<span><span>${ch}</span></span>`)
+                .join('')}</span>`
+          )
+          .join('');
+
+      const wrap = document.createElement('div');
+      wrap.className = 'intro-seq-stage';
+      stage.appendChild(wrap);
+
+      const render = () => {
+        wrap.innerHTML = `<div class="intro-seq-wrap">${LINES.map((l) => `<h2>${splitLine(l)}</h2>`).join('')}</div>`;
+      };
+      render();
+
+      const b = document.createElement('button');
+      b.textContent = '↻ Repetir secuencia';
+      b.onclick = render;
+      extraControls.appendChild(b);
+
+      return () => {
+        wrap.remove();
+      };
+    },
+  },
+
+  // 13. Matrix Decrypting Text Reveal (1:1 Digits -> Symbols -> Final Char)
+  {
+    id: 'matrix-decrypt-text',
+    name: 'Matrix Decrypting Text',
+    category: 'typography',
+    catLabel: 'Tipografía · Terminal 1:1',
+    desc: 'Descifrado progresivo en 3 fases por carácter (espacio → dígitos 0-9 → símbolos !@#$% → letra final) en fuente monoespaciada con triple glow neón y texto editable en vivo.',
+    mount({ stage, extraControls }) {
+      if (!document.getElementById('font-fragment-mono')) {
+        const link = document.createElement('link');
+        link.id = 'font-fragment-mono';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap';
+        document.head.appendChild(link);
+      }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'center-demo';
+      wrap.style.cssText = 'background:#000000;padding-right:40px;';
+
+      const out = document.createElement('div');
+      out.style.cssText =
+        'font-family:"Fragment Mono",ui-monospace,monospace;font-size:clamp(18px,2.4vw,30px);line-height:1.35;white-space:pre-wrap;text-align:left;width:min(740px,68vw);min-height:86px;letter-spacing:0.02em;';
+      wrap.appendChild(out);
+
+      const sub = document.createElement('p');
+      sub.className = 'demo-sub';
+      sub.textContent = '3 fases por carácter: dígitos → símbolos → texto final · Escribe abajo para probar tu frase';
+      wrap.appendChild(sub);
+      stage.appendChild(wrap);
+
+      const NUMBERS = '0123456789';
+      const SYMBOLS = "!@#$%^&*()_+-=[]{}|;':,./<>?";
+      let text = 'CRAFTING DIGITAL EXPERIENCES\nTURNING IDEAS INTO REALITY';
+      let color = '#04db00';
+      const speed = 3; // crisp flow speed
+      let raf = 0;
+
+      const applyColor = () => {
+        out.style.color = color;
+        out.style.textShadow = `0 0 5px ${color}, 0 0 10px ${color}, 0 0 20px ${color}`;
+      };
+      applyColor();
+
+      const run = () => {
+        cancelAnimationFrame(raf);
+        const chars = [];
+        for (let i = 0; i < text.length; i++) {
+          const start = i * speed;
+          chars.push({ char: text[i], start, endNum: start + 10, endSym: start + 20 });
+        }
+        let frame = 0;
+        let lastStr = '';
+        const step = () => {
+          let s = '';
+          let done = 0;
+          for (let i = 0; i < chars.length; i++) {
+            const c = chars[i];
+            if (c.char === ' ' || c.char === '\n' || c.char === '\r') {
+              s += c.char;
+              done++;
+              continue;
+            }
+            if (frame >= c.endSym) {
+              s += c.char;
+              done++;
+            } else if (frame >= c.endNum) {
+              s += SYMBOLS[(Math.random() * SYMBOLS.length) | 0];
+            } else if (frame >= c.start) {
+              s += NUMBERS[(Math.random() * NUMBERS.length) | 0];
+            } else {
+              s += ' ';
+            }
+          }
+          if (s !== lastStr) {
+            lastStr = s;
+            out.textContent = s;
+          }
+          if (done < chars.length) {
+            frame++;
+            raf = requestAnimationFrame(step);
+          }
+        };
+        step();
+      };
+      run();
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = 'FRANXU STUDIO · MAKE IT EASY';
+      input.placeholder = 'Escribe texto y pulsa Enter...';
+      input.style.cssText =
+        'width:100%;padding:6px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.75);color:#f8fafc;font:500 11.5px Inter,sans-serif;outline:none;';
+      input.onkeydown = (e) => {
+        if (e.key === 'Enter' && input.value.trim()) {
+          text = input.value.trim().toUpperCase();
+          run();
+        }
+      };
+
+      const replayBtn = document.createElement('button');
+      replayBtn.textContent = '↻ Descifrar de nuevo';
+      replayBtn.onclick = () => {
+        if (input.value.trim() && input.value.trim() !== 'FRANXU STUDIO · MAKE IT EASY') {
+          text = input.value.trim().toUpperCase();
+        }
+        run();
+      };
+      extraControls.append(input, replayBtn);
+
+      [
+        { n: 'Matrix Green', c: '#04db00' },
+        { n: 'Cyber Cyan', c: '#00e5ff' },
+        { n: 'Amber CRT', c: '#ffaa00' },
+        { n: 'White', c: '#f8fafc' },
+      ].forEach((p, idx) => {
+        const b = document.createElement('button');
+        b.textContent = p.n;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = () => {
+          color = p.c;
+          applyColor();
+          extraControls.querySelectorAll('button').forEach((x) => { if (x !== replayBtn) x.classList.remove('active'); });
+          b.classList.add('active');
+        };
+        extraControls.appendChild(b);
+      });
+
+      return () => {
+        cancelAnimationFrame(raf);
+        wrap.remove();
+      };
     },
   },
 ];

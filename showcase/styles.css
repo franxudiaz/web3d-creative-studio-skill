@@ -264,18 +264,64 @@ html, body {
 
 /* CSS Rings & Loaders */
 @keyframes spin360 { to { transform: rotate(360deg); } }
-@keyframes spinY360 { from { transform: rotateX(-14deg) rotateY(0deg); } to { transform: rotateX(-14deg) rotateY(360deg); } }
+@keyframes spinY360 { from { transform: rotateX(-14deg) rotateY(0deg); } to { transform: rotateX(-14deg) rotateY(-360deg); } }
 @keyframes dotPulse { 0%,100% { transform: rotate(var(--a)) translateY(-56px) scale(0.5); opacity:0.25; } 50% { transform: rotate(var(--a)) translateY(-56px) scale(1.25); opacity:1; } }
 @keyframes fracturePulse { 0%,100% { transform: rotate(var(--a)) translateY(-54px); opacity:1; } 50% { transform: rotate(calc(var(--a) + 8deg)) translateY(-74px); opacity:0.45; } }
-@keyframes skateHop { 0%,100% { transform: translateY(0) rotate(0deg); } 30% { transform: translateY(-34px) rotate(-18deg); } 55% { transform: translateY(-42px) rotate(12deg); } 80% { transform: translateY(2px) rotate(0deg) scaleX(1.08) scaleY(0.92); } }
 
-.ring-conic {
-  width: 140px; height: 140px; border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 18%, #10b981 92%, #ffffff 100%);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 0);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 0);
-  filter: drop-shadow(0 0 14px #10b981);
-  animation: spin360 1.05s linear infinite;
+/* Skateboard-like Halfpipe Worm Preloader (jkantner / abEoyeK 1:1) */
+.pl-skate {
+  width: 220px;
+  height: 200px;
+  overflow: visible;
+}
+.pl-skate .pl__ring,
+.pl-skate .pl__worm1,
+.pl-skate .pl__worm2,
+.pl-skate .pl__worm3 {
+  animation-duration: 4s;
+  animation-iteration-count: infinite;
+}
+.pl-skate .pl__ring {
+  stroke: hsla(223, 10%, 90%, 0.14);
+  transition: stroke 0.3s;
+}
+.pl-skate-light .pl__ring {
+  stroke: hsla(223, 10%, 10%, 0.12);
+}
+.pl-skate .pl__worm1 {
+  animation-name: skateWorm1;
+}
+.pl-skate .pl__worm2 {
+  animation-name: skateWorm2;
+  transform-origin: 32px 88px;
+}
+.pl-skate .pl__worm3 {
+  animation-name: skateWorm3;
+  transform-origin: 144px 88px;
+}
+@keyframes skateWorm1 {
+  from { animation-timing-function: ease-out; stroke-dashoffset: 43.98; }
+  12.5% { animation-timing-function: ease-in-out; stroke-dashoffset: -131.95; }
+  25% { animation-timing-function: ease-in; stroke-dashoffset: 0; }
+  37.5%, 50% { animation-timing-function: ease-out; stroke-dashoffset: -175.93; }
+  62.5% { animation-timing-function: ease-in-out; stroke-dashoffset: 0; }
+  75% { animation-timing-function: ease-in; stroke-dashoffset: -131.95; }
+  87.5%, to { stroke-dashoffset: 43.98; }
+}
+@keyframes skateWorm2 {
+  from, 35.5% { animation-timing-function: linear; stroke-dasharray: 0 40 0 44; visibility: hidden; transform: translate(0, 0) rotate(0); }
+  37.5% { animation-timing-function: ease-out; stroke-dasharray: 0 40 44 0; visibility: visible; transform: translate(0, 0) rotate(0); }
+  47.5% { animation-timing-function: ease-in; stroke-dasharray: 0 4 40 40; visibility: visible; transform: translate(0, -80px) rotate(360deg); }
+  50% { animation-timing-function: linear; stroke-dasharray: 0 4 40 40; visibility: visible; transform: translate(0, -36px) rotate(360deg); }
+  52.5%, to { stroke-dasharray: 0 42 0 42; visibility: hidden; transform: translate(0, 12px) rotate(360deg); }
+}
+@keyframes skateWorm3 {
+  from { animation-timing-function: linear; stroke-dasharray: 0 4 40 40; visibility: visible; transform: translate(0, -36px) rotate(0); }
+  2.5% { animation-timing-function: linear; stroke-dasharray: 0 42 0 42; visibility: hidden; transform: translate(0, 12px) rotate(0); }
+  85.5% { animation-timing-function: linear; stroke-dasharray: 0 40 0 44; visibility: hidden; transform: translate(0, 0) rotate(0); }
+  87.5% { animation-timing-function: ease-out; stroke-dasharray: 0 40 44 0; visibility: visible; transform: translate(0, 0) rotate(0); }
+  97.5% { animation-timing-function: ease-in; stroke-dasharray: 0 4 40 40; visibility: visible; transform: translate(0, -80px) rotate(-360deg); }
+  to { stroke-dasharray: 0 4 40 40; visibility: visible; transform: translate(0, -36px) rotate(-360deg); }
 }
 .ring-dots { position: relative; width: 140px; height: 140px; display:flex; align-items:center; justify-content:center; }
 .ring-dots span {
@@ -304,23 +350,192 @@ html, body {
   transform: rotateY(var(--a)) translateZ(110px);
 }
 
-/* 3D Spherical Tagcloud */
-@keyframes sphereSpin { from { transform: rotateX(-12deg) rotateY(0deg); } to { transform: rotateX(-12deg) rotateY(360deg); } }
-.tagcloud-scene { perspective: 900px; width: 380px; height: 380px; display:flex; align-items:center; justify-content:center; }
-.tagcloud-sphere {
-  position: relative; width: 0; height: 0; transform-style: preserve-3d;
-  animation: sphereSpin 18s linear infinite;
+/* 3D Spherical Tagcloud (NiklasKnaack / RwOvxKa 1:1 — texto al aire libre, siempre de frente) */
+.tagcloud-stage {
+  position: absolute;
+  inset: 0;
+  padding-left: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
+  --tagcloud-transition-user-duration: 1250ms;
+  --tagcloud-transition-user-ease: ease-in-out;
+  --tagcloud-transition-duration: 250ms;
+  --tagcloud-transition-ease: ease-out;
+  --tagcloud-bg-color-rgb: 0, 0, 0;
+  --tagcloud-animation-duration: 25s;
+  --tagcloud-animation-direction: normal;
+  --tagcloud-animation-play-state: running;
+  --tagcloud-diameter: min(32rem, 72vh);
+  --tagcloud-start-rotation: 54;
+  --tagcloud-controls-diameter: 120rem;
+  --tagcloud-control-bg-color: transparent;
+  --tagcloud-control-bg-hover-color: transparent;
+  --tagcloud-control-bg-checked-color: transparent;
+  --tag-diameter: 5.5rem;
+  --tag-font-color-rgb: 255, 255, 255;
+  --tag-font-family: Inter, 'Open Sans', system-ui, sans-serif;
+  --tag-font-size: 0.95rem;
 }
-.tagcloud-sphere:hover { animation-play-state: paused; }
-.tagcloud-item {
-  position: absolute; left: -45px; top: -14px; width: 90px; text-align: center;
-  padding: 5px 10px; border-radius: 999px;
-  background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(52, 211, 153, 0.45);
-  color: #e2e8f0; font-size: 12px; font-weight: 700; cursor: pointer;
-  transform: rotateY(var(--th)) rotateX(var(--ph)) translateZ(155px) rotateX(calc(-1 * var(--ph))) rotateY(calc(-1 * var(--th)));
-  transition: background 0.2s, border-color 0.2s;
+.tagcloud-wrapper {
+  --_control-diamater: var(--tagcloud-controls-diameter);
+  --_control-radius: calc(var(--_control-diamater) / 2);
+  --_diameter: var(--tagcloud-diameter);
+  --_radius: calc(calc(var(--_diameter) / 2) - calc(var(--tag-diameter) / 2));
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--_diameter);
+  aspect-ratio: 1 / 1;
+  font-family: var(--tag-font-family);
+  font-size: var(--tag-font-size);
 }
-.tagcloud-item:hover { background: rgba(16, 185, 129, 0.35); border-color: #6ee7b7; }
+.tagcloud-wrapper:has(.tagcloud-rotation:hover) {
+  --tagcloud-animation-play-state: paused;
+}
+.tagcloud-wrapper .tagcloud-controls {
+  width: var(--_control-diamater);
+  aspect-ratio: 1 / 1;
+  position: relative;
+  flex-shrink: 0;
+  --_current-rotation: var(--tagcloud-start-rotation);
+  transform-style: preserve-3d;
+}
+.tagcloud-wrapper .tagcloud-controls .tagcloud-control-button {
+  --_width: var(--_control-radius);
+  --_height: calc(var(--_control-diamater) * 3.141592653589793 / var(--num-elements) + 1px);
+  --_theta-start: 0;
+  --_theta-length: calc(2 * 3.141592653589793);
+  --_segment: calc(var(--_theta-start) + var(--index) / var(--num-elements) * var(--_theta-length));
+  --_x: calc(var(--_control-radius) * cos(var(--_segment)));
+  --_y: calc(var(--_control-radius) * sin(var(--_segment)) + var(--_control-radius) - var(--_height) / 2);
+  --_rotation: calc(var(--index) / var(--num-elements) * 360deg);
+  position: absolute;
+  left: var(--_x);
+  top: var(--_y);
+  width: var(--_width);
+  height: var(--_height);
+  clip-path: polygon(0% 50%, 100% 0%, 100% 100%);
+  transform-origin: right center;
+  transform: rotate(var(--_rotation));
+  background-color: var(--tagcloud-control-bg-color);
+}
+.tagcloud-wrapper .tagcloud-controls .tagcloud-control-button input {
+  -webkit-appearance: none;
+  appearance: none;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(1) input:checked) { --_current-rotation: 108; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(2) input:checked) { --_current-rotation: 126; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(3) input:checked) { --_current-rotation: 144; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(4) input:checked) { --_current-rotation: 162; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(5) input:checked) { --_current-rotation: 180; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(6) input:checked) { --_current-rotation: 198; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(7) input:checked) { --_current-rotation: 216; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(8) input:checked) { --_current-rotation: 234; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(9) input:checked) { --_current-rotation: 252; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(10) input:checked) { --_current-rotation: 270; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(11) input:checked) { --_current-rotation: 288; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(12) input:checked) { --_current-rotation: 306; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(13) input:checked) { --_current-rotation: 324; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(14) input:checked) { --_current-rotation: 342; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(15) input:checked) { --_current-rotation: 0; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(16) input:checked) { --_current-rotation: 18; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(17) input:checked) { --_current-rotation: 36; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(18) input:checked) { --_current-rotation: 54; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(19) input:checked) { --_current-rotation: 72; }
+.tagcloud-wrapper .tagcloud-controls:has(.tagcloud-control-button:nth-child(20) input:checked) { --_current-rotation: 90; }
+
+.tagcloud-wrapper .tagcloud-controls .tagcloud-rotation {
+  position: absolute;
+  width: var(--_diameter);
+  aspect-ratio: 1 / 1;
+  perspective: calc(var(--_diameter) * 2);
+  transform-style: preserve-3d;
+  left: 50%;
+  top: 50%;
+  background: radial-gradient(rgba(var(--tagcloud-bg-color-rgb), 0.75) 15%, rgba(var(--tagcloud-bg-color-rgb), 0) calc(75% - var(--tag-diameter)));
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(calc(var(--_current-rotation) * 1deg));
+  transition: transform var(--tagcloud-transition-user-duration) var(--tagcloud-transition-user-ease);
+}
+.tagcloud-wrapper .tagcloud-tags {
+  position: relative;
+  width: var(--_diameter);
+  aspect-ratio: 1 / 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  list-style-type: none;
+  transform-style: inherit;
+  animation: tagcloud-rotation var(--tagcloud-animation-duration) var(--tagcloud-animation-direction) linear infinite var(--tagcloud-animation-play-state);
+}
+@keyframes tagcloud-rotation {
+  from { transform: translate(-50%, -50%) rotateX(0deg); }
+  to { transform: translate(-50%, -50%) rotateX(360deg); }
+}
+.tagcloud-wrapper .tagcloud-tags:has(.tagcloud-tag div a:hover) .tagcloud-tag:not(:has(div a:hover)) {
+  opacity: 0.25;
+}
+.tagcloud-wrapper .tagcloud-tag {
+  --_phi: acos(calc(-1 + (2 * var(--index)) / var(--num-elements)));
+  --_theta: calc(sqrt(calc(var(--num-elements) * 3.141592653589793)) * var(--_phi));
+  --_x: calc(cos(var(--_theta)) * sin(var(--_phi)));
+  --_y: calc(sin(var(--_theta)) * sin(var(--_phi)));
+  --_z: calc(cos(var(--_phi)));
+  --_vector-length: sqrt(var(--_x) * var(--_x) + var(--_y) * var(--_y) + var(--_z) * var(--_z));
+  --_normalized-x: calc(var(--_x) / var(--_vector-length));
+  --_normalized-y: calc(var(--_y) / var(--_vector-length));
+  --_normalized-z: calc(var(--_z) / var(--_vector-length));
+  --_scaled-x: calc(var(--_normalized-x) * var(--_radius));
+  --_scaled-y: calc(var(--_normalized-y) * var(--_radius));
+  --_scaled-z: calc(var(--_normalized-z) * var(--_radius));
+  --_final-x: calc(var(--_scaled-x) + var(--_radius));
+  --_final-y: calc(var(--_scaled-y) + var(--_radius));
+  --_final-z: var(--_scaled-z);
+  pointer-events: none;
+  width: var(--tag-diameter);
+  height: var(--tag-diameter);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  transition: opacity var(--tagcloud-transition-duration) var(--tagcloud-transition-ease);
+  transform: translate3d(var(--_final-x), var(--_final-y), var(--_final-z));
+  animation: tagcloud-tag-rotation var(--tagcloud-animation-duration) var(--tagcloud-animation-direction) linear infinite var(--tagcloud-animation-play-state);
+}
+@keyframes tagcloud-tag-rotation {
+  from { transform: translate3d(var(--_final-x), var(--_final-y), var(--_final-z)) rotateX(360deg); }
+  to { transform: translate3d(var(--_final-x), var(--_final-y), var(--_final-z)) rotateX(0deg); }
+}
+.tagcloud-wrapper .tagcloud-tag div {
+  transform: rotateZ(calc(var(--_current-rotation) * -1deg));
+  transition: transform var(--tagcloud-transition-user-duration) var(--tagcloud-transition-user-ease);
+}
+.tagcloud-wrapper .tagcloud-tag div a {
+  pointer-events: initial;
+  color: rgb(var(--tag-font-color-rgb));
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 500;
+  text-shadow:
+    1px 1px 1px rgb(var(--tagcloud-bg-color-rgb)),
+    1px -1px 1px rgb(var(--tagcloud-bg-color-rgb)),
+    -1px 1px 1px rgb(var(--tagcloud-bg-color-rgb)),
+    -1px -1px 1px rgb(var(--tagcloud-bg-color-rgb)),
+    0 0 1rem rgb(var(--tagcloud-bg-color-rgb));
+}
+.tagcloud-wrapper .tagcloud-tag div a:hover {
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.75);
+}
 
 /* Galleries */
 .blur-gallery { display: flex; gap: 14px; padding: 12px; }
@@ -346,3 +561,98 @@ html, body {
   transition: flex 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s;
 }
 .acc-card:hover { flex: 3.4; }
+
+/* Cinematic 3D Intro Text Sequence (Nate Wiley 1:1) */
+.intro-seq-stage {
+  position: absolute;
+  inset: 0;
+  padding-left: 260px;
+  background: #000;
+  overflow: hidden;
+  font-family: 'Special Elite', ui-monospace, serif;
+}
+.intro-seq-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.intro-seq-wrap h2 {
+  font-size: clamp(22px, 3.8vw, 58px);
+  font-weight: 200;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  text-transform: uppercase;
+  padding: 0 24px;
+  margin: 0;
+  position: absolute;
+  inset: 0;
+  letter-spacing: 12px;
+  text-align: center;
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+.intro-seq-wrap h2 > span {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 14px;
+}
+.intro-seq-wrap h2 > span > span {
+  display: inline-block;
+  perspective: 1000px;
+  transform-origin: 50% 50%;
+}
+.intro-seq-wrap h2 > span > span > span {
+  display: inline-block;
+  color: transparent;
+  transform-style: preserve-3d;
+  transform: translate3d(0, 0, 0);
+  opacity: 0;
+  animation: introTextSequence 5.2s linear forwards;
+}
+.intro-seq-wrap h2:nth-child(2) > span > span > span { animation-delay: 5s; }
+.intro-seq-wrap h2:nth-child(3) > span > span > span { animation-delay: 10s; }
+.intro-seq-wrap h2:nth-child(4) > span > span > span { animation-delay: 15s; }
+.intro-seq-wrap h2:nth-child(5) > span > span > span {
+  font-size: clamp(46px, 8.5vw, 130px);
+  animation-delay: 20.5s;
+  animation-duration: 7.2s;
+}
+.intro-seq-wrap h2:nth-child(6) > span > span > span { animation-delay: 28.5s; }
+.intro-seq-wrap h2:nth-child(7) > span > span > span { animation-delay: 33.5s; }
+.intro-seq-wrap h2:nth-child(8) > span > span > span {
+  font-size: clamp(18px, 2.2vw, 30px);
+  animation: introTextFadeIn 3.8s linear 39s forwards;
+}
+@keyframes introTextSequence {
+  0% {
+    text-shadow: 0 0 50px #fff;
+    letter-spacing: 70px;
+    opacity: 0;
+    transform: rotateY(-90deg);
+  }
+  50% {
+    text-shadow: 0 0 1px #fff;
+    letter-spacing: 12px;
+    opacity: 0.85;
+    transform: rotateY(0deg);
+  }
+  85% {
+    text-shadow: 0 0 1px #fff;
+    opacity: 0.85;
+    transform: rotateY(0deg) translateZ(100px);
+  }
+  100% {
+    text-shadow: 0 0 10px #fff;
+    opacity: 0;
+    transform: translateZ(130px);
+  }
+}
+@keyframes introTextFadeIn {
+  0% { opacity: 0; text-shadow: 0 0 50px #fff; }
+  100% { opacity: 0.85; text-shadow: 0 0 1px #fff; }
+}

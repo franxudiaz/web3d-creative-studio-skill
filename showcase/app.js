@@ -83,9 +83,15 @@ function selectEffect(effect) {
   currentEffect = effect;
   infoTitle.textContent = effect.name;
   infoDesc.textContent = effect.desc;
-  infoMeta.innerHTML = effect.source
-    ? `<span>${effect.catLabel}</span> · <a href="${effect.source}" target="_blank" rel="noreferrer">Referencia original ↗</a>`
-    : `<span>${effect.catLabel}</span>`;
+  const metaParts = [`<span>${effect.catLabel}</span>`];
+  if (effect.author) {
+    metaParts.push(`<span>Autor: ${effect.author}</span>`);
+  }
+  if (effect.source) {
+    const label = effect.source.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    metaParts.push(`<a href="${effect.source}" target="_blank" rel="noreferrer">${label} ↗</a>`);
+  }
+  infoMeta.innerHTML = metaParts.join(' · ');
   copyBtn.textContent = 'Copiar nombre';
   listEl.querySelectorAll('.item').forEach((el) => {
     el.classList.toggle('active', el.dataset.id === effect.id);

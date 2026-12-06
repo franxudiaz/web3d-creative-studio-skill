@@ -2,106 +2,105 @@
 name: web3d-creative-studio
 description: >-
   Senior creative web & 3D interactive development playbook combining Francisco's
-  3D WebGL portfolio architecture with a curated library of WebGL/GLSL shaders,
+  3D WebGL portfolio architecture with a curated library of 42 live WebGL/GLSL shaders,
   GPGPU cursors, CSS-only 3D/scroll galleries, kinetic typography, ring preloaders,
-  audio-reactive FX, UI/art direction craft, and Awwwards benchmarks. Includes a
-  self-improvement knowledge capture loop synced to GitHub. Use whenever creating,
-  designing, or upgrading interactive 3D websites, landing pages, apps, Three.js
-  scenes, custom shaders, scroll-driven experiences, custom cursors, galleries,
-  Web Audio effects, or mobile-ready visual polish.
+  audio-reactive FX, PC/Mobile GPU guards, and Awwwards benchmarks. Includes a
+  token-efficient layered architecture and self-improvement loop synced to GitHub.
+  Use whenever creating, designing, or upgrading interactive 3D websites, landing
+  pages, apps, Three.js scenes, custom shaders, scroll-driven experiences, custom
+  cursors, galleries, Web Audio effects, or mobile-ready visual polish.
 ---
 
-# Web 3D Creative Studio — Senior Playbook
+# Web 3D Creative Studio — Layered Senior Playbook
 
-This skill encodes battle-tested visual effects, GLSL shaders, Three.js / WebGPU architectures, CSS-only interactions, scroll choreography, audio synthesis, UI/art direction craft, and Awwwards-caliber benchmarks.
+This skill enables an agent to build **production-grade, aesthetic, 60 FPS PC & mobile websites** in a few guided user turns — without wasting tokens, GPU, or RAM.
 
-## Pre-Design Guided Discovery (Before Coding a New Site)
+---
 
-When starting a new website or major redesign—especially if the user has an idea in mind without technical jargon—**read [client-discovery-and-assets.md](./references/client-discovery-and-assets.md) first** and run a short, friendly, jargon-free discovery round (skipping anything already stated):
-1. **Sector & Goal**: What is the site about (local business like beauty salon/mechanic, portfolio, e-commerce, SaaS, event) and what is the #1 action visitors should take?
-2. **Mood & Aesthetic**: Warm & welcoming, bright minimalist, dark luxury, futuristic/tech, or vibrant?
-3. **Visual Impact Tier**:
-   - *Tier 1 (Fast & Clean)*: Modern CSS (`:has()`, `animation-timeline`, smooth reveals) + instant load, 100% conversion focus.
-   - *Tier 2 (Modern + "Wow" Touches)*: Tier 1 + fluid scroll, interactive galleries, subtle 3 KB Canvas cursor or targeted GLSL hero.
-   - *Tier 3 (Flagship 3D World)*: Multi-scene Three.js/WebGPU, GPGPU FBO particles, rigged GLB avatars, Lenis scrollytelling, reactive Web Audio.
-4. **Media & Assets Origin**: Will the user supply photos/videos/3D/logo, should AI generate them, or a mix? If user-supplied, **immediately create `public/assets/{brand,images,videos,models,audio}`** and guide them where to drop each file.
-5. **Single Visual Metaphor & Mobile Priority**: Pick **one** unifying visual concept and align portrait mobile controls (`100dvh`, thumb-zone CTA) upfront.
+## Token-Saving Layered Architecture (MANDATORY)
 
-## Senior Creative Direction & Workflow Rules
+Never read all reference guides or full `showcase/effects/*.js` files (~220 KB) upfront. Load **strictly by layer**:
 
-1. **Test locally first**: Always iterate visual effects, shaders, and scroll feel on `http://localhost:5173/` and get user sign-off before committing or pushing to Git.
-2. **Type-check & build before deploy**: Run `npx tsc --noEmit` on local iterations and `npm run build` before any production push.
-3. **Never approximate famous WebGL physics**: When porting an open-source WebGL/GPGPU effect (*The Spirit*, *Physarum*, *Navier-Stokes*), preserve its exact native coordinate space and mathematical formulation.
-4. **Zero idle GPU waste**: Pause auxiliary WebGL canvases (smoke transitions, preloaders, offscreen heroes) when inactive (`0%` idle GPU).
-5. **Typography & Contrast First**: Dim and slow background shaders (`uTime * 0.16`, low boost) so headlines and CTAs stay effortlessly readable.
+| Layer | Files | Approx Size | When to Load |
+| :--- | :--- | :--- | :--- |
+| **L0 — Router** | `SKILL.md` (this file) | ~5 KB | Always loaded on skill activation. |
+| **L1 — Discovery & Index** | [client-discovery-and-assets.md](./references/client-discovery-and-assets.md), [catalog-index.md](./references/catalog-index.md) | 4–6 KB each | **Turn 1–2**: Interview user, pick Tier (1/2/3), and choose 1–3 effects from the 42-effect lookup table. |
+| **L2 — Architecture & Guard** | [performance-and-device-guard.md](./references/performance-and-device-guard.md), [art-direction-and-ui-craft.md](./references/art-direction-and-ui-craft.md), [mobile-vertical-ux.md](./references/mobile-vertical-ux.md), [architecture-mobile-seo.md](./references/architecture-mobile-seo.md) | 3–7 KB each | **Turn 3**: Load ONLY the guides needed for the chosen stack (always load `performance-and-device-guard.md` for WebGL/Canvas sites). |
+| **L3 — Surgical Code** | Specific `Lstart-Lend` line ranges in `showcase/effects/*.js` OR targeted `references/*.md` | 2–8 KB per effect | **Turn 3 (Implementation)**: Use the exact line pointers in `catalog-index.md` to read ONLY the 1–3 chosen effects. |
 
-## Awwwards-Grade Quality Gate (Before Finishing)
+---
 
-Before declaring a web project complete, verify:
-- [ ] **60 FPS & GPU Hygiene**: Smooth on desktop, `pixelRatio <= 2`, no per-frame geometry allocation, inactive canvases paused.
-- [ ] **Mobile Real-Device Ergonomics**: `100dvh`, safe-area insets, hover cursors disabled on `(pointer: coarse)`, touch hit-areas ≥ 40px.
-- [ ] **Contrast & Accessibility**: ≥ 4.5:1 text contrast over shaders, `prefers-reduced-motion: reduce` respected, `focus-visible` clean.
-- [ ] **SEO & Production Hygiene**: `<title>`, description, OpenGraph `1200×630`, JSON-LD, semantic `sr-only` fallback for pure SPAs, clean `public/` folder.
+## 4-Turn Studio Pipeline (Idea → Production Website)
+
+Follow this flow when the user asks to create or redesign a website:
+
+### Turn 1 — Guided Discovery & Asset Intake
+- Read [client-discovery-and-assets.md](./references/client-discovery-and-assets.md) and ask only what is still unknown (friendly, zero jargon):
+  1. **Sector & #1 Goal** (portfolio, local business, SaaS, agency, e-commerce — main CTA).
+  2. **Mood & Aesthetic** (warm/editorial, bright minimalist, dark luxury, futuristic/tech, vibrant).
+  3. **Visual Impact Tier**:
+     - *Tier 1 (Fast & Clean)*: Pure CSS (`:has()`, `animation-timeline`, SVG reveals), instant load, 100% conversion.
+     - *Tier 2 (Modern + "Wow")*: Tier 1 + fluid scroll, 1 targeted WebGL hero or lightweight 3 KB desktop cursor.
+     - *Tier 3 (Flagship 3D World)*: Three.js/WebGL FBO shaders, rigged GLB avatars, Lenis+GSAP scrollytelling, reactive Web Audio.
+  4. **Media & Assets**: User-supplied vs AI-generated vs hybrid. If user-supplied, immediately scaffold `public/assets/{brand,images,videos,models,audio}`.
+
+### Turn 2 — Visual Direction & Effect Selection
+- Read [catalog-index.md](./references/catalog-index.md) (5 KB) and propose **1 unifying visual metaphor** + a budget-safe combo (max **1 heavy WebGL/FBO** per viewport).
+- Offer to open the **Live Interactive Showcase** (`http://localhost:5174/`) filtered by category so the user can test effects live and choose by exact codename.
+
+### Turn 3 — Production Build (PC + Mobile + GPU/RAM Hygiene)
+- Read [performance-and-device-guard.md](./references/performance-and-device-guard.md) and implement `detectDeviceProfile()` + `createLoopGuard()` from day one.
+- Read [art-direction-and-ui-craft.md](./references/art-direction-and-ui-craft.md) for typography, 60–30–10 palettes, contrast (≥ 4.5:1), and conversion-safe layout.
+- Extract **only** the exact line ranges of the chosen effects from `showcase/effects/*.js` (Layer 3). Never approximate famous WebGL physics (*The Spirit*, *Editorya 2D Wave FBO*, *Navier-Stokes*) — port their exact math.
+
+### Turn 4 — Local Verification & Quality Gate
+Before declaring the website done, verify:
+- [ ] **Build & Types**: `npx tsc --noEmit` + `npm run build` pass with zero errors.
+- [ ] **Zero Idle GPU & Zero RAM Leaks**: Every `requestAnimationFrame` pauses on `document.hidden` and off-screen (`IntersectionObserver`); all FBOs, geometries, materials, textures, and listeners `.dispose()` cleanly on unmount.
+- [ ] **Desktop vs Mobile Adaptation**: `dpr <= 2` desktop / `<= 1.35–1.5` mobile; FBO/particles scaled down 50% on mobile; hover-only cursors **Auto-OFF** on `(pointer: coarse)`; `100dvh` + `safe-area-inset` + `touch-action: pan-y` on page sections; `prefers-reduced-motion: reduce` respected.
+- [ ] **Typography, Contrast & SEO**: ≥ 4.5:1 text contrast over dimmed background shaders, `<title>`, meta description, OpenGraph `1200×630`, JSON-LD, semantic fallback.
+
+---
 
 ## Live Interactive Showcase Gallery (`showcase/`)
 
-This skill includes a **modular, extensible live visual catalog** at `showcase/index.html` (powered by `showcase/app.js` + `showcase/effects/*.js`) served by `showcase/server.mjs` (`http://localhost:5174/`).
-
-Whenever the user asks to **see examples** of effects (e.g. *"enséñame ejemplos de cursores"*, *"quiero ver fondos"*, *"muéstrame los efectos de la skill"*):
-1. Start the showcase server outside the sandbox as a daemon (if not already running):
+Modular catalog of **42 live playable effects** at `showcase/index.html`, served on `http://localhost:5174/`.
+When the user asks to browse or test effects:
+1. Start the server outside the sandbox as a daemon (if not already running):
    `node C:\Users\franx\.gemini\config\skills\web3d-creative-studio\showcase\server.mjs`
-2. Give the user the direct filtered URL so they can test every effect live and copy its exact codename:
-   - All effects: `http://localhost:5174/`
-   - Cursors & Particles: `http://localhost:5174/?category=cursors`
-   - Backgrounds & Atmospheres: `http://localhost:5174/?category=backgrounds`
-   - Transitions, Reveals & Rings: `http://localhost:5174/?category=transitions`
-   - Scroll Worlds & Galleries: `http://localhost:5174/?category=scroll`
+2. Share the filtered URL:
+   - All: `http://localhost:5174/`
+   - Cursors: `http://localhost:5174/?category=cursors`
+   - Backgrounds: `http://localhost:5174/?category=backgrounds`
+   - Transitions & Rings: `http://localhost:5174/?category=transitions`
+   - Scroll & Galleries: `http://localhost:5174/?category=scroll`
    - Typography & Widgets: `http://localhost:5174/?category=typography`
-3. Whenever a **new effect** is added to `references/*.md`, also add a live playable plugin entry in the matching `showcase/effects/*.js` module (with `id`, `name`, `category`, `badge`, `source`, `desc`, `hint`, `mount(root)`) before pushing to GitHub.
+3. Whenever adding a new effect, register it in both `showcase/effects/*.js` AND `references/catalog-index.md` (with its exact line range, GPU cost, and Mobile behavior).
 
-## Self-Improvement & Knowledge Capture Loop
+---
 
-This skill is a **living studio playbook** versioned at `https://github.com/franxudiaz/web3d-creative-studio-skill.git`.
+## Self-Improvement & GitHub Sync Loop
 
-Whenever a session produces any of the following:
-- A new reusable GLSL shader, Three.js/WebGPU technique, CSS animation, or UI pattern that worked great;
-- A hard-won bug fix or performance lesson (e.g., Safari/mobile WebGL quirk, GSAP/Lenis edge case);
-- A new benchmark website or creative-dev reference the user loved;
-
-**Proactively ask the user at the end of the milestone**:
+Versioned at `https://github.com/franxudiaz/web3d-creative-studio-skill.git`.
+When a session produces a reusable shader, UI pattern, or hard-won mobile/GPU fix, ask:
 > *"Hemos dado con una solución muy buena para [X]. ¿Quieres que la documente en `web3d-creative-studio` y haga `git push` a GitHub?"*
 
-When the user confirms:
-1. Add the concise, reusable recipe or pitfall to the matching `references/*.md` file (keep `SKILL.md` lean!).
-2. Commit and push directly from `C:\Users\franx\.gemini\config\skills\web3d-creative-studio` to `origin main`.
+On confirmation: update the matching `references/*.md` (and `catalog-index.md` if it's a new effect), keep `SKILL.md` lean, and commit/push from `C:\Users\franx\.gemini\config\skills\web3d-creative-studio` to `origin main`.
 
-## Core Stack
+---
 
-- **Frontend**: React + TypeScript + Vite + Tailwind CSS + Modern CSS (`:has()`, `animation-timeline`, `preserve-3d`)
-- **3D & Shaders**: Three.js (`WebGLRenderer` / `WebGPURenderer` + TSL, custom `ShaderMaterial`, Ping-Pong GPU FBOs, `SkeletonUtils`), `threejs-toys`, `legendary-cursor`
-- **Motion & Scroll**: Lenis smooth scroll + GSAP (`ScrollTrigger`, timelines, SVG stroke/neon choreography)
-- **Audio**: Web Audio API (`AudioBuffer` gapless crossfade, `BiquadFilterNode`, `AnalyserNode` FFT bass/mid/high bands, `detune` pitch-bend)
-- **3D Pipeline**: `gltf-transform` (WebP 2K textures + Meshopt compression without geometry decimation)
+## On-Demand Reference Router (Read Only What Matches the Task)
 
-## Reference Guides (Read On Demand)
-
-Choose only the guide(s) relevant to the current task:
-
-- **Guided Client Discovery & Asset Intake**:
-  Read [client-discovery-and-assets.md](./references/client-discovery-and-assets.md) at the start of any new website to run a jargon-free onboarding interview (sector, tone, visual tier, media origin, conversion goal), create `public/assets/{brand,images,videos,models,audio}` drop-in folders, and map business types to the right aesthetics.
-- **Art Direction, Typography & UI Craft**:
-  Read [art-direction-and-ui-craft.md](./references/art-direction-and-ui-craft.md) for 60–30–10 palettes, display/body font pairings, editorial grids, film grain, clean glassmorphism, magnetic buttons, and conversion-safe creative UX.
-- **Core Portfolio Shaders, FBO Particles & Audio**:
-  Read [shaders-and-effects.md](./references/shaders-and-effects.md) for *The Spirit* 1:1 GPU FBO cursor, domain-warped smoke transitions, Neuro Noise backdrops, Polar fBm preloaders, Water refraction, Hyperspace Warp, and procedural reactive Web Audio.
-- **Cursors, Trails & Pointer Physics**:
-  Read [cursors-and-interactions.md](./references/cursors-and-interactions.md) for 3 KB Canvas curly ribbons, `legendary-cursor`, `threejs-toys` Neon/Particles cursors, WebGL/WebGPU Tubes cursor, GPGPU Physarum slime-mold + fluid advection, WebGL Fluid + Text, and Canvas click bursts.
-- **Preloaders, Energy Rings & Kinetic Typography**:
-  Read [rings-loaders-and-text.md](./references/rings-loaders-and-text.md) for pure-CSS neon/conic/dots/fracture/3D-text rings, WebGL interactive noisy rings, SVG+GSAP hand-drawing & neon flicker, CSS-only 3D spherical tagclouds, and elastic strings text.
-- **Backgrounds, Galleries, Scroll Worlds & Atmospheric Shaders**:
-  Read [backgrounds-galleries-scroll-audio.md](./references/backgrounds-galleries-scroll-audio.md) for 19-octave Marble Noise GLSL, Starfall/Snowfall/Neon Hex/Quantum Core, CSS-only galleries (circular `animation-timeline`, `:has()` blur focus, accordion, infinite marquee, 3D cube/room), WebGL shader carousels, Z-depth Hyper/Void/Stars scroll, FFT music-reactive shaders, and volumetric Spectral Wraith shaders.
-- **Mobile & Vertical Screen Design, Controls & 3D Framing**:
-  Read [mobile-vertical-ux.md](./references/mobile-vertical-ux.md) whenever designing or tuning portrait mobile layouts (`100dvh`, safe-area insets, thumb-zone controls, portrait `aspect < 1` 3D camera framing, `touch-action: pan-y`, touch parity for scroll FX, and iOS Safari GPU budgeting).
-- **3D Architecture, Rigged Avatars, Scroll UX, Mobile & SEO**:
-  Read [architecture-mobile-seo.md](./references/architecture-mobile-seo.md) for `gltf-transform` asset optimization, Mixamo `SkeletonUtils` avatars, cursor head tracking, Lenis+GSAP scroll damping/auto-complete, mobile touch ergonomics, and SEO/firewall-safe HTML fallbacks.
-- **Art Direction Benchmarks & Reference Collections**:
-  Read [inspiration-and-collections.md](./references/inspiration-and-collections.md) when planning visual direction, palettes, or studying flagship sites (*Lando Norris*, *Utsubo*, *Opera North/Lusion*, *Organimo*, *George El Dahr*, *Yogi Suria*), top CodePen authors (*ksenia-k*, *soju22*, *filipz*, *aleksa-rakocevic*), and WebGL hubs (*Awwwards*, *Codrops*, *FreeFrontend*, *Three.js*).
+| Topic / Need | Reference File |
+| :--- | :--- |
+| **All 42 effects index (IDs, GPU cost, Mobile mode, exact line ranges)** | [catalog-index.md](./references/catalog-index.md) |
+| **PC vs Mobile detection, `IntersectionObserver`/tab pause, GPU/RAM budgets, `.dispose()`** | [performance-and-device-guard.md](./references/performance-and-device-guard.md) |
+| **Client discovery interview, sector→mood mapping, `public/assets/` folders** | [client-discovery-and-assets.md](./references/client-discovery-and-assets.md) |
+| **60–30–10 palettes, font pairings, glassmorphism, magnetic CTAs, conversion UX** | [art-direction-and-ui-craft.md](./references/art-direction-and-ui-craft.md) |
+| **Mobile vertical UX (`100dvh`, thumb-zone, portrait 3D camera, iOS Safari GPU)** | [mobile-vertical-ux.md](./references/mobile-vertical-ux.md) |
+| **3D GLB/Meshopt pipeline, Mixamo avatars, Lenis+GSAP scroll, SEO/JSON-LD** | [architecture-mobile-seo.md](./references/architecture-mobile-seo.md) |
+| **Core WebGL shaders (Spirit FBO, Smoke, Neuro Noise, Polar fBm, Water, Audio)** | [shaders-and-effects.md](./references/shaders-and-effects.md) |
+| **Cursors & pointer physics (3KB Ribbon, Tubes, Legendary, Physarum, Fluid)** | [cursors-and-interactions.md](./references/cursors-and-interactions.md) |
+| **Preloaders, energy rings, SVG calligraphy, 3D tagclouds, kinetic text** | [rings-loaders-and-text.md](./references/rings-loaders-and-text.md) |
+| **Backgrounds, CSS galleries (`:has()`, `animation-timeline`), Z-scroll, volumetric** | [backgrounds-galleries-scroll-audio.md](./references/backgrounds-galleries-scroll-audio.md) |
+| **Awwwards benchmarks & creative-dev references** | [inspiration-and-collections.md](./references/inspiration-and-collections.md) |

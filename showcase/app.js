@@ -73,17 +73,53 @@ export const studioHelpers = {
   },
 };
 
-function selectEffect(effect) {
+function getEffectRuntimeMeta(effect) {
+  const lbl = (effect.catLabel || '').toLowerCase();
+  const isHoverCursor = effect.category === 'cursors' && effect.id !== 'water-refraction';
+  let gpu = 'GPU: Bajo';
+  if (lbl.includes('css') || lbl.includes('svg') || lbl.includes('widget') || lbl.includes('descifrado')) {
+    gpu = 'GPU: Ultra-Bajo';
+  } else if (lbl.includes('fbo') || lbl.includes('gpgpu') || lbl.includes('volum') || lbl.includes('navier') || effect.id === 'tubes-3d-cursor' || effect.id === 'legendary-cursor') {
+    gpu = 'GPU: Alto (FBO/3D)';
+  } else if (lbl.includes('webgl') || lbl.includes('mármol') || effect.id === 'hyper-z-scroll') {
+    gpu = 'GPU: Medio (WebGL)';
+  }
+  const mobile = isHoverCursor
+    ? 'Móvil: Auto-OFF (solo PC)'
+    : gpu.includes('Ultra-Bajo')
+      ? 'Móvil: 1:1 Nativo'
+      : 'Móvil: Touch / Lite';
+  return { gpu, mobile };
+}
+
+function teardownActiveEffect() {
   if (activeCleanup) {
     try { activeCleanup(); } catch {}
     activeCleanup = null;
   }
+  // Liberar cualquier contexto WebGL huérfano para evitar fugas de VRAM en sesiones largas
+  stage.querySelectorAll('canvas').forEach((cv) => {
+    try {
+      const gl = cv.getContext('webgl2') || cv.getContext('webgl');
+      const ext = gl && gl.getExtension('WEBGL_lose_context');
+      if (ext) ext.loseContext();
+    } catch {}
+  });
   stage.innerHTML = '';
   extraControls.innerHTML = '';
+}
+
+function selectEffect(effect) {
+  teardownActiveEffect();
   currentEffect = effect;
   infoTitle.textContent = effect.name;
   infoDesc.textContent = effect.desc;
-  const metaParts = [`<span>${effect.catLabel}</span>`];
+  const { gpu, mobile } = getEffectRuntimeMeta(effect);
+  const metaParts = [
+    `<span>${effect.catLabel}</span>`,
+    `<span>${gpu}</span>`,
+    `<span>${mobile}</span>`,
+  ];
   if (effect.author) {
     metaParts.push(`<span>Autor: ${effect.author}</span>`);
   }
@@ -96,8 +132,20 @@ function selectEffect(effect) {
   listEl.querySelectorAll('.item').forEach((el) => {
     el.classList.toggle('active', el.dataset.id === effect.id);
   });
-  activeCleanup = effect.mount(studioHelpers);
+  if (!document.hidden) {
+    activeCleanup = effect.mount(studioHelpers);
+  }
 }
+
+// 0% GPU ociosa cuando la pestaña queda en segundo plano
+document.addEventListener('visibilitychange', () => {
+  if (!currentEffect) return;
+  if (document.hidden) {
+    teardownActiveEffect();
+  } else if (!activeCleanup) {
+    selectEffect(currentEffect);
+  }
+});
 
 function renderList(autoSelect = false) {
   const q = searchQuery.trim().toLowerCase();

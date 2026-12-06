@@ -167,5 +167,5 @@ and zero idle GPU when scrolled out of view."
 ## Contributing & License
 
 - Want to add a new shader, CSS 3D gallery, or mobile optimization? Check [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-- Released under the [MIT License](./LICENSE). Built & maintained by **[Francisco Diaz](https://franxudiaz.es/)**.
+- Released under the [MIT License](./LICENSE). Built & maintained by **[Franxu Diaz](https://franxudiaz.es/)**.
 - If this skill saves you hours of WebGL debugging or helps you ship a standout site, **consider giving it a Star!**

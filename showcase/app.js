@@ -147,6 +147,24 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+let currentFiltered = [];
+
+const sidebarEl = document.getElementById('sidebar');
+const menuToggleBtn = document.getElementById('menuToggle');
+const drawerCloseBtn = document.getElementById('drawerClose');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+function setDrawerOpen(open) {
+  sidebarEl?.classList.toggle('is-open', open);
+  drawerBackdrop?.classList.toggle('is-open', open);
+}
+
+menuToggleBtn?.addEventListener('click', () => setDrawerOpen(!sidebarEl?.classList.contains('is-open')));
+drawerCloseBtn?.addEventListener('click', () => setDrawerOpen(false));
+drawerBackdrop?.addEventListener('click', () => setDrawerOpen(false));
+
 function renderList(autoSelect = false) {
   const q = searchQuery.trim().toLowerCase();
   const filtered = ALL_EFFECTS.filter((e) => {
@@ -154,6 +172,7 @@ function renderList(autoSelect = false) {
     const qOk = !q || e.name.toLowerCase().includes(q) || e.catLabel.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q);
     return catOk && qOk;
   });
+  currentFiltered = filtered;
 
   listEl.innerHTML = '';
   filtered.forEach((ef) => {
@@ -161,7 +180,10 @@ function renderList(autoSelect = false) {
     btn.className = 'item' + (currentEffect && currentEffect.id === ef.id ? ' active' : '');
     btn.dataset.id = ef.id;
     btn.innerHTML = `<span class="item-name">${ef.name}</span><span class="item-cat">${ef.catLabel}</span>`;
-    btn.onclick = () => selectEffect(ef);
+    btn.onclick = () => {
+      selectEffect(ef);
+      setDrawerOpen(false);
+    };
     listEl.appendChild(btn);
   });
 
@@ -170,6 +192,40 @@ function renderList(autoSelect = false) {
     selectEffect(match || filtered[0]);
   }
 }
+
+function stepEffect(delta) {
+  if (!currentFiltered.length) return;
+  const idx = currentFiltered.findIndex((e) => currentEffect && e.id === currentEffect.id);
+  const nextIdx = ((idx === -1 ? 0 : idx) + delta + currentFiltered.length) % currentFiltered.length;
+  selectEffect(currentFiltered[nextIdx]);
+}
+prevBtn?.addEventListener('click', () => stepEffect(-1));
+nextBtn?.addEventListener('click', () => stepEffect(1));
+
+// Puente táctil para móvil: permite probar cursores, fluidos y ondas arrastrando el dedo sobre #stage
+const dispatchSyntheticMouse = (type, touch) => {
+  if (!touch) return;
+  const ev = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: touch.clientX,
+    clientY: touch.clientY,
+    screenX: touch.screenX,
+    screenY: touch.screenY,
+  });
+  window.dispatchEvent(ev);
+};
+stage.addEventListener('touchstart', (e) => {
+  const t = e.touches[0];
+  dispatchSyntheticMouse('mousemove', t);
+  dispatchSyntheticMouse('mousedown', t);
+}, { passive: true });
+stage.addEventListener('touchmove', (e) => {
+  dispatchSyntheticMouse('mousemove', e.touches[0]);
+}, { passive: true });
+stage.addEventListener('touchend', (e) => {
+  dispatchSyntheticMouse('mouseup', e.changedTouches[0]);
+}, { passive: true });
 
 tabs.forEach((tab) => {
   tab.classList.toggle('active', tab.dataset.cat === activeCat);
@@ -189,7 +245,7 @@ copyBtn.onclick = () => {
   if (!currentEffect) return;
   navigator.clipboard?.writeText(currentEffect.name);
   copyBtn.textContent = '¡Copiado!';
-  setTimeout(() => { copyBtn.textContent = 'Copiar nombre'; }, 1400);
+  setTimeout(() => { copyBtn.textContent = 'Copiar'; }, 1400);
 };
 
 renderList(true);

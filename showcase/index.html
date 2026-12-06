@@ -18,10 +18,15 @@
     <div id="stage"></div>
 
     <header class="topbar">
-      <div class="brand">
-        <span class="dot"></span>
-        <span>Web3D Creative Studio</span>
-        <span class="count-pill" id="totalCount">0</span>
+      <div class="brand-row">
+        <div class="brand">
+          <span class="dot"></span>
+          <span>Web3D Creative Studio</span>
+          <span class="count-pill" id="totalCount">0</span>
+        </div>
+        <button class="mobile-menu-btn" id="menuToggle" type="button" aria-label="Abrir catálogo de efectos">
+          ☰ Efectos
+        </button>
       </div>
       <nav class="tabs" id="catTabs">
         <button class="tab active" data-cat="all">Todos</button>
@@ -33,7 +38,13 @@
       </nav>
     </header>
 
-    <aside class="sidebar">
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-mobile-head">
+        <span>Catálogo de efectos</span>
+        <button class="drawer-close-btn" id="drawerClose" type="button" aria-label="Cerrar">✕</button>
+      </div>
       <input
         id="searchInput"
         class="search-input"
@@ -47,7 +58,11 @@
     <section class="inspector">
       <div class="inspector-head">
         <h2 class="inspector-title" id="infoTitle">—</h2>
-        <button class="copy-btn" id="copyBtn">Copiar nombre</button>
+        <div class="inspector-actions">
+          <button class="nav-btn" id="prevBtn" type="button" aria-label="Efecto anterior">‹</button>
+          <button class="nav-btn" id="nextBtn" type="button" aria-label="Siguiente efecto">›</button>
+          <button class="copy-btn" id="copyBtn" type="button">Copiar</button>
+        </div>
       </div>
       <p class="inspector-desc" id="infoDesc"></p>
       <div class="inspector-meta" id="infoMeta"></div>

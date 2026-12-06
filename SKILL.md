@@ -1,14 +1,15 @@
 ---
 name: web3d-creative-studio
 description: >-
-  Senior creative web & 3D interactive development playbook combining Francisco's
-  3D WebGL portfolio architecture with a curated library of 42 live WebGL/GLSL shaders,
-  GPGPU cursors, CSS-only 3D/scroll galleries, kinetic typography, ring preloaders,
-  audio-reactive FX, PC/Mobile GPU guards, and Awwwards benchmarks. Includes a
-  token-efficient layered architecture and self-improvement loop synced to GitHub.
-  Use whenever creating, designing, or upgrading interactive 3D websites, landing
-  pages, apps, Three.js scenes, custom shaders, scroll-driven experiences, custom
-  cursors, galleries, Web Audio effects, or mobile-ready visual polish.
+  Senior creative web & 3D interactive development playbook combining 42 live
+  WebGL/GLSL shaders, GPGPU cursors, CSS-only 3D/scroll galleries, kinetic
+  typography, ring preloaders, audio-reactive FX, PC/Mobile GPU guards, and
+  Awwwards benchmarks. Includes a 4-layer token-saving architecture and a
+  self-improvement loop. Trigger whenever the user asks to create, design, or
+  upgrade a website, landing page, 3D scene, shader, cursor, or animation
+  ("use the web creation skill", "usa la skill de creación web"), OR asks to
+  save a new effect, shader, or lesson learned ("save this effect to the skill",
+  "guarda este efecto", "anota lo aprendido hoy").
 ---
 
 # Web 3D Creative Studio — Layered Senior Playbook
@@ -80,13 +81,12 @@ When the user asks to browse or test effects:
 
 ---
 
-## Self-Improvement & GitHub Sync Loop
+## Self-Improvement & Knowledge Capture Loop
 
-Versioned at `https://github.com/franxudiaz/web3d-creative-studio-skill.git`.
-When a session produces a reusable shader, UI pattern, or hard-won mobile/GPU fix, ask:
-> *"Hemos dado con una solución muy buena para [X]. ¿Quieres que la documente en `web3d-creative-studio` y haga `git push` a GitHub?"*
-
-On confirmation: update the matching `references/*.md` (and `catalog-index.md` if it's a new effect), keep `SKILL.md` lean, and commit/push from `C:\Users\franx\.gemini\config\skills\web3d-creative-studio` to `origin main`.
+Whenever the user explicitly says things like **"save this effect to the skill"**, **"guarda este efecto"**, **"anota lo aprendido hoy"**, or **"save what we learned"** — OR proactively at the end of a milestone that produced a reusable shader, UI pattern, or hard-won mobile/GPU fix — save it cleanly to the installed skill folder:
+1. **Lesson / Bug Fix / UI Pattern**: Append a concise, reusable recipe to the matching `references/*.md` file (keep `SKILL.md` lean!).
+2. **New Visual Effect**: Add the playable entry to `showcase/effects/*.js`, register its line range in `references/catalog-index.md`, and add its metadata to `data/catalog.json`.
+3. **Optional Git Sync**: Ask if the user wants to `git commit` (and `git push` if they have push access to their own repo/fork).
 
 ---
 

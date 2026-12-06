@@ -172,6 +172,10 @@ Ask me the discovery questions first, then open the local showcase so I can pick
 and zero idle GPU when scrolled out of view."
 ```
 
+```text
+"Save this effect to web3d-creative-studio"  /  "Note what we learned today in the skill"
+```
+
 ---
 
 ## Contributing & License

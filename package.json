@@ -1,0 +1,32 @@
+{
+  "name": "web3d-creative-studio-skill",
+  "version": "2.0.0",
+  "description": "Senior creative web & 3D interactive AI agent skill (Antigravity, Claude Code, Cursor, Codex, Gemini CLI) with 42 live WebGL/GLSL/Three.js/CSS effects, 4-layer token-saving architecture, and PC/Mobile GPU+RAM guards.",
+  "type": "module",
+  "scripts": {
+    "showcase": "node showcase/server.mjs",
+    "start": "node showcase/server.mjs"
+  },
+  "keywords": [
+    "agent-skill",
+    "ai-agents",
+    "antigravity",
+    "claude-code",
+    "cursor-skills",
+    "threejs",
+    "webgl",
+    "glsl",
+    "shaders",
+    "gpgpu",
+    "creative-coding",
+    "awwwards",
+    "frontend"
+  ],
+  "author": "Francisco Diaz <https://franxudiaz.es>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/franxudiaz/web3d-creative-studio-skill.git"
+  },
+  "homepage": "https://github.com/franxudiaz/web3d-creative-studio-skill#readme"
+}

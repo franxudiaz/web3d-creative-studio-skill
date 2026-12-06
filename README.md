@@ -1,53 +1,171 @@
+<div align="center">
+
 # Web 3D Creative Studio — Agent Skill
 
-Public senior creative web & 3D interactive development playbook for AI coding agents (**Antigravity**, Gemini, Cursor, Claude Code, etc.).
+**Turn any AI coding agent into a Senior Creative Web & 3D Studio.**
+**42 live WebGL / GLSL / Three.js / CSS 3D effects** · **4-Layer Token-Safe Architecture (>95% fewer tokens)** · **Built-in PC vs Mobile GPU & RAM Guard** · **Zero-dependency Local Showcase**
 
-Combines battle-tested Three.js / WebGL / GLSL production architectures with a curated library of GPGPU cursors, CSS-only 3D & scroll galleries, kinetic typography, circular preloaders, audio-reactive shaders, portrait mobile UX/controls, UI art direction craft, and Awwwards benchmarks.
+[![Agent Skill Standard](https://img.shields.io/badge/Agent_Skill-SKILL.md-10b981?style=for-the-badge)](./SKILL.md)
+[![Live Effects](https://img.shields.io/badge/Live_Effects-42_Playable-6366f1?style=for-the-badge)](./references/catalog-index.md)
+[![Zero Dependencies](https://img.shields.io/badge/Showcase_Deps-0_npm_packages-f59e0b?style=for-the-badge)](#live-interactive-showcase-0-dependencies)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0ea5e9?style=for-the-badge)](./LICENSE)
 
-## What's Inside
+**Works out of the box with:**
+`Antigravity` · `Claude Code` · `Cursor` · `OpenAI Codex` · `Gemini CLI` · `GitHub Copilot`
 
-- [`SKILL.md`](./SKILL.md) — Core playbook, guided client discovery, Awwwards quality gate, self-improvement GitHub loop, and on-demand reference index.
-- [`references/client-discovery-and-assets.md`](./references/client-discovery-and-assets.md) — Jargon-free onboarding interview for any user (sector, mood, impact level, media origin), automatic `public/assets/` drop-in folder setup, and sector-to-design translation matrix.
-- [`references/art-direction-and-ui-craft.md`](./references/art-direction-and-ui-craft.md) — 60–30–10 palettes, typography pairings, editorial grids, film grain, clean glassmorphism, and conversion-safe creative UX.
-- [`references/mobile-vertical-ux.md`](./references/mobile-vertical-ux.md) — Portrait/vertical mobile ergonomics (`100dvh`, safe areas, thumb-zone controls), portrait 3D camera framing (`aspect < 1`), touch gesture parity, and iOS Safari GPU budgeting.
-- [`references/shaders-and-effects.md`](./references/shaders-and-effects.md) — *The Spirit* 1:1 GPU FBO cursor, domain-warped smoke transitions, Neuro Noise backdrops, Polar fBm preloaders, Hyperspace Warp, and procedural Web Audio.
-- [`references/cursors-and-interactions.md`](./references/cursors-and-interactions.md) — 3 KB Canvas curly cursor, `legendary-cursor`, `threejs-toys` Neon/Particles cursors, WebGL/WebGPU Tubes cursor, GPGPU Physarum + Fluid advection, and WebGL Fluid + Text.
-- [`references/rings-loaders-and-text.md`](./references/rings-loaders-and-text.md) — Pure-CSS neon/conic/dots/fracture/3D-text rings, WebGL noisy ring, SVG+GSAP hand-drawing & neon flicker, CSS-only 3D spherical tagcloud, and elastic strings.
-- [`references/backgrounds-galleries-scroll-audio.md`](./references/backgrounds-galleries-scroll-audio.md) — 19-octave Marble Noise GLSL, Starfall/Snowfall/Neon Hex/Quantum Core, CSS-only galleries (`animation-timeline`, `:has()` blur focus, accordion, 3D cube/room), WebGL shader carousels, Z-depth scroll worlds, FFT music-reactive shaders, and volumetric Spectral Wraith.
-- [`references/architecture-mobile-seo.md`](./references/architecture-mobile-seo.md) — `gltf-transform` 3D optimization, Mixamo `SkeletonUtils` avatars, Lenis+GSAP scroll UX, mobile touch ergonomics, and SEO/firewall-safe HTML fallbacks.
-- [`references/inspiration-and-collections.md`](./references/inspiration-and-collections.md) — Curated art direction benchmarks (*Lando Norris*, *Utsubo*, *Opera North / Lusion*, *Organimo*, *George El Dahr*, *Yogi Suria*), top CodePen creators, and WebGL hubs.
+[Quick Install](#-quick-install-choose-your-agent) · [Live Local Showcase](#-live-interactive-showcase-0-dependencies) · [4-Layer Architecture](#-4-layer-token-saving-architecture) · [42 Effects Catalog](#-42-live-effects-overview) · [PC & Mobile GPU Guard](#-pc-vs-mobile--gpuram-guard) · [Example Prompts](#-example-prompts-idea--production-site-in-4-turns)
+
+</div>
 
 ---
 
-## How to Install & Use in Antigravity
+## Why This Skill Exists
 
-### Option 1: Global Install (recommended — works across all your projects)
+Most AI-generated "creative websites" fail in three predictable ways:
+1. **Broken or fake WebGL approximations** — LLMs hallucinate buggy shaders instead of real 2D wave equations, Navier-Stokes fluid, or GPGPU FBO physics.
+2. **Massive token burn** — Dumping huge codebases into context wastes tens of thousands of tokens before writing a single line.
+3. **Melting laptops & frozen phones** — Uncapped 3x Retina DPR, unpaused off-screen `requestAnimationFrame` loops, hover cursors running on touchscreens, and leaked WebGL FBOs.
 
+**Web 3D Creative Studio** solves all three:
+- **42 battle-tested, 1:1 live playable effects** you can preview locally in your browser before picking a single one.
+- **Strict 4-Layer Progressive Disclosure (`L0 → L1 → L2 → L3`)** so your agent reads **~8 KB** instead of **220 KB** (>95% token reduction).
+- **Production PC vs Mobile & GPU/RAM Guard** (`detectDeviceProfile()`, `createLoopGuard()`, `0%` idle GPU on hidden tabs/off-screen, automatic `Auto-OFF` hover cursors on touchscreens, strict `.dispose()`).
+- **4-Turn Guided Website Pipeline** that takes any user (technical or non-technical) from a rough idea to a responsive, accessible, SEO-ready website.
+
+---
+
+## Live Interactive Showcase (0 Dependencies)
+
+Test all **42 effects** live in your browser, filter by category, check GPU/Mobile badges, and copy exact effect codenames for your agent — **no `npm install` required** (pure Node.js built-ins):
+
+```bash
+git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git
+cd web3d-creative-studio-skill
+npm run showcase
+```
+
+Open **`http://localhost:5174/`** (or jump straight to a category):
+- All 42 effects: `http://localhost:5174/`
+- Cursors & Interactive Surfaces: `http://localhost:5174/?category=cursors`
+- Backgrounds & Atmospheres: `http://localhost:5174/?category=backgrounds`
+- Transitions, Reveals & Preloaders: `http://localhost:5174/?category=transitions`
+- Scroll Worlds & Galleries: `http://localhost:5174/?category=scroll`
+- Typography & Widgets: `http://localhost:5174/?category=typography`
+
+> **Zero idle GPU built-in:** Switching away from the showcase tab automatically pauses/unmounts active WebGL contexts (`0%` background GPU) and restores them when you return.
+
+---
+
+## Quick Install (Choose Your Agent)
+
+### Antigravity (Global — recommended)
 **Windows (PowerShell):**
 ```powershell
 git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git "$env:USERPROFILE\.gemini\config\skills\web3d-creative-studio"
 ```
-
 **macOS / Linux:**
 ```bash
 git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git ~/.gemini/config/skills/web3d-creative-studio
 ```
 
-### Option 2: Single-Project Install (workspace only)
+### Claude Code
+```bash
+git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git ~/.claude/skills/web3d-creative-studio
+```
 
-Clone inside your project's `.agents/skills/` folder:
+### Cursor / Project-Local (`.agents/skills/` or `.cursor/skills/`)
 ```bash
 git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git .agents/skills/web3d-creative-studio
 ```
 
-### Option 3: Ask Antigravity Directly
-
-Open any Antigravity chat and tell the agent:
-> *"Install the skill from https://github.com/franxudiaz/web3d-creative-studio-skill.git into my global skills folder."*
-
-### How to Keep It Updated
-
+### OpenAI Codex / Gemini CLI
 ```bash
-cd ~/.gemini/config/skills/web3d-creative-studio
-git pull
+# Codex
+git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git ~/.codex/skills/web3d-creative-studio
+
+# Gemini CLI
+git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git ~/.gemini/skills/web3d-creative-studio
 ```
+
+### Keep Updated
+```bash
+cd ~/.gemini/config/skills/web3d-creative-studio && git pull
+```
+
+---
+
+## 4-Layer Token-Saving Architecture
+
+Instead of loading 220+ KB of JavaScript shaders into the LLM context window, the skill enforces strict progressive disclosure:
+
+```mermaid
+flowchart LR
+    L0["L0: SKILL.md\n(~8 KB Router)\nAlways loaded"] --> L1["L1: Discovery & Index\ncatalog-index.md (~7 KB)\n42 effects + exact line pointers"]
+    L1 --> L2["L2: Architecture & Guard\nperformance-and-device-guard.md\nart-direction + mobile-vertical-ux"]
+    L2 --> L3["L3: Surgical Extraction\nRead ONLY Lstart-Lend\nof the 1-3 chosen effects"]
+```
+
+| Layer | File(s) | Size | Purpose |
+| :--- | :--- | :--- | :--- |
+| **L0** | [`SKILL.md`](./SKILL.md) | ~8 KB | 4-turn workflow, quality gate & on-demand router |
+| **L1** | [`references/catalog-index.md`](./references/catalog-index.md), [`references/client-discovery-and-assets.md`](./references/client-discovery-and-assets.md) | 6–7 KB | 42-effect lookup table (GPU cost, Mobile mode, exact line ranges) + client discovery |
+| **L2** | [`references/performance-and-device-guard.md`](./references/performance-and-device-guard.md), [`references/art-direction-and-ui-craft.md`](./references/art-direction-and-ui-craft.md), [`references/mobile-vertical-ux.md`](./references/mobile-vertical-ux.md) | 3–7 KB | `detectDeviceProfile()`, `createLoopGuard()`, typography, palettes & mobile UX |
+| **L3** | `showcase/effects/*.js` *(surgical ranges only)* | 2–8 KB / effect | Exact 1:1 WebGL/Three.js/CSS implementation of only the 1–3 chosen effects |
+
+---
+
+## 42 Live Effects Overview
+
+See the full table with exact line numbers, GPU ratings, mobile modes, and curated site combos in [`references/catalog-index.md`](./references/catalog-index.md).
+
+| Category | Count | Highlights |
+| :--- | :---: | :--- |
+| **Cursors & Interactive Surfaces** | 10 | `Spirit Smoke FBO` (GPGPU 1:1), `Liquid Water Refraction` *(2 modes: RGB concentric + Editorya 2D Wave FBO w/ custom image upload)*, `Plasma Ribbon GPGPU`, `Tubes 3D Iridescent`, `Legendary Cursor`, `Curly Ribbon (3 KB)`, `Ember Bokeh`, `Gravitation 3D Rings` |
+| **Backgrounds & Atmospheres** | 12 | `Spectral Wraith Volumetric`, `Marble Noise 19-Octave`, `Storm Rain WebGL` + `Neon Ripples`, `Homiot Constellation Grid`, `Quantum Nodes`, `Omega Centauri 3D Cluster`, `Neon Hex Cyber Grid`, `Luxury Neuro Silk`, `Halcyon Flow Gradient` |
+| **Transitions, Reveals & Preloaders** | 7 | `Polar fBm Ring Preloader` (seamless 8-octave smoke), `Ink-Smoke Dissolve` (scroll-scrubbable), `Liquid Ink-Blot Wordmark` (2D Navier-Stokes fluid), `Skateboard Hop Preloader`, `3D Rotating Text Ring`, `Fracture Ring`, `Dots Orbit` |
+| **Scroll Worlds & Galleries** | 5 | `Hyper Z-Depth Scroll Tunnel`, `Void Velocity & Warp Starfield`, `3D Wheel Image Transition`, `Accordion Zoom Gallery` (pure CSS), `Focus-Blur :has() Gallery` (pure CSS) |
+| **Typography & Widgets** | 8 | `Hand-Drawing SVG Signature` (dry-brush calligraphy), `Elastic Strings Interactive` (Verlet cloth), `Matrix Decrypting Text`, `Cinematic 3D Intro Text`, `3D Spherical Tagcloud` (pure CSS), `Spotlight Text`, `Neon Letter Ignition`, `Tracking Eyes` |
+
+---
+
+## PC vs Mobile & GPU/RAM Guard
+
+Every website built with this skill ships with production safeguards from [`references/performance-and-device-guard.md`](./references/performance-and-device-guard.md):
+
+| Safeguard | Desktop | Mobile / Touch |
+| :--- | :--- | :--- |
+| **Hover Cursors** (`Spirit Smoke`, `Tubes`, `Ember`, etc.) | Enabled (`allowCustomCursor: true`) | **Auto-OFF** on `(pointer: coarse)` (0 listeners, 0 GPU) |
+| **Max Active Heavy WebGL / FBOs** | 1–2 per viewport | **Max 1** (auto-fallback to CSS gradient on low-memory devices) |
+| **Pixel Ratio (`dpr`)** | `<= 2.0` (High) / `<= 1.5` (Balanced) | `<= 1.35` (shaders) / `<= 1.5` (UI) |
+| **FBO & Particle Density** | 100% | **45–50%** (`fboScale: 0.5`, `particleScale: 0.45`) |
+| **Off-Screen & Hidden Tab** | **0% idle GPU** (`IntersectionObserver` + `visibilitychange`) | **0% idle GPU** |
+| **Memory Hygiene** | Strict `.dispose()` on FBOs, geometries, materials & textures | Strict `.dispose()` + zero per-frame allocations |
+| **Accessibility** | `prefers-reduced-motion: reduce` + ≥ 4.5:1 contrast | `100dvh`, `safe-area-inset`, `touch-action: pan-y` |
+
+---
+
+## Example Prompts (Idea → Production Site in 4 Turns)
+
+Just talk naturally to your agent — no shader jargon needed:
+
+```text
+"Use web3d-creative-studio to build a landing page for my architecture studio.
+Ask me the discovery questions first, then open the local showcase so I can pick the hero effect."
+```
+
+```text
+"Open the web3d-creative-studio showcase filtered by cursors so I can test them live."
+```
+
+```text
+"Add Editorya Liquid Ripple (Wave FBO) to our Hero section with full PC/Mobile GPU guard
+and zero idle GPU when scrolled out of view."
+```
+
+---
+
+## Contributing & License
+
+- Want to add a new shader, CSS 3D gallery, or mobile optimization? Check [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+- Released under the [MIT License](./LICENSE). Built & maintained by **[Francisco Diaz](https://franxudiaz.es/)**.
+- If this skill saves you hours of WebGL debugging or helps you ship a standout site, **consider giving it a Star!**

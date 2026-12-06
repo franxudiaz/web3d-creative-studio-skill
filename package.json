@@ -1,11 +1,12 @@
 {
   "name": "web3d-creative-studio-skill",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Senior creative web & 3D interactive AI agent skill (Antigravity, Claude Code, Cursor, Codex, Gemini CLI) with 42 live WebGL/GLSL/Three.js/CSS effects, 4-layer token-saving architecture, and PC/Mobile GPU+RAM guards.",
   "type": "module",
   "scripts": {
     "showcase": "node showcase/server.mjs",
-    "start": "node showcase/server.mjs"
+    "start": "node showcase/server.mjs",
+    "search": "node scripts/search-effects.mjs"
   },
   "keywords": [
     "agent-skill",

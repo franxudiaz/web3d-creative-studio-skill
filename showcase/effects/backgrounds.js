@@ -963,6 +963,14 @@ export const BACKGROUNDS_EFFECTS = [
     author: 'Filip Zrnzevic',
     desc: 'Escena original 1:1 de Filip Zrnzevic personalizada con texto 3D fracturable "FRANXU, MAKE IT EASY": fantasma con tela a 360 Hz (Blender GLB), suelo Reflector húmedo, rayos volumétricos y Bloom.',
     mount({ stage }) {
+      const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (!isLocal) {
+        const notice = document.createElement('div');
+        notice.className = 'center-demo';
+        notice.innerHTML = `<h1 class="demo-h1" style="font-size:clamp(28px,4vw,52px)">SPECTRAL WRAITH 3D</h1><p class="demo-sub" style="max-width:520px;line-height:1.6">Esta escena volumétrica requiere el proxy local de desarrollo.<br>Ejecuta <code style="background:rgba(255,255,255,0.1);padding:2px 8px;border-radius:6px">npm run showcase</code> en local para probarla en vivo a 60 FPS.</p>`;
+        stage.appendChild(notice);
+        return () => { notice.remove(); };
+      }
       const iframe = document.createElement('iframe');
       iframe.src = '/proxy/spectral-ghost/';
       iframe.allow = 'autoplay; fullscreen';

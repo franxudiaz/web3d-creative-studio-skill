@@ -465,7 +465,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
           compositeMat.uniforms.uRevealTexture.value = loadedTex;
         });
       };
-      loadRevealImage('/assets/homiot_iot.png');
+      loadRevealImage('./assets/homiot_iot.png');
 
       // Allow testing with any local custom image as well
       const fileInput = document.createElement('input');

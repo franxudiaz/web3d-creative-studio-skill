@@ -5,8 +5,8 @@
 **Turn any AI coding agent into a Senior Creative Web & 3D Studio.**
 **42 live WebGL / GLSL / Three.js / CSS 3D effects** · **4-Layer Token-Safe Architecture (>95% fewer tokens)** · **Built-in PC vs Mobile GPU & RAM Guard** · **Zero-dependency Local Showcase**
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Try_42_Effects-ec4899?style=for-the-badge)](https://franxudiaz.github.io/web3d-creative-studio-skill/)
 [![Agent Skill Standard](https://img.shields.io/badge/Agent_Skill-SKILL.md-10b981?style=for-the-badge)](./SKILL.md)
-[![Live Effects](https://img.shields.io/badge/Live_Effects-42_Playable-6366f1?style=for-the-badge)](./references/catalog-index.md)
 [![Zero Dependencies](https://img.shields.io/badge/Showcase_Deps-0_npm_packages-f59e0b?style=for-the-badge)](#live-interactive-showcase-0-dependencies)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0ea5e9?style=for-the-badge)](./LICENSE)
 
@@ -40,7 +40,7 @@ Most AI-generated "creative websites" fail in three predictable ways:
 
 ## Live Interactive Showcase (0 Dependencies)
 
-Test all **42 effects** live in your browser, filter by category, check GPU/Mobile badges, and copy exact effect codenames for your agent — **no `npm install` required** (pure Node.js built-ins):
+**[🚀 Try the Live Online Demo](https://franxudiaz.github.io/web3d-creative-studio-skill/)** — or run it locally with **zero `npm install`** (pure Node.js built-ins):
 
 ```bash
 git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git
@@ -70,39 +70,30 @@ Open **`http://localhost:5174/`** (or jump straight to a category):
 
 ## Quick Install (Choose Your Agent)
 
-### Antigravity (Global — recommended)
+### Universal 1-Line CLI (`npx skills`)
+```bash
+npx skills add franxudiaz/web3d-creative-studio-skill
+```
+
+### Automatic Installer Script (Antigravity, Claude Code, Cursor, Codex, Gemini CLI)
 **Windows (PowerShell):**
 ```powershell
-git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git "$env:USERPROFILE\.gemini\config\skills\web3d-creative-studio"
+git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git
+.\web3d-creative-studio-skill\scripts\install.ps1 -Agent antigravity   # or claude | cursor | codex | gemini | all
 ```
 **macOS / Linux:**
 ```bash
-git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git ~/.gemini/config/skills/web3d-creative-studio
+git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git
+./web3d-creative-studio-skill/scripts/install.sh --antigravity         # or --claude | --cursor | --codex | --gemini | --all
 ```
 
-### Claude Code
-```bash
-git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git ~/.claude/skills/web3d-creative-studio
-```
-
-### Cursor / Project-Local (`.agents/skills/` or `.cursor/skills/`)
-```bash
-git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git .agents/skills/web3d-creative-studio
-```
-
-### OpenAI Codex / Gemini CLI
-```bash
-# Codex
-git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git ~/.codex/skills/web3d-creative-studio
-
-# Gemini CLI
-git clone https://github.com/franxudiaz/web3d-creative-studio-skill.git ~/.gemini/skills/web3d-creative-studio
-```
-
-### Keep Updated
-```bash
-cd ~/.gemini/config/skills/web3d-creative-studio && git pull
-```
+### Direct Manual Paths
+| Agent | Target Path |
+| :--- | :--- |
+| **Antigravity** | `~/.gemini/config/skills/web3d-creative-studio` |
+| **Claude Code** | `~/.claude/skills/web3d-creative-studio` |
+| **Cursor / Workspace** | `.agents/skills/web3d-creative-studio` |
+| **Codex / Gemini CLI** | `~/.codex/skills/web3d-creative-studio` / `~/.gemini/skills/web3d-creative-studio` |
 
 ---
 
@@ -123,6 +114,13 @@ flowchart LR
 | **L1** | [`references/catalog-index.md`](./references/catalog-index.md), [`references/client-discovery-and-assets.md`](./references/client-discovery-and-assets.md) | 6–7 KB | 42-effect lookup table (GPU cost, Mobile mode, exact line ranges) + client discovery |
 | **L2** | [`references/performance-and-device-guard.md`](./references/performance-and-device-guard.md), [`references/art-direction-and-ui-craft.md`](./references/art-direction-and-ui-craft.md), [`references/mobile-vertical-ux.md`](./references/mobile-vertical-ux.md) | 3–7 KB | `detectDeviceProfile()`, `createLoopGuard()`, typography, palettes & mobile UX |
 | **L3** | `showcase/effects/*.js` *(surgical ranges only)* | 2–8 KB / effect | Exact 1:1 WebGL/Three.js/CSS implementation of only the 1–3 chosen effects |
+
+**Instant Zero-Dependency CLI Lookup (~150 tokens):**
+```bash
+node scripts/search-effects.mjs --sector "luxury architecture"
+node scripts/search-effects.mjs --query "water liquid" --mobile
+node scripts/search-effects.mjs --list-presets
+```
 
 ---
 

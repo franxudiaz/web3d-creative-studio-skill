@@ -1,0 +1,113 @@
+{
+  "version": "2.1.0",
+  "presets": [
+    {
+      "id": "obsidian-editorial",
+      "name": "Obsidian Editorial",
+      "sectors": ["architecture", "luxury", "agency", "fashion", "portfolio"],
+      "palette": { "bg": "#0b0a10", "surface": "#16131f", "text": "#f5f3ef", "accent": "#e8b86d" },
+      "fonts": { "display": "Playfair Display", "body": "Plus Jakarta Sans" },
+      "combo": { "hero": "water-refraction", "cursor": "curly-ribbon-3kb", "gallery": "focus-blur-gallery", "text": "svg-hand-draw" }
+    },
+    {
+      "id": "cyber-terminal",
+      "name": "Cyber Terminal",
+      "sectors": ["cybersecurity", "devtools", "saas", "ai", "iot", "tech"],
+      "palette": { "bg": "#05080f", "surface": "#0c1220", "text": "#e2f1ff", "accent": "#10b981" },
+      "fonts": { "display": "Space Grotesk", "body": "JetBrains Mono" },
+      "combo": { "hero": "homiot-constellation", "cursor": "neon-cursor", "gallery": "accordion-gallery", "text": "matrix-decrypt-text" }
+    },
+    {
+      "id": "warm-organic",
+      "name": "Warm Organic Studio",
+      "sectors": ["salon", "beauty", "wellness", "restaurant", "local", "craft", "bakery"],
+      "palette": { "bg": "#faf6f0", "surface": "#f1e8dc", "text": "#1f1a17", "accent": "#c86d44" },
+      "fonts": { "display": "Cormorant Garamond", "body": "DM Sans" },
+      "combo": { "hero": "halcyon-gradient", "cursor": "curly-ribbon-3kb", "gallery": "accordion-gallery", "text": "svg-hand-draw" }
+    },
+    {
+      "id": "brutalist-swiss",
+      "name": "Brutalist Swiss Motion",
+      "sectors": ["creative", "studio", "music", "event", "festival", "editorial"],
+      "palette": { "bg": "#080808", "surface": "#141414", "text": "#f4f4f0", "accent": "#ff2e2e" },
+      "fonts": { "display": "Syne", "body": "Space Mono" },
+      "combo": { "hero": "hyper-z-scroll", "cursor": "lightning-bolt", "gallery": "wheel-3d-image", "text": "elastic-strings" }
+    },
+    {
+      "id": "liquid-luxury",
+      "name": "Liquid Luxury",
+      "sectors": ["jewelry", "automotive", "real-estate", "hotel", "brand"],
+      "palette": { "bg": "#090a0d", "surface": "#12141a", "text": "#f6f5f0", "accent": "#d4af37" },
+      "fonts": { "display": "Cinzel", "body": "Manrope" },
+      "combo": { "hero": "luxury-neuro-silk", "cursor": "spirit-smoke-fbo", "gallery": "focus-blur-gallery", "text": "spotlight-text" }
+    },
+    {
+      "id": "clean-saas",
+      "name": "Clean High-Conversion SaaS",
+      "sectors": ["b2b", "fintech", "startup", "product", "ecommerce", "app"],
+      "palette": { "bg": "#090d16", "surface": "#111827", "text": "#f8fafc", "accent": "#38bdf8" },
+      "fonts": { "display": "Bricolage Grotesque", "body": "Inter" },
+      "combo": { "hero": "quantum-nodes", "cursor": "curly-ribbon-3kb", "gallery": "accordion-gallery", "text": "tagcloud-3d-sphere" }
+    },
+    {
+      "id": "cosmic-3d",
+      "name": "Cosmic Flagship 3D",
+      "sectors": ["gaming", "web3", "space", "3d", "flagship", "portfolio"],
+      "palette": { "bg": "#03050a", "surface": "#0b1120", "text": "#ecfdf5", "accent": "#34d399" },
+      "fonts": { "display": "Unbounded", "body": "Space Grotesk" },
+      "combo": { "hero": "omega-centauri-cluster", "cursor": "tubes-3d-cursor", "gallery": "stars-scroll-velocity", "text": "cinematic-intro-text" }
+    },
+    {
+      "id": "playful-kinetic",
+      "name": "Playful Kinetic Studio",
+      "sectors": ["indie", "creator", "personal", "agency", "art"],
+      "palette": { "bg": "#0e0c14", "surface": "#1a1626", "text": "#ffffff", "accent": "#f59e0b" },
+      "fonts": { "display": "Fraunces", "body": "Plus Jakarta Sans" },
+      "combo": { "hero": "marble-noise", "cursor": "fireball-sparks", "gallery": "wheel-3d-image", "text": "tracking-eyes" }
+    }
+  ],
+  "effects": [
+    { "id": "plasma-ribbon-kkqagre", "name": "Plasma Ribbon Cursor (KKQaGrE)", "category": "cursors", "tech": "Three.js GPGPU", "gpu": "high", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L42-L238", "tags": ["cursor", "ribbon", "gpgpu", "threejs", "neon"] },
+    { "id": "spirit-smoke-fbo", "name": "Spirit Smoke FBO", "category": "cursors", "tech": "Three.js FBO", "gpu": "high", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L240-L662", "tags": ["cursor", "smoke", "particles", "fbo", "luxury", "dark"] },
+    { "id": "curly-ribbon-3kb", "name": "Curly Ribbon Trail (3KB)", "category": "cursors", "tech": "Canvas 2D", "gpu": "low", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L664-L707", "tags": ["cursor", "minimal", "lightweight", "editorial", "saas"] },
+    { "id": "neon-cursor", "name": "Neon Glow Cursor", "category": "cursors", "tech": "Canvas 2D", "gpu": "low", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L709-L749", "tags": ["cursor", "neon", "cyber", "tech"] },
+    { "id": "tubes-3d-cursor", "name": "Tubes 3D Iridescent Cursor", "category": "cursors", "tech": "WebGL/WebGPU", "gpu": "high", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L751-L840", "tags": ["cursor", "3d", "tubes", "bloom", "iridescent", "flagship"] },
+    { "id": "legendary-cursor", "name": "Legendary Cursor (Domenicobrz)", "category": "cursors", "tech": "Three.js", "gpu": "high", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L842-L895", "tags": ["cursor", "trail", "3d", "ribbon"] },
+    { "id": "lightning-bolt", "name": "Lightning Bolt Cursor", "category": "cursors", "tech": "Canvas 2D", "gpu": "low", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L897-L947", "tags": ["cursor", "electric", "brutalist", "gaming"] },
+    { "id": "water-refraction", "name": "Liquid Water Refraction (franxudiaz.es + Editorya Wave FBO)", "category": "cursors", "tech": "WebGL / Three.js FBO", "gpu": "med", "mobile": "touch-lite", "file": "showcase/effects/cursors.js", "lines": "L951-L1565", "tags": ["water", "liquid", "ripple", "refraction", "glass", "editorial", "hero", "image"] },
+    { "id": "fireball-sparks", "name": "Fireball & Ember Bokeh (DMRPox)", "category": "cursors", "tech": "Canvas 2D", "gpu": "low", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L1567-L1760", "tags": ["cursor", "fire", "bokeh", "warm", "sparks"] },
+    { "id": "gravitation-cursor", "name": "Gravitation 3D Rings (GgQYyv)", "category": "cursors", "tech": "Canvas 2D", "gpu": "low", "mobile": "auto-off", "file": "showcase/effects/cursors.js", "lines": "L1762-L1900", "tags": ["cursor", "rings", "gravity", "trails"] },
+    { "id": "halcyon-gradient", "name": "Halcyon Flow Gradient", "category": "backgrounds", "tech": "WebGL", "gpu": "low", "mobile": "native-lite", "file": "showcase/effects/backgrounds.js", "lines": "L4-L53", "tags": ["background", "gradient", "soft", "warm", "clean", "local"] },
+    { "id": "marble-noise", "name": "Marble Noise 19-Octave", "category": "backgrounds", "tech": "WebGL", "gpu": "med", "mobile": "lite", "file": "showcase/effects/backgrounds.js", "lines": "L55-L91", "tags": ["background", "marble", "organic", "art", "editorial"] },
+    { "id": "neuro-noise-space", "name": "Neuro Noise Space", "category": "backgrounds", "tech": "WebGL", "gpu": "low", "mobile": "native-lite", "file": "showcase/effects/backgrounds.js", "lines": "L93-L125", "tags": ["background", "neural", "ai", "tech", "dark"] },
+    { "id": "luxury-neuro-silk", "name": "Luxury Neuro Silk", "category": "backgrounds", "tech": "WebGL", "gpu": "low", "mobile": "native-lite", "file": "showcase/effects/backgrounds.js", "lines": "L127-L156", "tags": ["background", "luxury", "silk", "gold", "editorial"] },
+    { "id": "storm-rain", "name": "Storm Rain WebGL + Neon Ripples", "category": "backgrounds", "tech": "WebGL / Canvas 2D", "gpu": "med", "mobile": "lite", "file": "showcase/effects/backgrounds.js", "lines": "L158-L363", "tags": ["background", "rain", "storm", "neon", "atmosphere"] },
+    { "id": "homiot-constellation", "name": "Homiot Constellation Grid", "category": "backgrounds", "tech": "Canvas 2D", "gpu": "low", "mobile": "lite", "file": "showcase/effects/backgrounds.js", "lines": "L365-L551", "tags": ["background", "constellation", "network", "iot", "saas", "tech"] },
+    { "id": "quantum-nodes", "name": "Quantum Nodes Grid (Framer)", "category": "backgrounds", "tech": "Canvas 2D", "gpu": "low", "mobile": "touch-lite", "file": "showcase/effects/backgrounds.js", "lines": "L553-L710", "tags": ["background", "grid", "nodes", "saas", "interactive"] },
+    { "id": "starfall-streaks", "name": "Starfall Meteor Streaks", "category": "backgrounds", "tech": "Canvas 2D", "gpu": "low", "mobile": "native", "file": "showcase/effects/backgrounds.js", "lines": "L712-L739", "tags": ["background", "stars", "space", "minimal"] },
+    { "id": "snowfall-parallax", "name": "Snowfall Parallax", "category": "backgrounds", "tech": "Canvas 2D", "gpu": "low", "mobile": "native", "file": "showcase/effects/backgrounds.js", "lines": "L741-L770", "tags": ["background", "snow", "ambient", "seasonal"] },
+    { "id": "neon-hex-grid", "name": "Neon Hex Cyber Grid", "category": "backgrounds", "tech": "Canvas 2D", "gpu": "low", "mobile": "lite", "file": "showcase/effects/backgrounds.js", "lines": "L772-L957", "tags": ["background", "hex", "cyber", "gaming", "tech"] },
+    { "id": "spectral-wraith", "name": "Spectral Wraith Volumetric", "category": "backgrounds", "tech": "Three.js Volumetric", "gpu": "high", "mobile": "lite", "file": "showcase/effects/backgrounds.js", "lines": "L959-L987", "tags": ["3d", "ghost", "volumetric", "flagship", "threejs"] },
+    { "id": "omega-centauri-cluster", "name": "Omega Centauri 3D Cluster", "category": "backgrounds", "tech": "Canvas 2D 3D", "gpu": "low", "mobile": "touch-lite", "file": "showcase/effects/backgrounds.js", "lines": "L989-L1157", "tags": ["background", "galaxy", "stars", "3d", "space", "cosmic"] },
+    { "id": "polar-fbm-ring-exact", "name": "Polar fBm Ring Preloader (franxudiaz.es)", "category": "transitions", "tech": "WebGL fBm", "gpu": "med", "mobile": "native-lite", "file": "showcase/effects/transitions-rings.js", "lines": "L6-L102", "tags": ["preloader", "ring", "smoke", "loader", "portfolio"] },
+    { "id": "ink-smoke-dissolve", "name": "Ink-Smoke Dissolve (franxudiaz.es)", "category": "transitions", "tech": "WebGL fBm", "gpu": "med", "mobile": "touch-lite", "file": "showcase/effects/transitions-rings.js", "lines": "L104-L260", "tags": ["transition", "smoke", "scroll", "dissolve", "scene"] },
+    { "id": "homiot-liquid-reveal", "name": "Liquid Ink-Blot Wordmark (Homiot)", "category": "transitions", "tech": "Three.js Navier-Stokes", "gpu": "high", "mobile": "touch-lite", "file": "showcase/effects/transitions-rings.js", "lines": "L262-L604", "tags": ["reveal", "fluid", "wordmark", "hero", "image", "navier-stokes"] },
+    { "id": "dots-ring-loader", "name": "Dots & Ring Orbit Loader", "category": "transitions", "tech": "Pure CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/transitions-rings.js", "lines": "L606-L619", "tags": ["loader", "css", "minimal", "saas"] },
+    { "id": "fracture-ring", "name": "Fracture Ring Loader", "category": "transitions", "tech": "Pure CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/transitions-rings.js", "lines": "L621-L634", "tags": ["loader", "css", "ring"] },
+    { "id": "text-ring-3d", "name": "3D Rotating Text Ring", "category": "transitions", "tech": "Pure CSS 3D", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/transitions-rings.js", "lines": "L636-L650", "tags": ["ring", "3d", "css", "badge", "editorial"] },
+    { "id": "skateboard-hop-loader", "name": "Skateboard Hop Preloader", "category": "transitions", "tech": "SVG + CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/transitions-rings.js", "lines": "L652-L703", "tags": ["loader", "svg", "playful", "creative"] },
+    { "id": "wheel-3d-image", "name": "3D Wheel Image Transition", "category": "scroll", "tech": "CSS 3D", "gpu": "low", "mobile": "touch", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L4-L46", "tags": ["scroll", "gallery", "3d", "carousel", "portfolio"] },
+    { "id": "hyper-z-scroll", "name": "Hyper Z-Depth Scroll Tunnel", "category": "scroll", "tech": "CSS 3D", "gpu": "med", "mobile": "touch-lite", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L48-L261", "tags": ["scroll", "tunnel", "brutalist", "3d", "agency", "studio"] },
+    { "id": "stars-scroll-velocity", "name": "Void Velocity & Warp Starfield", "category": "scroll", "tech": "Canvas 2D", "gpu": "low", "mobile": "touch-lite", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L263-L392", "tags": ["scroll", "warp", "stars", "space", "velocity"] },
+    { "id": "accordion-gallery", "name": "Accordion Zoom Gallery", "category": "scroll", "tech": "Pure CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L394-L413", "tags": ["gallery", "css", "clean", "ecommerce", "local", "saas"] },
+    { "id": "focus-blur-gallery", "name": "Focus-Blur :has() Gallery", "category": "scroll", "tech": "Pure CSS :has()", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L415-L432", "tags": ["gallery", "css", "luxury", "editorial", "architecture"] },
+    { "id": "tagcloud-3d-sphere", "name": "3D Spherical Tagcloud (CSS)", "category": "typography", "tech": "Pure CSS 3D", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L434-L526", "tags": ["typography", "3d", "sphere", "skills", "tags", "css"] },
+    { "id": "svg-hand-draw", "name": "Hand-Drawing SVG Signature", "category": "typography", "tech": "SVG Brush", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L528-L685", "tags": ["typography", "signature", "handwriting", "editorial", "luxury", "warm"] },
+    { "id": "elastic-strings", "name": "Elastic Strings Interactive", "category": "typography", "tech": "Canvas 2D Verlet", "gpu": "low", "mobile": "touch-lite", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L687-L990", "tags": ["typography", "cloth", "verlet", "interactive", "brutalist"] },
+    { "id": "spotlight-text", "name": "Spotlight Text Reveal", "category": "typography", "tech": "CSS + Pointer", "gpu": "ultra-low", "mobile": "touch", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L992-L1023", "tags": ["typography", "spotlight", "luxury", "minimal"] },
+    { "id": "neon-ignition", "name": "Neon Letter Ignition (franxudiaz.es)", "category": "typography", "tech": "Pure CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L1025-L1045", "tags": ["typography", "neon", "glow", "hero"] },
+    { "id": "tracking-eyes", "name": "Tracking Eyes Widget", "category": "typography", "tech": "SVG + Pointer", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L1047-L1075", "tags": ["widget", "playful", "eyes", "interactive"] },
+    { "id": "cinematic-intro-text", "name": "Cinematic 3D Intro Text", "category": "typography", "tech": "Pure CSS 3D", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L1077-L1135", "tags": ["typography", "intro", "cinematic", "3d", "hero"] },
+    { "id": "matrix-decrypt-text", "name": "Matrix Decrypting Text", "category": "typography", "tech": "JS + CSS Glow", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/scroll-galleries-text.js", "lines": "L1137-L1269", "tags": ["typography", "matrix", "decrypt", "cyber", "tech", "terminal"] }
+  ]
+}

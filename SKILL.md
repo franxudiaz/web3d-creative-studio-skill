@@ -45,7 +45,7 @@ Follow this flow when the user asks to create or redesign a website:
   4. **Media & Assets**: User-supplied vs AI-generated vs hybrid. If user-supplied, immediately scaffold `public/assets/{brand,images,videos,models,audio}`.
 
 ### Turn 2 — Visual Direction & Effect Selection
-- Read [catalog-index.md](./references/catalog-index.md) (5 KB) and propose **1 unifying visual metaphor** + a budget-safe combo (max **1 heavy WebGL/FBO** per viewport).
+- Run `node scripts/search-effects.mjs --sector "<sector>"` (uses ~150 tokens) or read [catalog-index.md](./references/catalog-index.md) to pick **1 unifying art-direction preset** + a budget-safe combo (max **1 heavy WebGL/FBO** per viewport).
 - Offer to open the **Live Interactive Showcase** (`http://localhost:5174/`) filtered by category so the user can test effects live and choose by exact codename.
 
 ### Turn 3 — Production Build (PC + Mobile + GPU/RAM Hygiene)
@@ -58,7 +58,8 @@ Before declaring the website done, verify:
 - [ ] **Build & Types**: `npx tsc --noEmit` + `npm run build` pass with zero errors.
 - [ ] **Zero Idle GPU & Zero RAM Leaks**: Every `requestAnimationFrame` pauses on `document.hidden` and off-screen (`IntersectionObserver`); all FBOs, geometries, materials, textures, and listeners `.dispose()` cleanly on unmount.
 - [ ] **Desktop vs Mobile Adaptation**: `dpr <= 2` desktop / `<= 1.35–1.5` mobile; FBO/particles scaled down 50% on mobile; hover-only cursors **Auto-OFF** on `(pointer: coarse)`; `100dvh` + `safe-area-inset` + `touch-action: pan-y` on page sections; `prefers-reduced-motion: reduce` respected.
-- [ ] **Typography, Contrast & SEO**: ≥ 4.5:1 text contrast over dimmed background shaders, `<title>`, meta description, OpenGraph `1200×630`, JSON-LD, semantic fallback.
+- [ ] **Zero AI Slop & Strong Art Direction**: Checked against [no-ai-slop-and-presets.md](./references/no-ai-slop-and-presets.md) (no generic purple-slate templates, no 3-card icon clichés, deliberate typography & ≥ 4.5:1 contrast).
+- [ ] **SEO & Production Hygiene**: `<title>`, meta description, OpenGraph `1200×630`, JSON-LD, semantic fallback.
 
 ---
 
@@ -94,6 +95,8 @@ On confirmation: update the matching `references/*.md` (and `catalog-index.md` i
 | Topic / Need | Reference File |
 | :--- | :--- |
 | **All 42 effects index (IDs, GPU cost, Mobile mode, exact line ranges)** | [catalog-index.md](./references/catalog-index.md) |
+| **Zero-token deterministic effect & preset CLI (`--sector`, `--query`, `--mobile`)** | [scripts/search-effects.mjs](./scripts/search-effects.mjs) |
+| **Anti-"AI Slop" audit & 8 closed Art Direction Presets (palettes + fonts + combos)** | [no-ai-slop-and-presets.md](./references/no-ai-slop-and-presets.md) |
 | **PC vs Mobile detection, `IntersectionObserver`/tab pause, GPU/RAM budgets, `.dispose()`** | [performance-and-device-guard.md](./references/performance-and-device-guard.md) |
 | **Client discovery interview, sector→mood mapping, `public/assets/` folders** | [client-discovery-and-assets.md](./references/client-discovery-and-assets.md) |
 | **60–30–10 palettes, font pairings, glassmorphism, magnetic CTAs, conversion UX** | [art-direction-and-ui-craft.md](./references/art-direction-and-ui-craft.md) |

@@ -15,6 +15,10 @@
 
 [Quick Install](#-quick-install-choose-your-agent) · [Live Local Showcase](#-live-interactive-showcase-0-dependencies) · [4-Layer Architecture](#-4-layer-token-saving-architecture) · [42 Effects Catalog](#-42-live-effects-overview) · [PC & Mobile GPU Guard](#-pc-vs-mobile--gpuram-guard) · [Example Prompts](#-example-prompts-idea--production-site-in-4-turns)
 
+<br/>
+
+<img src="./docs/screenshots/showcase-tubes-3d.jpg" alt="Web 3D Creative Studio — Live Local Showcase (Tubes 3D Iridescent Cursor)" width="100%" />
+
 </div>
 
 ---
@@ -53,6 +57,14 @@ Open **`http://localhost:5174/`** (or jump straight to a category):
 - Typography & Widgets: `http://localhost:5174/?category=typography`
 
 > **Zero idle GPU built-in:** Switching away from the showcase tab automatically pauses/unmounts active WebGL contexts (`0%` background GPU) and restores them when you return.
+
+### Showcase Preview Gallery
+
+| Liquid Ink-Blot Wordmark *(2D Navier-Stokes GPU)* | Hyper Z-Depth Scroll Tunnel *(CSS 3D + Fog)* |
+| :---: | :---: |
+| ![Liquid Ink-Blot Wordmark](./docs/screenshots/showcase-liquid-ink.jpg) | ![Hyper Z-Depth Scroll Tunnel](./docs/screenshots/showcase-hyper-z.jpg) |
+| **Elastic Strings Interactive** *(Verlet Cloth Physics)* | **Tubes 3D Iridescent Cursor** *(WebGL/WebGPU + Bloom)* |
+| ![Elastic Strings Interactive](./docs/screenshots/showcase-elastic-strings.jpg) | ![Tubes 3D Iridescent Cursor](./docs/screenshots/showcase-tubes-3d.jpg) |
 
 ---
 

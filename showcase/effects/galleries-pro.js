@@ -285,38 +285,324 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 5. Exhibit Gallery (KOJA Studios — fila arquitectónica con modo Open lightbox)
+  // 5. Exhibit Gallery (KOJA — sala de museo 3D en perspectiva con cámara que pivota de frente al hacer clic)
   {
     id: 'exhibit-gallery',
     name: 'Exhibit Gallery (KOJA)',
     category: 'scroll',
-    catLabel: 'Galería · Exhibición 1:1',
+    catLabel: 'Galería · Museo 3D 1:1',
     author: 'KOJA Studios',
-    desc: 'Galería arquitectónica horizontal con desplazamiento por inercia y expansión limpia en modo exhibición al hacer clic en cualquier obra.',
+    desc: 'Port 1:1 de Exhibit Gallery (KOJA): pared arquitectónica de museo en perspectiva 3D con rodapié, suelo, marcos negros con relieve, scroll/arrastre fluido y giro cinematográfico de cámara a vista frontal con ficha de museo y botones < > al hacer clic.',
     mount({ stage }) {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#0a0b0e;display:flex;align-items:center;overflow-x:auto;gap:22px;padding:0 10vw;scrollbar-width:none;';
-      const modal = document.createElement('div');
-      modal.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(5,7,11,0.9);backdrop-filter:blur(16px);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;';
-      modal.onclick = () => { modal.style.display = 'none'; };
+      const WORKS = [
+        { title: 'Shade Stair', sub: 'Courtyard, Valencia, 2026', note: 'Architectural shadow rhythm across stepped stone.', w: 300, h: 420, img: PORTRAIT_PHOTOS[0] },
+        { title: 'Palm Shadow', sub: 'Color study, 2026', note: 'Morning light projected onto cool plaster.', w: 295, h: 420, img: PORTRAIT_PHOTOS[3] },
+        { title: 'Casa Curva', sub: 'Housing, Valencia, 2025', note: 'Warm terracotta elevation in late afternoon sun.', w: 500, h: 350, img: LANDSCAPE_PHOTOS[0] },
+        { title: 'Horizon', sub: 'Color study, 2024', note: 'The reference for the Coast collection.', w: 510, h: 355, img: LANDSCAPE_PHOTOS[1] },
+        { title: 'Ceramic Vessels', sub: 'Studio still life, 2025', note: 'Matte stoneware silhouettes against raw lime.', w: 280, h: 410, img: PORTRAIT_PHOTOS[6] },
+        { title: 'Brick Arch', sub: 'Interior light, 2025', note: 'Steel-framed passage into an overgrown garden.', w: 275, h: 400, img: PORTRAIT_PHOTOS[9] },
+        { title: 'Ring Vase', sub: 'Object study, 2026', note: 'Sculptural travertine and porcelain balance.', w: 480, h: 345, img: LANDSCAPE_PHOTOS[2] },
+        { title: 'Red Canyon', sub: 'Earth series, 2024', note: 'Stratified mineral tones captured at dusk.', w: 280, h: 405, img: PORTRAIT_PHOTOS[12] },
+        { title: 'Mirror Lake', sub: 'Alpine study, 2025', note: 'Still reflection splitting mountain and sky.', w: 495, h: 350, img: LANDSCAPE_PHOTOS[4] },
+        { title: 'Quiet Facade', sub: 'Minimalist form, 2026', note: 'Soft pastel planes meeting clean geometry.', w: 310, h: 415, img: PORTRAIT_PHOTOS[16] },
+      ];
 
-      PROJECTS.forEach((p) => {
-        const card = document.createElement('div');
-        card.style.cssText = `flex:0 0 280px;height:380px;border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);${cardStyle(p)}`;
-        card.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-family:monospace;color:rgba(255,255,255,0.68);"><span>${p.id}</span><span>${p.year}</span></div><div><div style="font-size:24px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:12px;color:${p.accent};margin-top:4px;">${p.cat}</div></div>`;
-        card.onmouseenter = () => { card.style.transform = 'translateY(-10px) scale(1.02)'; };
-        card.onmouseleave = () => { card.style.transform = 'none'; };
-        card.onclick = () => {
-          modal.innerHTML = `<div style="width:min(88vw,520px);height:min(74vh,600px);border-radius:20px;padding:30px;display:flex;flex-direction:column;justify-content:space-between;${cardStyle(p)}"><div style="font-size:12px;font-family:monospace;color:${p.accent};">EXHIBIT // ${p.id} · ${p.year}</div><div><h2 style="font-size:42px;font-weight:900;color:#fff;">${p.title}</h2><p style="font-size:14px;color:rgba(255,255,255,0.8);margin-top:8px;">${p.cat} — Clic en cualquier parte para volver</p></div></div>`;
-          modal.style.display = 'flex';
+      // Posicionar las obras a lo largo de la pared con separación arquitectónica
+      const GAP = 74;
+      let cursorX = 0;
+      const items = WORKS.map((w, i) => {
+        const cx = cursorX + w.w / 2;
+        cursorX += w.w + GAP;
+        return { ...w, idx: i, cx };
+      });
+      const totalW = cursorX - GAP;
+      const WALL_H = 1800;
+      const FLOOR_Y = 290; // distancia desde el centro vertical hasta el suelo
+
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#dad4cc;overflow:hidden;user-select:none;font-family:"Georgia","Times New Roman",serif;';
+
+      // Barra superior minimalista tipo Atelier
+      const topBar = document.createElement('div');
+      topBar.style.cssText = 'position:absolute;top:0;left:0;right:0;height:44px;z-index:30;background:rgba(246,244,240,0.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(0,0,0,0.06);display:flex;align-items:center;gap:26px;padding:0 24px;font-family:Inter,system-ui,sans-serif;';
+      topBar.innerHTML = `
+        <span style="font-family:'Georgia',serif;font-size:14px;color:#1b1a18;letter-spacing:-0.01em;">Franxu Atelier</span>
+        <span style="font-size:11.5px;color:#78746d;cursor:pointer;" data-act="walk">Work</span>
+        <span style="font-size:11.5px;color:#78746d;cursor:pointer;" data-act="walk">Studio</span>
+        <span style="font-size:11.5px;color:#1b1a18;font-weight:500;cursor:pointer;" data-act="walk">Gallery room</span>
+        <span style="font-size:11.5px;color:#78746d;cursor:pointer;" data-act="walk">Visit</span>
+      `;
+      wrap.appendChild(topBar);
+
+      // Escena 3D con perspectiva de sala
+      const scene3d = document.createElement('div');
+      scene3d.style.cssText = 'position:absolute;inset:44px 0 0 0;perspective:1280px;perspective-origin:46% 50%;overflow:hidden;cursor:grab;';
+
+      const pivot = document.createElement('div');
+      pivot.style.cssText = 'position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform;';
+
+      // Pared de la galería
+      const wallPad = 3200;
+      const wall = document.createElement('div');
+      wall.style.cssText = `position:absolute;left:${-wallPad}px;top:${-WALL_H + FLOOR_Y}px;width:${totalW + wallPad * 2}px;height:${WALL_H}px;background:linear-gradient(180deg,#d8d3cb 0%,#e5e0d8 48%,#dcd6ce 88%,#cec7bd 100%);transform:translateZ(-4px);pointer-events:none;`;
+      pivot.appendChild(wall);
+
+      // Rodapié arquitectónico blanco mate
+      const baseboard = document.createElement('div');
+      baseboard.style.cssText = `position:absolute;left:${-wallPad}px;top:${FLOOR_Y - 40}px;width:${totalW + wallPad * 2}px;height:40px;background:linear-gradient(180deg,#f5f2ed 0%,#e8e3db 100%);border-top:1px solid rgba(0,0,0,0.08);box-shadow:0 -3px 10px rgba(0,0,0,0.035);transform:translateZ(-1px);pointer-events:none;`;
+      pivot.appendChild(baseboard);
+
+      // Suelo de la sala en 3D (extendiéndose hacia el espectador)
+      const floor = document.createElement('div');
+      floor.style.cssText = `position:absolute;left:${-wallPad}px;top:${FLOOR_Y}px;width:${totalW + wallPad * 2}px;height:2400px;transform-origin:50% 0%;transform:rotateX(90deg);background:linear-gradient(180deg,#b7afa4 0%,#ccc5bb 8%,#c5beb4 40%,#b5ada2 100%);pointer-events:none;`;
+      pivot.appendChild(floor);
+
+      // Marcos 3D de cada obra colgada en la pared
+      const frameEls = items.map((item) => {
+        const frame = document.createElement('div');
+        frame.style.cssText = `position:absolute;left:${item.cx - item.w / 2}px;top:${-item.h / 2 - 14}px;width:${item.w}px;height:${item.h}px;background:#151515;border:5px solid #151515;box-shadow:-10px 18px 34px rgba(0,0,0,0.22),-2px 5px 10px rgba(0,0,0,0.16);transform:translateZ(10px);transform-style:preserve-3d;cursor:pointer;transition:box-shadow 0.4s ease;`;
+
+        // Grosor lateral 3D izquierdo del marco negro
+        const leftEdge = document.createElement('div');
+        leftEdge.style.cssText = 'position:absolute;left:-5px;top:-5px;width:12px;height:calc(100% + 10px);background:#0c0c0c;transform-origin:right center;transform:rotateY(-90deg);pointer-events:none;';
+
+        const img = document.createElement('img');
+        img.src = item.img;
+        img.alt = item.title;
+        img.draggable = false;
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
+
+        // Velo atmosférico suave para obras lejanas en profundidad
+        const haze = document.createElement('div');
+        haze.style.cssText = 'position:absolute;inset:-5px;background:#ded8cf;opacity:0;pointer-events:none;transition:opacity 0.25s ease;';
+
+        frame.append(leftEdge, img, haze);
+        frame.onmouseenter = () => {
+          hoveredIdx = item.idx;
+          updateWalkCaption();
         };
-        wrap.appendChild(card);
+        frame.onclick = (e) => {
+          e.stopPropagation();
+          if (dragMoved) return;
+          if (selectedIdx === item.idx) {
+            selectedIdx = null;
+          } else {
+            selectedIdx = item.idx;
+          }
+          updateUI();
+        };
+        pivot.appendChild(frame);
+        return { frame, haze, item };
       });
 
-      const onWheel = (e) => { if (e.target.closest('aside')) return; wrap.scrollLeft += e.deltaY; };
-      wrap.addEventListener('wheel', onWheel, { passive: true });
-      stage.append(wrap, modal);
-      return () => { wrap.removeEventListener('wheel', onWheel); wrap.remove(); modal.remove(); };
+      scene3d.appendChild(pivot);
+      wrap.appendChild(scene3d);
+
+      // Pie de foto discreto abajo a la izquierda (modo paseo en perspectiva)
+      const walkCap = document.createElement('div');
+      walkCap.style.cssText = 'position:absolute;left:22px;bottom:22px;z-index:20;pointer-events:none;transition:opacity 0.4s ease,transform 0.4s ease;';
+      const walkTitle = document.createElement('div');
+      walkTitle.style.cssText = 'font-size:18px;color:#22201d;line-height:1.15;';
+      const walkSub = document.createElement('div');
+      walkSub.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:11px;color:#736d65;margin-top:3px;';
+      walkCap.append(walkTitle, walkSub);
+      wrap.appendChild(walkCap);
+
+      // Ficha de museo lateral izquierda (modo inspección frontal)
+      const placard = document.createElement('div');
+      placard.style.cssText = 'position:absolute;left:clamp(22px,4.5vw,58px);bottom:clamp(28px,8vh,74px);max-width:240px;z-index:25;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity 0.5s ease,transform 0.5s cubic-bezier(0.22,1,0.36,1);';
+      const pCount = document.createElement('div');
+      pCount.style.cssText = 'font-family:"JetBrains Mono",monospace;font-size:11px;color:#7e786f;letter-spacing:0.06em;margin-bottom:8px;';
+      const pTitle = document.createElement('div');
+      pTitle.style.cssText = 'font-size:26px;color:#1d1b18;line-height:1.1;letter-spacing:-0.01em;';
+      const pSub = document.createElement('div');
+      pSub.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:11.5px;color:#6e6860;margin-top:6px;';
+      const pNote = document.createElement('div');
+      pNote.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:11.5px;color:#857f76;margin-top:10px;line-height:1.5;';
+      const pNav = document.createElement('div');
+      pNav.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:18px;';
+
+      const mkNavBtn = (pathD) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.style.cssText = 'width:32px;height:32px;border-radius:50%;border:1px solid rgba(0,0,0,0.14);background:rgba(255,255,255,0.45);backdrop-filter:blur(6px);color:#2b2824;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.2s,transform 0.2s;';
+        b.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="${pathD}"/></svg>`;
+        b.onmouseenter = () => { b.style.background = 'rgba(255,255,255,0.85)'; };
+        b.onmouseleave = () => { b.style.background = 'rgba(255,255,255,0.45)'; };
+        return b;
+      };
+      const prevBtn = mkNavBtn('15 18 9 12 15 6');
+      const nextBtn = mkNavBtn('9 18 15 12 9 6');
+      prevBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (selectedIdx === null) return;
+        selectedIdx = (selectedIdx - 1 + items.length) % items.length;
+        updateUI();
+      };
+      nextBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (selectedIdx === null) return;
+        selectedIdx = (selectedIdx + 1) % items.length;
+        updateUI();
+      };
+      pNav.append(prevBtn, nextBtn);
+      placard.append(pCount, pTitle, pSub, pNote, pNav);
+      wrap.appendChild(placard);
+
+      // Estado de cámara y desplazamiento
+      let selectedIdx = null;
+      let hoveredIdx = 1;
+      let targetX = items[1].cx;
+      let curX = targetX;
+      let curAngle = 31;
+      let curZ = 180;
+      let curShiftX = -40;
+
+      const updateWalkCaption = () => {
+        const it = items[hoveredIdx] || items[0];
+        walkTitle.textContent = it.title;
+        walkSub.textContent = it.sub;
+      };
+      const updateUI = () => {
+        if (selectedIdx !== null) {
+          const it = items[selectedIdx];
+          targetX = it.cx;
+          pCount.textContent = `${String(selectedIdx + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}`;
+          pTitle.textContent = it.title;
+          pSub.textContent = it.sub;
+          pNote.textContent = it.note;
+          placard.style.opacity = '1';
+          placard.style.transform = 'translateY(0)';
+          placard.style.pointerEvents = 'auto';
+          walkCap.style.opacity = '0';
+          walkCap.style.transform = 'translateY(8px)';
+          scene3d.style.cursor = 'zoom-out';
+        } else {
+          placard.style.opacity = '0';
+          placard.style.transform = 'translateY(12px)';
+          placard.style.pointerEvents = 'none';
+          walkCap.style.opacity = '1';
+          walkCap.style.transform = 'translateY(0)';
+          scene3d.style.cursor = 'grab';
+          updateWalkCaption();
+        }
+      };
+      updateWalkCaption();
+
+      topBar.onclick = () => {
+        if (selectedIdx !== null) { selectedIdx = null; updateUI(); }
+      };
+      scene3d.onclick = () => {
+        if (!dragMoved && selectedIdx !== null) { selectedIdx = null; updateUI(); }
+      };
+
+      // Rueda del ratón y arrastre horizontal
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        if (selectedIdx !== null) {
+          selectedIdx = null;
+          updateUI();
+        }
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        targetX = Math.max(items[0].cx - 60, Math.min(items[items.length - 1].cx + 60, targetX + delta * 1.15));
+      };
+
+      let dragging = false, dragMoved = false, downX = 0, startX = 0;
+      const onDown = (e) => {
+        if (e.target.closest('button')) return;
+        dragging = true;
+        dragMoved = false;
+        downX = e.clientX;
+        startX = targetX;
+        if (selectedIdx === null) scene3d.style.cursor = 'grabbing';
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - downX;
+        if (Math.abs(dx) > 5) dragMoved = true;
+        if (dragMoved && selectedIdx !== null) {
+          selectedIdx = null;
+          updateUI();
+        }
+        targetX = Math.max(items[0].cx - 60, Math.min(items[items.length - 1].cx + 60, startX - dx * 1.35));
+      };
+      const onUp = () => {
+        dragging = false;
+        if (selectedIdx === null) scene3d.style.cursor = 'grab';
+        setTimeout(() => { dragMoved = false; }, 30);
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape' && selectedIdx !== null) {
+          selectedIdx = null; updateUI();
+        } else if (e.key === 'ArrowRight' && selectedIdx !== null) {
+          selectedIdx = (selectedIdx + 1) % items.length; updateUI();
+        } else if (e.key === 'ArrowLeft' && selectedIdx !== null) {
+          selectedIdx = (selectedIdx - 1 + items.length) % items.length; updateUI();
+        }
+      };
+
+      scene3d.addEventListener('wheel', onWheel, { passive: false });
+      scene3d.addEventListener('pointerdown', onDown);
+      addEventListener('pointermove', onMove);
+      addEventListener('pointerup', onUp);
+      addEventListener('keydown', onKey);
+
+      let raf = 0;
+      const tick = () => {
+        const isInspect = selectedIdx !== null;
+        const desiredAngle = isInspect ? 0 : 31;
+        let desiredZ = 185;
+        let desiredShiftX = -30;
+        if (isInspect) {
+          const it = items[selectedIdx];
+          const availW = Math.max(320, innerWidth - (innerWidth > 760 ? 320 : 60));
+          const availH = Math.max(280, innerHeight - 130);
+          const fitScale = Math.min((availW * 0.72) / it.w, (availH * 0.76) / it.h, 1.55);
+          // En perspective: 1280px, scale = 1280 / (1280 - Z) => Z = 1280 * (1 - 1 / scale)
+          desiredZ = Math.max(-320, Math.min(540, 1280 * (1 - 1 / fitScale)));
+          desiredShiftX = innerWidth > 760 ? Math.min(innerWidth * 0.11, 130) : 0;
+        }
+
+        curX += (targetX - curX) * 0.085;
+        curAngle += (desiredAngle - curAngle) * 0.08;
+        curZ += (desiredZ - curZ) * 0.08;
+        curShiftX += (desiredShiftX - curShiftX) * 0.08;
+
+        pivot.style.transform = `translate3d(${curShiftX.toFixed(2)}px, 0px, ${curZ.toFixed(2)}px) rotateY(${curAngle.toFixed(3)}deg) translate3d(${(-curX).toFixed(2)}px, 0px, 0px)`;
+
+        // Actualizar velo atmosférico y obra más cercana en modo paseo
+        let bestIdx = hoveredIdx, bestDist = Infinity;
+        frameEls.forEach(({ haze, item }) => {
+          const dx = item.cx - curX;
+          if (!isInspect && Math.abs(dx) < bestDist) { bestDist = Math.abs(dx); bestIdx = item.idx; }
+          if (isInspect) {
+            haze.style.opacity = item.idx === selectedIdx ? '0' : '0.45';
+          } else {
+            // Las obras que se alejan hacia la derecha (+dx) se difuminan suavemente en la luz de la sala
+            const far = Math.max(0, (dx - 520) / 1700);
+            haze.style.opacity = Math.min(0.68, far).toFixed(3);
+          }
+        });
+        if (!isInspect && !dragging && bestIdx !== hoveredIdx && Math.abs(targetX - curX) > 2) {
+          hoveredIdx = bestIdx;
+          updateWalkCaption();
+        }
+
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+
+      stage.appendChild(wrap);
+      return () => {
+        cancelAnimationFrame(raf);
+        scene3d.removeEventListener('wheel', onWheel);
+        scene3d.removeEventListener('pointerdown', onDown);
+        removeEventListener('pointermove', onMove);
+        removeEventListener('pointerup', onUp);
+        removeEventListener('keydown', onKey);
+        wrap.remove();
+      };
     },
   },
 

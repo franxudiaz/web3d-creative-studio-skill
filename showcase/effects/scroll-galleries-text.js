@@ -436,13 +436,13 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     },
   },
 
-  // 4. Focus-Blur :has() Gallery (con fotos reales y zoom 2x al frente)
+  // 4. Focus-Blur :has() Gallery (con fotos reales, zoom 2x centrado incluso en pantallas verticales)
   {
     id: 'focus-blur-gallery',
     name: 'Focus-Blur :has() Gallery',
     category: 'scroll',
     catLabel: 'Galería · CSS :has()',
-    desc: 'Al pasar el ratón por una tarjeta, CSS :has() la trae al frente al doble de tamaño (2×) mientras desenfoca y atenúa automáticamente todas las vecinas sin JavaScript.',
+    desc: 'Al pasar el ratón (o tocar en móvil) sobre una tarjeta, CSS :has() la lleva al centro al doble de tamaño (2×) sin cortarse en pantallas verticales mientras desenfoca todas las vecinas.',
     mount({ stage }) {
       const cards = [
         { t: 'Spirit', img: PORTRAIT_PHOTOS[2] },
@@ -451,8 +451,49 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
         { t: 'Neon', img: PORTRAIT_PHOTOS[19] },
         { t: 'Vortex', img: PORTRAIT_PHOTOS[24] },
       ];
-      stage.innerHTML = `<div class="center-demo"><div class="blur-gallery">${cards.map((c) => `<div class="blur-card" style="background:linear-gradient(to top,rgba(0,0,0,0.72) 0%,transparent 52%),url('${c.img}') center/cover no-repeat">${c.t}</div>`).join('')}</div><p class="demo-sub">Selector CSS moderno :has(.blur-card:hover) · 0 JavaScript</p></div>`;
-      return () => {};
+      stage.innerHTML = `<div class="center-demo"><div class="blur-gallery">${cards.map((c) => `<div class="blur-card" style="background:linear-gradient(to top,rgba(0,0,0,0.72) 0%,transparent 52%),url('${c.img}') center/cover no-repeat">${c.t}</div>`).join('')}</div><p class="demo-sub">Selector CSS :has() · Centrado automático al frente (2×)</p></div>`;
+
+      const gal = stage.querySelector('.blur-gallery');
+      const cardEls = [...gal.querySelectorAll('.blur-card')];
+
+      // Calcula el desplazamiento exacto de cada tarjeta hacia el centro de la galería (desktop y móvil vertical)
+      const computeCenters = () => {
+        const gr = gal.getBoundingClientRect();
+        const gcx = gr.left + gr.width * 0.5;
+        const gcy = gr.top + gr.height * 0.5;
+        cardEls.forEach((el) => {
+          const prev = el.style.transform;
+          el.style.transition = 'none';
+          el.style.transform = 'none';
+          const cr = el.getBoundingClientRect();
+          const tx = gcx - (cr.left + cr.width * 0.5);
+          const ty = gcy - (cr.top + cr.height * 0.5);
+          el.style.setProperty('--tx', `${tx.toFixed(1)}px`);
+          el.style.setProperty('--ty', `${ty.toFixed(1)}px`);
+          el.style.transform = prev;
+          void el.offsetWidth;
+          el.style.transition = '';
+        });
+      };
+      requestAnimationFrame(computeCenters);
+      addEventListener('resize', computeCenters);
+
+      // Soporte táctil/clic para fijar y soltar en pantallas verticales
+      cardEls.forEach((el) => {
+        el.onclick = (e) => {
+          e.stopPropagation();
+          const was = el.classList.contains('is-focus');
+          cardEls.forEach((c) => c.classList.remove('is-focus'));
+          if (!was) el.classList.add('is-focus');
+        };
+      });
+      const onStageClick = () => cardEls.forEach((c) => c.classList.remove('is-focus'));
+      stage.addEventListener('click', onStageClick);
+
+      return () => {
+        removeEventListener('resize', computeCenters);
+        stage.removeEventListener('click', onStageClick);
+      };
     },
   },
 

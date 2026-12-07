@@ -794,49 +794,169 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 13. Parallax Gallery Pro (3 columnas con paralaje opuesto al scroll)
+  // 13. Parallax Gallery Pro (1:1 Visual Story: split card 44/56 + 10 nodos flotantes con paralaje Z)
   {
     id: 'parallax-gallery-pro',
-    name: 'Parallax Gallery Pro',
+    name: 'Parallax Gallery Pro (Visual Story)',
     category: 'scroll',
-    catLabel: 'Galería · Paralaje Multi-Columna',
-    desc: 'Galería de 3 columnas con velocidades de desplazamiento opuestas al usar la rueda del ratón (efecto editorial de agencia).',
+    catLabel: 'Galería · Clúster Paralaje 1:1',
+    desc: 'Port 1:1 de Parallax Gallery Pro (Visual Story): tarjeta dividida con 10 nodos flotantes en profundidad Z con paralaje al cursor a la izquierda y visor editorial a pantalla dividida con crossfade, tipografía serif y dots a la derecha.',
     mount({ stage }) {
-      let target = 0, cur = 0;
+      // Coordenadas exactas (x, y, z, sizeMultiplier) del componente original
+      const NODES = [
+        { x: 0.58, y: 0.14, z: 0.72, sm: 1.18 },
+        { x: 0.32, y: 0.86, z: 0.68, sm: 1.07 },
+        { x: 0.48, y: 0.50, z: 0.72, sm: 1.18 },
+        { x: 0.18, y: 0.25, z: 0.62, sm: 0.98 },
+        { x: 0.74, y: 0.76, z: 0.68, sm: 1.07 },
+        { x: 0.18, y: 0.58, z: 0.62, sm: 0.98 },
+        { x: 0.72, y: 0.52, z: 0.54, sm: 0.90 },
+        { x: 0.75, y: 0.26, z: 0.54, sm: 0.90 },
+        { x: 0.42, y: 0.33, z: 0.48, sm: 0.80 },
+        { x: 0.28, y: 0.70, z: 0.48, sm: 0.80 },
+      ];
+      const CHAPTERS = [
+        { title: 'Golden Hour', body: 'La luz que te hace frenar. La que te hace querer quedarte.', c1: '#831843', c2: '#be185d', c3: '#fda4af', accent: '#fbcfe8' },
+        { title: 'Quiet Motion', body: 'Todo ya está ocurriendo en pantalla. Solo faltaba notarlo.', c1: '#1e3a8a', c2: '#6d28d9', c3: '#f43f5e', accent: '#c4b5fd' },
+        { title: 'Franxu 3D Lab', body: 'Shaders WebGL, física fluida y dirección de arte sin clichés.', c1: '#064e3b', c2: '#0f766e', c3: '#34d399', accent: '#a7f3d0' },
+        { title: 'In Between', body: 'Ni el principio ni el final. El instante donde todo encaja.', c1: '#1e1b4b', c2: '#4338ca', c3: '#a5b4fc', accent: '#e0e7ff' },
+        { title: 'Solar Amber', body: 'Contraste cálido y geometría editorial calibrada al píxel.', c1: '#78350f', c2: '#b45309', c3: '#fcd34d', accent: '#fef08a' },
+        { title: 'Soft Focus', body: 'Lo que casi pasaste por alto era lo más importante.', c1: '#111827', c2: '#374151', c3: '#9ca3af', accent: '#e5e7eb' },
+        { title: 'Obsidian Silk', body: 'Superficies oscuras de lujo con brillo especular sutil.', c1: '#09090b', c2: '#27272a', c3: '#d4af37', accent: '#fde68a' },
+        { title: 'Arctic Glass', body: 'Transparencia líquida y calma visual en 60 FPS.', c1: '#0c4a6e', c2: '#0284c7', c3: '#7dd3fc', accent: '#e0f2fe' },
+        { title: 'Crimson Pulse', body: 'Tipografía brutalista y energía cinematográfica en movimiento.', c1: '#450a0a', c2: '#991b1b', c3: '#f87171', accent: '#fecaca' },
+        { title: 'Make It Easy', body: 'Complejidad técnica invisible; experiencia natural para el usuario.', c1: '#14532d', c2: '#15803d', c3: '#86efac', accent: '#dcfce7' },
+      ];
+
+      // Genera arte visual rico en dataURL para cada capítulo (sin depender de imágenes externas)
+      const makeArtUrl = (ch, idx) => {
+        const c = document.createElement('canvas'); c.width = 720; c.height = 640;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+        g.addColorStop(0, ch.c1); g.addColorStop(0.55, ch.c2); g.addColorStop(1, ch.c3);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+        // Formas orgánicas escultóricas
+        for (let k = 0; k < 3; k++) {
+          const rx = (0.28 + ((idx * 17 + k * 29) % 48) / 100) * c.width;
+          const ry = (0.25 + ((idx * 23 + k * 31) % 45) / 100) * c.height;
+          const rad = 140 + k * 75;
+          const rg = ctx.createRadialGradient(rx, ry, 8, rx, ry, rad);
+          rg.addColorStop(0, ch.accent + 'aa'); rg.addColorStop(1, 'transparent');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(rx, ry, rad, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(c.width * 0.52, c.height * 0.44, 150 + (idx % 3) * 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.font = '800 180px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(idx + 1).padStart(2, '0'), c.width * 0.52, c.height * 0.46);
+        return c.toDataURL('image/jpeg', 0.88);
+      };
+      const urls = CHAPTERS.map((ch, i) => makeArtUrl(ch, i));
+
+      let active = 2;
+      let mx = 0, my = 0, cmx = 0, cmy = 0;
+
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;justify-content:center;gap:18px;padding:0 24px;overflow:hidden;';
-      const cols = [0, 1, 2].map((ci) => {
-        const col = document.createElement('div');
-        col.style.cssText = 'width:min(28vw,270px);display:flex;flex-direction:column;gap:18px;will-change:transform;';
-        [...PROJECTS, ...PROJECTS].forEach((p, idx) => {
-          const item = PROJECTS[(idx + ci * 2) % PROJECTS.length];
-          const card = document.createElement('div');
-          card.style.cssText = `height:220px;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;flex-shrink:0;${cardStyle(item)}`;
-          card.innerHTML = `<span style="font-size:10px;font-family:monospace;color:${item.accent};">${item.year}</span><div style="font-size:18px;font-weight:900;color:#fff;">${item.title}</div>`;
-          col.appendChild(card);
-        });
-        wrap.appendChild(col);
-        return col;
-      });
+      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#18181b 0%,#05070b 75%);display:flex;align-items:center;justify-content:center;padding:24px;';
+
+      const card = document.createElement('div');
+      const isMob = innerWidth < 760;
+      card.style.cssText = `position:relative;width:min(92vw,960px);height:min(74vh,560px);border-radius:20px;border:1px solid rgba(255,255,255,0.18);background:#101114;overflow:hidden;display:flex;flex-direction:${isMob ? 'column' : 'row'};box-shadow:0 40px 100px rgba(0,0,0,0.72);`;
+
+      const left = document.createElement('div');
+      left.style.cssText = `position:relative;flex:0 0 ${isMob ? '46%' : '44%'};background:#121316;border-${isMob ? 'bottom' : 'right'}:1px solid rgba(255,255,255,0.1);overflow:hidden;`;
+
+      const right = document.createElement('div');
+      right.style.cssText = 'position:relative;flex:1;overflow:hidden;background:#090a0d;';
+      right.innerHTML = `
+        <img id="pgImg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 0.45s ease,transform 0.65s cubic-bezier(0.22,1,0.36,1);" />
+        <div style="position:absolute;inset:0;background:linear-gradient(to bottom,transparent 0%,transparent 35%,rgba(0,0,0,0.22) 56%,rgba(0,0,0,0.82) 100%);pointer-events:none;"></div>
+        <div style="position:absolute;left:0;right:0;bottom:0;padding:0 32px 34px;pointer-events:none;">
+          <h2 id="pgTitle" style="margin:0 0 8px;font-family:Georgia,serif;font-size:clamp(24px,3.2vw,38px);font-weight:400;line-height:1.1;color:rgba(255,255,255,0.97);text-shadow:0 2px 14px rgba(0,0,0,0.5);"></h2>
+          <p id="pgBody" style="margin:0;font-size:14px;line-height:1.6;color:rgba(255,255,255,0.78);text-shadow:0 1px 8px rgba(0,0,0,0.7);max-width:420px;"></p>
+        </div>
+        <div id="pgDots" style="position:absolute;bottom:18px;right:20px;display:flex;gap:7px;z-index:10;"></div>
+      `;
+
+      card.append(left, right);
+      wrap.appendChild(card);
       stage.appendChild(wrap);
 
-      const onWheel = (e) => {
-        if (e.target.closest('aside')) return;
-        e.preventDefault();
-        target = Math.max(-420, Math.min(420, target - e.deltaY * 0.45));
+      const imgEl = right.querySelector('#pgImg');
+      const titleEl = right.querySelector('#pgTitle');
+      const bodyEl = right.querySelector('#pgBody');
+      const dotsEl = right.querySelector('#pgDots');
+
+      const baseSize = isMob ? 54 : 78;
+      const nodeEls = NODES.map((n, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const sz = Math.round(baseSize * n.sm);
+        btn.style.cssText = `position:absolute;left:${n.x * 100}%;top:${n.y * 100}%;width:${sz}px;height:${sz}px;margin:${-sz / 2}px 0 0 ${-sz / 2}px;border-radius:16px;padding:0;overflow:hidden;cursor:pointer;border:1.5px solid rgba(255,255,255,0.45);background:#18181b;box-shadow:0 14px 32px rgba(0,0,0,0.55);transition:border-color 0.25s,box-shadow 0.25s,filter 0.25s;`;
+        btn.innerHTML = `<img src="${urls[i]}" alt="${CHAPTERS[i].title}" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;" />`;
+        btn.onclick = () => select(i);
+        left.appendChild(btn);
+        return btn;
+      });
+
+      const dotEls = CHAPTERS.map((ch, i) => {
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.ariaLabel = ch.title;
+        d.style.cssText = 'width:7px;height:7px;border-radius:50%;border:none;padding:0;cursor:pointer;transition:transform 0.2s,background 0.2s;';
+        d.onclick = () => select(i);
+        dotsEl.appendChild(d);
+        return d;
+      });
+
+      function select(i) {
+        active = i;
+        imgEl.style.opacity = '0.25';
+        imgEl.style.transform = 'scale(1.04)';
+        setTimeout(() => {
+          imgEl.src = urls[i];
+          imgEl.style.opacity = '1';
+          imgEl.style.transform = 'scale(1)';
+        }, 90);
+        titleEl.textContent = CHAPTERS[i].title;
+        bodyEl.textContent = CHAPTERS[i].body;
+        nodeEls.forEach((b, k) => {
+          const isAct = k === i;
+          b.style.borderColor = isAct ? '#ffffff' : 'rgba(255,255,255,0.38)';
+          b.style.borderWidth = isAct ? '2.5px' : '1px';
+          b.style.boxShadow = isAct ? '0 0 0 4px rgba(255,255,255,0.18), 0 20px 44px rgba(0,0,0,0.75)' : '0 12px 26px rgba(0,0,0,0.5)';
+          b.style.zIndex = String(isAct ? 30 : Math.round(NODES[k].z * 20));
+          b.style.filter = isAct ? 'brightness(1.08)' : 'brightness(0.86)';
+        });
+        dotEls.forEach((d, k) => {
+          d.style.background = k === i ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.28)';
+          d.style.transform = k === i ? 'scale(1.4)' : 'scale(1)';
+        });
+      }
+      select(2);
+
+      const onMove = (e) => {
+        const r = left.getBoundingClientRect();
+        mx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2));
+        my = Math.max(-1, Math.min(1, ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2));
       };
-      stage.addEventListener('wheel', onWheel, { passive: false });
+      card.addEventListener('mousemove', onMove);
 
       let raf = 0;
       const loop = () => {
-        cur += (target - cur) * 0.08;
-        cols[0].style.transform = `translate3d(0, ${-260 + cur * 0.9}px, 0)`;
-        cols[1].style.transform = `translate3d(0, ${-360 - cur * 0.75}px, 0)`;
-        cols[2].style.transform = `translate3d(0, ${-220 + cur * 1.1}px, 0)`;
+        cmx += (mx - cmx) * 0.08;
+        cmy += (my - cmy) * 0.08;
+        nodeEls.forEach((b, i) => {
+          const n = NODES[i];
+          const px = cmx * 34 * n.z;
+          const py = cmy * 30 * n.z;
+          const sc = i === active ? 1.16 : 1.0;
+          b.style.transform = `translate3d(${px}px, ${py}px, 0) scale(${sc})`;
+        });
         raf = requestAnimationFrame(loop);
       };
       loop();
-      return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+      return () => { cancelAnimationFrame(raf); card.removeEventListener('mousemove', onMove); wrap.remove(); };
     },
   },
 

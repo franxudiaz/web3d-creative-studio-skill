@@ -729,82 +729,161 @@ export const TEXT_FX_PRO_EFFECTS = [
     },
   },
 
-  // 9. Condensation Glass (Cristal empañado con gotas que limpias con el dedo/ratón + subir imagen)
+  // 9. Condensation Glass (1:1 Cristal empañado realista con blur profundo + 1600 micro-gotas refractivas + borrado limpio con el cursor y re-condensación)
   {
     id: 'condensation-glass-webgl',
     name: 'Condensation Glass (Wipe & Drops)',
     category: 'cursors',
-    catLabel: 'Post-Proceso · Cristal Empañado',
+    catLabel: 'Post-Proceso · Cristal Empañado 1:1',
     author: 'KOJA Studios',
-    desc: 'Cristal empañado por condensación con gotas de agua refractivas y vaho que se regenera suavemente. Pasa el cursor/dedo para limpiar el cristal o sube tu propia imagen.',
+    desc: 'Port 1:1 de Condensation Glass: cristal con desenfoque profundo y miles de micro-gotas de condensación refractivas que se limpian por completo al pasar el cursor revelando la foto nítida, con gotas que resbalan y vaho que vuelve poco a poco.',
     mount({ stage, createFullCanvas, extraControls }) {
       const canvas = createFullCanvas();
       const ctx = canvas.getContext('2d');
       let bgIdx = 0;
       let bgSource = makeEditorialThumb('FRANXU', 'CONDENSATION GLASS · WIPE TO REVEAL', '#0f172a', '#1e293b', '#0b1120');
+
+      const sharpCanvas = document.createElement('canvas');
+      const sharpCtx = sharpCanvas.getContext('2d');
+      const frostedCanvas = document.createElement('canvas');
+      const frostedCtx = frostedCanvas.getContext('2d');
+      const compCanvas = document.createElement('canvas');
+      const compCtx = compCanvas.getContext('2d');
+      const maskCanvas = document.createElement('canvas');
+      const maskCtx = maskCanvas.getContext('2d');
+
+      // Gotas vivas que resbalan por gravedad dejando un micro-rastro limpio
+      const sliders = Array.from({ length: 24 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 2.2 + Math.random() * 2.8,
+        vy: 0.00028 + Math.random() * 0.00065,
+        wobble: Math.random() * Math.PI * 2,
+      }));
+
+      function drawCover(targetCtx, img, w, h) {
+        const iw = img.naturalWidth || img.width || 1;
+        const ih = img.naturalHeight || img.height || 1;
+        const s = Math.max(w / iw, h / ih);
+        const dw = iw * s, dh = ih * s;
+        targetCtx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      }
+
+      function rebuildLayers() {
+        const w = Math.max(1, innerWidth);
+        const h = Math.max(1, innerHeight);
+        sharpCanvas.width = w; sharpCanvas.height = h;
+        frostedCanvas.width = w; frostedCanvas.height = h;
+        compCanvas.width = w; compCanvas.height = h;
+
+        // 1. Capa nítida original
+        sharpCtx.clearRect(0, 0, w, h);
+        drawCover(sharpCtx, bgSource, w, h);
+
+        // 2. Capa empañada: blur profundo y rico (sin velo gris lechoso) + 1600 micro-gotas 3D
+        frostedCtx.clearRect(0, 0, w, h);
+        frostedCtx.save();
+        frostedCtx.filter = 'blur(24px) contrast(1.06) saturate(1.12) brightness(0.95)';
+        // Dibujamos con ligero margen para evitar bordes oscuros del blur
+        frostedCtx.translate(-24, -24);
+        drawCover(frostedCtx, bgSource, w + 48, h + 48);
+        frostedCtx.restore();
+
+        // Micro-velo sutil de humedad fría (muy ligero para conservar negros profundos)
+        frostedCtx.fillStyle = 'rgba(185, 208, 226, 0.06)';
+        frostedCtx.fillRect(0, 0, w, h);
+
+        // Sembrar ~1650 micro-gotas de condensación con sombra superior y refracción inferior
+        const dropCount = Math.min(1800, Math.max(900, Math.floor((w * h) / 680)));
+        for (let i = 0; i < dropCount; i++) {
+          const dx = Math.random() * w;
+          const dy = Math.random() * h;
+          const rr = Math.pow(Math.random(), 2.2) * 4.4 + 0.85;
+
+          // Sombra superior de la gota (relieve sobre el cristal)
+          frostedCtx.beginPath();
+          frostedCtx.arc(dx, dy + rr * 0.18, rr * 1.05, 0, Math.PI * 2);
+          frostedCtx.fillStyle = `rgba(0, 0, 0, ${(0.22 + Math.random() * 0.24).toFixed(2)})`;
+          frostedCtx.fill();
+
+          // Cuerpo translúcido de la gota
+          const g = frostedCtx.createRadialGradient(dx - rr * 0.2, dy - rr * 0.25, rr * 0.1, dx, dy, rr);
+          g.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+          g.addColorStop(0.55, 'rgba(20, 28, 40, 0.14)');
+          g.addColorStop(1, 'rgba(0, 0, 0, 0.36)');
+          frostedCtx.beginPath();
+          frostedCtx.arc(dx, dy, rr, 0, Math.PI * 2);
+          frostedCtx.fillStyle = g;
+          frostedCtx.fill();
+
+          // Punto especular inferior refractado
+          if (rr > 1.6) {
+            frostedCtx.beginPath();
+            frostedCtx.arc(dx + rr * 0.22, dy + rr * 0.34, rr * 0.28, 0, Math.PI * 2);
+            frostedCtx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            frostedCtx.fill();
+          }
+        }
+      }
+
       const loadBgPhoto = (url) => {
         const im = new Image();
-        im.onload = () => { bgSource = im; rebuildBlur(); };
+        im.onload = () => { bgSource = im; rebuildLayers(); };
         im.src = url;
       };
       loadBgPhoto(LANDSCAPE_PHOTOS[0]);
 
-      const fogCanvas = document.createElement('canvas');
-      const fogCtx = fogCanvas.getContext('2d');
-      const blurCanvas = document.createElement('canvas');
-      const blurCtx = blurCanvas.getContext('2d');
-
-      const drops = Array.from({ length: 130 }, () => ({
-        x: Math.random(), y: Math.random(),
-        r: 2 + Math.random() * 6.5,
-        vy: 0.00015 + Math.random() * 0.0005,
-        sliding: Math.random() < 0.22,
-      }));
-
-      function rebuildBlur() {
-        blurCanvas.width = Math.max(1, innerWidth);
-        blurCanvas.height = Math.max(1, innerHeight);
-        blurCtx.filter = 'blur(18px) brightness(1.08)';
-        const s = Math.max(blurCanvas.width / bgSource.width, blurCanvas.height / bgSource.height);
-        const w = bgSource.width * s, h = bgSource.height * s;
-        blurCtx.drawImage(bgSource, (blurCanvas.width - w) / 2, (blurCanvas.height - h) / 2, w, h);
-        blurCtx.filter = 'none';
-      }
-
       const resize = () => {
         const dpr = Math.min(devicePixelRatio || 1, 2);
-        canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+        canvas.width = innerWidth * dpr;
+        canvas.height = innerHeight * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        fogCanvas.width = Math.max(1, Math.floor(innerWidth * 0.5));
-        fogCanvas.height = Math.max(1, Math.floor(innerHeight * 0.5));
-        fogCtx.fillStyle = 'rgba(215, 228, 238, 0.92)';
-        fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
-        rebuildBlur();
+
+        maskCanvas.width = Math.max(1, Math.floor(innerWidth * 0.5));
+        maskCanvas.height = Math.max(1, Math.floor(innerHeight * 0.5));
+        maskCtx.globalCompositeOperation = 'source-over';
+        maskCtx.fillStyle = '#ffffff';
+        maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+        rebuildLayers();
       };
-      resize(); addEventListener('resize', resize);
+      resize();
+      addEventListener('resize', resize);
 
       let lastX = null, lastY = null;
+      const stampClear = (fx, fy, rad) => {
+        const g = maskCtx.createRadialGradient(fx, fy, rad * 0.28, fx, fy, rad);
+        g.addColorStop(0, 'rgba(0,0,0,1)');
+        g.addColorStop(0.62, 'rgba(0,0,0,0.82)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        maskCtx.fillStyle = g;
+        maskCtx.beginPath();
+        maskCtx.arc(fx, fy, rad, 0, Math.PI * 2);
+        maskCtx.fill();
+      };
+
       const wipe = (x, y) => {
-        const fx = (x / innerWidth) * fogCanvas.width;
-        const fy = (y / innerHeight) * fogCanvas.height;
-        fogCtx.save();
-        fogCtx.globalCompositeOperation = 'destination-out';
-        const rad = Math.min(fogCanvas.width, fogCanvas.height) * 0.095;
-        const g = fogCtx.createRadialGradient(fx, fy, rad * 0.15, fx, fy, rad);
-        g.addColorStop(0, 'rgba(0,0,0,0.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-        fogCtx.fillStyle = g;
-        fogCtx.beginPath(); fogCtx.arc(fx, fy, rad, 0, Math.PI * 2); fogCtx.fill();
+        const fx = (x / innerWidth) * maskCanvas.width;
+        const fy = (y / innerHeight) * maskCanvas.height;
+        const rad = Math.min(maskCanvas.width, maskCanvas.height) * 0.088;
+        maskCtx.save();
+        maskCtx.globalCompositeOperation = 'destination-out';
         if (lastX !== null) {
-          fogCtx.strokeStyle = 'rgba(0,0,0,0.65)';
-          fogCtx.lineWidth = rad * 1.15; fogCtx.lineCap = 'round';
-          fogCtx.beginPath(); fogCtx.moveTo(lastX, lastY); fogCtx.lineTo(fx, fy); fogCtx.stroke();
+          const dist = Math.hypot(fx - lastX, fy - lastY);
+          const steps = Math.max(1, Math.ceil(dist / (rad * 0.25)));
+          for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            stampClear(lastX + (fx - lastX) * t, lastY + (fy - lastY) * t, rad);
+          }
+        } else {
+          stampClear(fx, fy, rad);
         }
-        fogCtx.restore();
+        maskCtx.restore();
         lastX = fx; lastY = fy;
       };
       const onMove = (e) => wipe(e.clientX, e.clientY);
       const onLeave = () => { lastX = null; lastY = null; };
-      addEventListener('mousemove', onMove); document.addEventListener('mouseleave', onLeave);
+      addEventListener('mousemove', onMove);
+      document.addEventListener('mouseleave', onLeave);
 
       const fileInput = document.createElement('input');
       fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
@@ -813,13 +892,17 @@ export const TEXT_FX_PRO_EFFECTS = [
         const f = e.target.files?.[0]; if (!f) return;
         const url = URL.createObjectURL(f);
         const im = new Image();
-        im.onload = () => { bgSource = im; rebuildBlur(); URL.revokeObjectURL(url); };
+        im.onload = () => { bgSource = im; rebuildLayers(); URL.revokeObjectURL(url); };
         im.src = url;
       };
 
       if (extraControls) {
         const reFog = document.createElement('button'); reFog.textContent = '🌫 Empañar todo';
-        reFog.onclick = () => { fogCtx.globalCompositeOperation = 'source-over'; fogCtx.fillStyle = 'rgba(215,228,238,0.94)'; fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height); };
+        reFog.onclick = () => {
+          maskCtx.globalCompositeOperation = 'source-over';
+          maskCtx.fillStyle = '#ffffff';
+          maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+        };
         const nextBg = document.createElement('button'); nextBg.textContent = '↻ Otra foto';
         nextBg.onclick = () => { bgIdx = (bgIdx + 1) % LANDSCAPE_PHOTOS.length; loadBgPhoto(LANDSCAPE_PHOTOS[bgIdx]); };
         const up = document.createElement('button'); up.textContent = '🖼 Subir imagen'; up.onclick = () => fileInput.click();
@@ -828,47 +911,67 @@ export const TEXT_FX_PRO_EFFECTS = [
 
       let raf = 0;
       const loop = () => {
-        // Regeneración sutil del vaho
-        fogCtx.globalCompositeOperation = 'source-over';
-        fogCtx.fillStyle = 'rgba(210, 224, 236, 0.004)';
-        fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
+        const w = innerWidth, h = innerHeight;
 
-        // 1. Fondo nítido
-        const s = Math.max(innerWidth / bgSource.width, innerHeight / bgSource.height);
-        const w = bgSource.width * s, h = bgSource.height * s;
-        ctx.drawImage(bgSource, (innerWidth - w) / 2, (innerHeight - h) / 2, w, h);
+        // Re-condensación progresiva (~7 s para volver a empañarse suavemente)
+        maskCtx.globalCompositeOperation = 'source-over';
+        maskCtx.fillStyle = 'rgba(255, 255, 255, 0.0052)';
+        maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
 
-        // 2. Capa empañada enmascarada por fogCanvas
-        ctx.save();
-        ctx.globalAlpha = 0.88;
-        ctx.drawImage(fogCanvas, 0, 0, innerWidth, innerHeight);
-        ctx.globalCompositeOperation = 'source-atop';
-        ctx.globalAlpha = 0.52;
-        ctx.drawImage(blurCanvas, 0, 0, innerWidth, innerHeight);
-        ctx.restore();
-
-        // 3. Gotas de condensación con reflejo especular
-        for (const d of drops) {
-          if (d.sliding) {
-            d.y += d.vy;
-            if (d.y > 1.05) { d.y = -0.02; d.x = Math.random(); }
-            // Deja un micro-rastro limpio al resbalar
-            fogCtx.save(); fogCtx.globalCompositeOperation = 'destination-out';
-            fogCtx.fillStyle = 'rgba(0,0,0,0.45)';
-            fogCtx.beginPath(); fogCtx.arc(d.x * fogCanvas.width, d.y * fogCanvas.height, d.r * 0.55, 0, Math.PI * 2); fogCtx.fill();
-            fogCtx.restore();
-          }
-          const px = d.x * innerWidth, py = d.y * innerHeight;
-          ctx.beginPath(); ctx.arc(px, py, d.r, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 0.8; ctx.stroke();
-          ctx.beginPath(); ctx.arc(px - d.r * 0.32, py - d.r * 0.32, d.r * 0.28, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255,255,255,0.68)'; ctx.fill();
+        // Gotas que resbalan por gravedad dejando micro-surco limpio en la máscara
+        maskCtx.save();
+        maskCtx.globalCompositeOperation = 'destination-out';
+        for (const d of sliders) {
+          d.y += d.vy;
+          d.x += Math.sin(d.y * 18 + d.wobble) * 0.00018;
+          if (d.y > 1.04) { d.y = -0.02; d.x = Math.random(); }
+          const fx = d.x * maskCanvas.width;
+          const fy = d.y * maskCanvas.height;
+          const g = maskCtx.createRadialGradient(fx, fy, 0, fx, fy, d.r * 0.9);
+          g.addColorStop(0, 'rgba(0,0,0,0.85)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          maskCtx.fillStyle = g;
+          maskCtx.beginPath();
+          maskCtx.arc(fx, fy, d.r * 0.9, 0, Math.PI * 2);
+          maskCtx.fill();
         }
+        maskCtx.restore();
+
+        // 1. Foto 100% nítida de fondo
+        ctx.drawImage(sharpCanvas, 0, 0, w, h);
+
+        // 2. Capa empañada + micro-gotas enmascarada (donde limpias desaparecen blur Y gotas)
+        compCtx.globalCompositeOperation = 'source-over';
+        compCtx.clearRect(0, 0, w, h);
+        compCtx.drawImage(frostedCanvas, 0, 0, w, h);
+        compCtx.globalCompositeOperation = 'destination-in';
+        compCtx.drawImage(maskCanvas, 0, 0, w, h);
+        ctx.drawImage(compCanvas, 0, 0, w, h);
+
+        // 3. Cabeza brillante de las gotas que resbalan
+        for (const d of sliders) {
+          const px = d.x * w, py = d.y * h;
+          ctx.beginPath();
+          ctx.arc(px, py, d.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(px, py + d.r * 0.25, d.r * 0.42, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+          ctx.fill();
+        }
+
         raf = requestAnimationFrame(loop);
       };
       loop();
-      return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('mousemove', onMove); document.removeEventListener('mouseleave', onLeave); fileInput.remove(); };
+
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('resize', resize);
+        removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseleave', onLeave);
+        fileInput.remove();
+      };
     },
   },
 

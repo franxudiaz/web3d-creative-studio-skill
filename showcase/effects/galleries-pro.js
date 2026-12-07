@@ -539,64 +539,194 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 8. Before / After Comparison Slider (Horizontal & Vertical)
+  // 8. Before / After Gallery Slider (1:1 galería multi-proyecto con tirador circular ↔, badges Before/After y miniaturas abajo)
   {
     id: 'before-after-slider',
-    name: 'Before / After Comparison Slider',
+    name: 'Before / After Gallery Slider',
     category: 'scroll',
-    catLabel: 'Galería · Comparador Antes/Después',
-    desc: 'Comparador interactivo Antes/Después (Wireframe vs Render 3D) con arrastre táctil/ratón y modo Horizontal o Vertical.',
+    catLabel: 'Galería · Antes / Después 1:1',
+    desc: 'Port 1:1 de Before & After Gallery: comparador interactivo con línea blanca, tirador circular ↔, badges Before/After, selector de proyectos por miniaturas abajo y modo Horizontal/Vertical.',
     mount({ stage, extraControls }) {
-      let vertical = false, pos = 50;
+      const ITEMS = [
+        {
+          title: 'Rendered to Real',
+          meta: 'CGI MATERIAL STUDY · FRANXU 3D STUDIO',
+          beforeBg: ['#2c2a28', '#8c8882', '#d6d3ce'],
+          afterBg: ['#1a0f0a', '#7c3219', '#d97746'],
+          shape: 'monolith',
+        },
+        {
+          title: 'Wireframe to WebGL',
+          meta: 'INTERACTIVE SHADER · FRANXU.ES',
+          beforeBg: ['#0f172a', '#1e293b', '#334155'],
+          afterBg: ['#022c22', '#065f46', '#10b981'],
+          shape: 'sphere',
+        },
+        {
+          title: 'Restored to Glory',
+          meta: 'LIGHTING & GRADE · HOMIOT STUDIO',
+          beforeBg: ['#27272a', '#52525b', '#a1a1aa'],
+          afterBg: ['#082f49', '#0369a1', '#38bdf8'],
+          shape: 'arch',
+        },
+      ];
+
+      // Genera parejas coherentes Before (clay/wireframe) vs After (render final iluminado)
+      function makePair(item) {
+        const draw = (isAfter) => {
+          const c = document.createElement('canvas'); c.width = 1100; c.height = 660;
+          const ctx = c.getContext('2d');
+          const [c1, c2, c3] = isAfter ? item.afterBg : item.beforeBg;
+          const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+          g.addColorStop(0, c1); g.addColorStop(0.55, c2); g.addColorStop(1, c3);
+          ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+
+          // Suelo en perspectiva
+          ctx.fillStyle = isAfter ? 'rgba(0,0,0,0.34)' : 'rgba(0,0,0,0.22)';
+          ctx.fillRect(0, c.height * 0.72, c.width, c.height * 0.28);
+
+          // Luz diagonal de estudio en After
+          if (isAfter) {
+            const beam = ctx.createRadialGradient(c.width * 0.32, c.height * 0.22, 20, c.width * 0.45, c.height * 0.45, 520);
+            beam.addColorStop(0, 'rgba(255,255,255,0.42)'); beam.addColorStop(1, 'transparent');
+            ctx.fillStyle = beam; ctx.fillRect(0, 0, c.width, c.height);
+          }
+
+          // Objeto central compartido (exacta posición en Before y After para que el corte sea mágico)
+          const cx = c.width * 0.5, cy = c.height * 0.48;
+          ctx.save();
+          if (item.shape === 'sphere') {
+            const rad = 165;
+            if (isAfter) {
+              const sg = ctx.createRadialGradient(cx - 55, cy - 55, 14, cx, cy, rad);
+              sg.addColorStop(0, '#ecfdf5'); sg.addColorStop(0.45, '#34d399'); sg.addColorStop(1, '#022c22');
+              ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.strokeStyle = 'rgba(226,232,240,0.55)'; ctx.lineWidth = 1.6;
+              for (let a = -3; a <= 3; a++) {
+                ctx.beginPath(); ctx.ellipse(cx, cy, Math.abs(rad * Math.cos(a * 0.42)), rad, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(cx, cy, rad, Math.abs(rad * Math.cos(a * 0.42)), 0, 0, Math.PI * 2); ctx.stroke();
+              }
+            }
+          } else if (item.shape === 'monolith') {
+            ctx.fillStyle = isAfter ? '#141416' : '#c8c4be';
+            ctx.fillRect(cx - 115, cy - 165, 230, 310);
+            ctx.strokeStyle = isAfter ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.28)'; ctx.lineWidth = 2;
+            ctx.strokeRect(cx - 115, cy - 165, 230, 310);
+            if (!isAfter) {
+              ctx.beginPath(); ctx.moveTo(cx - 115, cy - 165); ctx.lineTo(cx + 115, cy + 145);
+              ctx.moveTo(cx + 115, cy - 165); ctx.lineTo(cx - 115, cy + 145); ctx.stroke();
+            } else {
+              const glow = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy - 20, 150);
+              glow.addColorStop(0, 'rgba(251,146,60,0.75)'); glow.addColorStop(1, 'transparent');
+              ctx.fillStyle = glow; ctx.fillRect(cx - 115, cy - 165, 230, 310);
+            }
+          } else {
+            ctx.beginPath(); ctx.arc(cx, cy + 40, 160, Math.PI, 0); ctx.lineTo(cx + 160, cy + 150); ctx.lineTo(cx - 160, cy + 150); ctx.closePath();
+            ctx.fillStyle = isAfter ? '#0284c7' : '#71717a'; ctx.fill();
+            ctx.strokeStyle = isAfter ? '#e0f2fe' : 'rgba(255,255,255,0.45)'; ctx.lineWidth = isAfter ? 4 : 1.5; ctx.stroke();
+          }
+          ctx.restore();
+          return c.toDataURL('image/jpeg', 0.9);
+        };
+        return { before: draw(false), after: draw(true) };
+      }
+
+      const pairs = ITEMS.map(makePair);
+      let activeIdx = 0, vertical = false, pos = 50, lightTheme = true;
+
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;padding:24px;';
-      const box = document.createElement('div');
-      box.style.cssText = 'position:relative;width:min(90vw,780px);aspect-ratio:16/10;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,0.18);cursor:ew-resize;user-select:none;';
-      box.innerHTML = `
-        <div style="position:absolute;inset:0;background:linear-gradient(135deg,#064e3b,#0f172a 55%,#1e1b4b);display:flex;flex-direction:column;align-items:center;justify-content:center;">
-          <span style="font-size:11px;letter-spacing:0.25em;color:#34d399;text-transform:uppercase;">DESPUÉS · PRODUCCIÓN 3D</span>
-          <h2 style="font-size:clamp(30px,5vw,60px);font-weight:900;color:#fff;text-shadow:0 0 36px rgba(52,211,153,0.6);">FRANXU STUDIO</h2>
+      wrap.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:70px 24px 90px;transition:background 0.25s;';
+      wrap.innerHTML = `
+        <h2 id="baTitle" style="margin:0;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(26px,3.6vw,44px);letter-spacing:-0.03em;text-align:center;"></h2>
+        <div id="baBox" style="position:relative;width:min(90vw,820px);aspect-ratio:16/10;border-radius:16px;overflow:hidden;box-shadow:0 24px 65px rgba(0,0,0,0.22);user-select:none;touch-action:none;">
+          <img id="baAfterImg" alt="After" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;" />
+          <img id="baBeforeImg" alt="Before" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;" />
+          <span style="position:absolute;top:14px;left:14px;padding:4px 10px;border-radius:6px;background:rgba(15,15,18,0.58);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:600;pointer-events:none;">Before</span>
+          <span style="position:absolute;top:14px;right:14px;padding:4px 10px;border-radius:6px;background:rgba(15,15,18,0.58);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:600;pointer-events:none;">After</span>
+          <div id="baLine" style="position:absolute;background:rgba(255,255,255,0.92);pointer-events:none;box-shadow:0 0 12px rgba(0,0,0,0.35);"></div>
+          <div id="baHandle" style="position:absolute;width:36px;height:36px;border-radius:50%;background:#ffffff;color:#111111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,0.35);pointer-events:none;transform:translate(-50%,-50%);">↔</div>
         </div>
-        <div id="baBefore" style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(148,163,184,0.14) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,rgba(148,163,184,0.14) 0 1px,transparent 1px 28px),#090d14;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-          <span style="font-size:11px;letter-spacing:0.25em;color:#94a3b8;text-transform:uppercase;">ANTES · WIREFRAME BASE</span>
-          <h2 style="font-size:clamp(30px,5vw,60px);font-weight:900;color:transparent;-webkit-text-stroke:1.5px #94a3b8;">FRANXU STUDIO</h2>
-        </div>
-        <div id="baLine" style="position:absolute;background:#34d399;box-shadow:0 0 16px rgba(52,211,153,0.85);pointer-events:none;"></div>
+        <div id="baThumbs" style="display:flex;gap:10px;align-items:center;margin-top:2px;"></div>
+        <div id="baMeta" style="font-size:11px;letter-spacing:0.16em;font-weight:600;text-transform:uppercase;"></div>
       `;
-      wrap.appendChild(box);
       stage.appendChild(wrap);
 
-      const beforeEl = box.querySelector('#baBefore');
-      const lineEl = box.querySelector('#baLine');
-      function sync() {
+      const titleEl = wrap.querySelector('#baTitle');
+      const box = wrap.querySelector('#baBox');
+      const beforeImg = wrap.querySelector('#baBeforeImg');
+      const afterImg = wrap.querySelector('#baAfterImg');
+      const lineEl = wrap.querySelector('#baLine');
+      const handleEl = wrap.querySelector('#baHandle');
+      const thumbsEl = wrap.querySelector('#baThumbs');
+      const metaEl = wrap.querySelector('#baMeta');
+
+      const thumbBtns = ITEMS.map((it, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.style.cssText = 'width:54px;height:36px;border-radius:7px;overflow:hidden;padding:0;cursor:pointer;border:2px solid transparent;transition:transform 0.2s,border-color 0.2s,opacity 0.2s;';
+        b.innerHTML = `<img src="${pairs[i].after}" alt="${it.title}" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+        b.onclick = () => { activeIdx = i; pos = 50; renderItem(); };
+        thumbsEl.appendChild(b);
+        return b;
+      });
+
+      function syncTheme() {
+        wrap.style.background = lightTheme ? '#f6f5f2' : '#08090c';
+        titleEl.style.color = lightTheme ? '#111111' : '#f8fafc';
+        metaEl.style.color = lightTheme ? '#64748b' : '#94a3b8';
+      }
+
+      function syncPos() {
         box.style.cursor = vertical ? 'ns-resize' : 'ew-resize';
+        handleEl.textContent = vertical ? '↕' : '↔';
         if (vertical) {
-          beforeEl.style.clipPath = `inset(0 0 ${100 - pos}% 0)`;
-          lineEl.style.cssText = `position:absolute;left:0;right:0;top:${pos}%;height:2px;background:#34d399;box-shadow:0 0 16px #34d399;pointer-events:none;`;
+          beforeImg.style.clipPath = `inset(0 0 ${100 - pos}% 0)`;
+          lineEl.style.cssText = `position:absolute;left:0;right:0;top:${pos}%;height:1.5px;background:rgba(255,255,255,0.92);pointer-events:none;box-shadow:0 0 10px rgba(0,0,0,0.3);`;
+          handleEl.style.left = '50%'; handleEl.style.top = `${pos}%`;
         } else {
-          beforeEl.style.clipPath = `inset(0 ${100 - pos}% 0 0)`;
-          lineEl.style.cssText = `position:absolute;top:0;bottom:0;left:${pos}%;width:2px;background:#34d399;box-shadow:0 0 16px #34d399;pointer-events:none;`;
+          beforeImg.style.clipPath = `inset(0 ${100 - pos}% 0 0)`;
+          lineEl.style.cssText = `position:absolute;top:0;bottom:0;left:${pos}%;width:1.5px;background:rgba(255,255,255,0.92);pointer-events:none;box-shadow:0 0 10px rgba(0,0,0,0.3);`;
+          handleEl.style.left = `${pos}%`; handleEl.style.top = '50%';
         }
       }
-      sync();
 
-      const update = (clientX, clientY) => {
+      function renderItem() {
+        const it = ITEMS[activeIdx];
+        titleEl.textContent = it.title;
+        metaEl.textContent = it.meta;
+        beforeImg.src = pairs[activeIdx].before;
+        afterImg.src = pairs[activeIdx].after;
+        thumbBtns.forEach((b, i) => {
+          b.style.borderColor = i === activeIdx ? (lightTheme ? '#111111' : '#34d399') : 'transparent';
+          b.style.opacity = i === activeIdx ? '1' : '0.55';
+          b.style.transform = i === activeIdx ? 'scale(1.08)' : 'scale(1)';
+        });
+        syncPos();
+      }
+      syncTheme();
+      renderItem();
+
+      const update = (cx, cy) => {
         const r = box.getBoundingClientRect();
         pos = vertical
-          ? Math.max(2, Math.min(98, ((clientY - r.top) / r.height) * 100))
-          : Math.max(2, Math.min(98, ((clientX - r.left) / r.width) * 100));
-        sync();
+          ? Math.max(2, Math.min(98, ((cy - r.top) / r.height) * 100))
+          : Math.max(2, Math.min(98, ((cx - r.left) / r.width) * 100));
+        syncPos();
       };
+      const onDown = (e) => { box.setPointerCapture?.(e.pointerId); update(e.clientX, e.clientY); };
       const onMove = (e) => { if (e.buttons || e.pointerType === 'touch') update(e.clientX, e.clientY); };
-      const onDown = (e) => update(e.clientX, e.clientY);
       box.addEventListener('pointerdown', onDown);
       box.addEventListener('pointermove', onMove);
 
       if (extraControls) {
-        const b = document.createElement('button'); b.textContent = 'Modo: Horizontal';
-        b.onclick = () => { vertical = !vertical; b.textContent = `Modo: ${vertical ? 'Vertical' : 'Horizontal'}`; sync(); };
-        extraControls.appendChild(b);
+        const mBtn = document.createElement('button'); mBtn.textContent = 'Modo: Horizontal';
+        mBtn.onclick = () => { vertical = !vertical; mBtn.textContent = `Modo: ${vertical ? 'Vertical' : 'Horizontal'}`; syncPos(); };
+        const tBtn = document.createElement('button'); tBtn.textContent = 'Tema: Claro (Original)';
+        tBtn.onclick = () => { lightTheme = !lightTheme; tBtn.textContent = `Tema: ${lightTheme ? 'Claro (Original)' : 'Oscuro'}`; syncTheme(); renderItem(); };
+        extraControls.append(mBtn, tBtn);
       }
+
       return () => { box.removeEventListener('pointerdown', onDown); box.removeEventListener('pointermove', onMove); wrap.remove(); };
     },
   },

@@ -495,43 +495,126 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 7. CMS Spin Gallery (anillo 3D giratorio con dirección L->R / R->L)
+  // 7. CMS Spin Gallery (1:1 Cilindro 3D continuo inclinado envolviendo titular gigante "Franxu" en Z=0)
   {
     id: 'cms-spin-gallery',
     name: 'CMS Spin Gallery (3D Ring)',
     category: 'scroll',
-    catLabel: 'Galería · Anillo 3D',
-    desc: 'Galería circular 3D giratoria en órbita continua con cambio de sentido (L→R / R→L) y pausa al pasar el cursor sobre cualquier tarjeta.',
+    catLabel: 'Galería · Cilindro 3D 1:1',
+    desc: 'Port 1:1 de CMS Spin Gallery: cinta cilíndrica 3D continua e inclinada que envuelve el titular gigante (la mitad trasera pasa en blanco y negro por detrás del texto y la delantera a todo color por delante).',
     mount({ stage, extraControls }) {
-      let angle = 0, dir = 1, paused = false;
+      const N = 16;
+      let angle = 0, dir = -1, paused = false;
+      let textMode = 'between'; // 'behind' | 'between' | 'front'
+      let titleText = 'Franxu';
+
+      const PALETTES = [
+        ['#0ea5e9', '#0f172a', '#bae6fd'],
+        ['#ea580c', '#1c1917', '#fed7aa'],
+        ['#10b981', '#022c22', '#a7f3d0'],
+        ['#e11d48', '#18181b', '#fecdd3'],
+        ['#eab308', '#1c1917', '#fef08a'],
+        ['#6366f1', '#09090b', '#c7d2fe'],
+        ['#14b8a6', '#042f2e', '#99f6e4'],
+        ['#f97316', '#09090b', '#ffedd5'],
+      ];
+
+      const makeStripArt = (idx) => {
+        const [c1, c2, c3] = PALETTES[idx % PALETTES.length];
+        const c = document.createElement('canvas'); c.width = 320; c.height = 380;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+        g.addColorStop(0, c3); g.addColorStop(0.45, c1); g.addColorStop(1, c2);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+        // Silueta editorial de alto contraste
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * 0.42, 74, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(c.width * 0.5, c.height * 0.92, 128, 120, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(c.width * (0.35 + (idx % 3) * 0.15), c.height * 0.34, 46, 0, Math.PI * 2); ctx.stroke();
+        return c.toDataURL('image/jpeg', 0.88);
+      };
+      const arts = Array.from({ length: N }, (_, i) => makeStripArt(i));
+
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;perspective:1200px;overflow:hidden;';
+      wrap.style.cssText = 'position:absolute;inset:0;background:#000000;display:flex;align-items:center;justify-content:center;perspective:1350px;overflow:hidden;';
+
+      // Escena 3D compartida (preserve-3d) para que el texto en Z=0 quede ENTRE la parte delantera y trasera del anillo
+      const world = document.createElement('div');
+      world.style.cssText = 'position:relative;width:100%;height:100%;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center;';
+
+      const titleEl = document.createElement('div');
+      titleEl.textContent = titleText;
+      titleEl.style.cssText = 'position:absolute;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(84px,19vw,240px);letter-spacing:-0.04em;color:#f4f4f5;user-select:none;pointer-events:none;white-space:nowrap;transform:translateZ(0px);';
+
+      const tilt = document.createElement('div');
+      tilt.style.cssText = 'position:relative;transform-style:preserve-3d;transform:rotateX(-13deg) rotateZ(-7deg);';
+
       const ring = document.createElement('div');
-      ring.style.cssText = 'position:relative;width:200px;height:260px;transform-style:preserve-3d;';
-      wrap.appendChild(ring);
+      ring.style.cssText = 'position:relative;transform-style:preserve-3d;';
+
+      tilt.appendChild(ring);
+      world.append(titleEl, tilt);
+      wrap.appendChild(world);
       stage.appendChild(wrap);
 
-      const radius = Math.min(innerWidth * 0.32, 340);
-      PROJECTS.forEach((p, i) => {
-        const card = document.createElement('div');
-        const a = (i / PROJECTS.length) * 360;
-        card.style.cssText = `position:absolute;inset:0;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;backface-visibility:visible;transform:rotateY(${a}deg) translateZ(${radius}px);cursor:pointer;${cardStyle(p)}`;
-        card.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">${p.id}</span><div><div style="font-size:19px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:11px;color:rgba(255,255,255,0.72);">${p.cat}</div></div>`;
-        card.onmouseenter = () => { paused = true; };
-        card.onmouseleave = () => { paused = false; };
-        ring.appendChild(card);
+      const panelW = innerWidth < 640 ? 96 : 168;
+      const panelH = innerWidth < 640 ? 124 : 210;
+      const radius = Math.round((panelW / 2) / Math.tan(Math.PI / N)) + 2;
+
+      const panels = arts.map((src, i) => {
+        const a = (i / N) * 360;
+        const p = document.createElement('div');
+        p.style.cssText = `position:absolute;left:${-panelW / 2}px;top:${-panelH / 2}px;width:${panelW}px;height:${panelH}px;overflow:hidden;backface-visibility:visible;transform:rotateY(${a}deg) translateZ(${radius}px);cursor:pointer;background:#09090b;`;
+        const img = document.createElement('img');
+        img.src = src; img.alt = '';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;transition:filter 0.15s linear;';
+        p.appendChild(img);
+        p.onmouseenter = () => { paused = true; };
+        p.onmouseleave = () => { paused = false; };
+        ring.appendChild(p);
+        return { p, img, baseAngle: a };
       });
 
+      function syncTextLayer() {
+        const z = textMode === 'behind' ? -radius - 60 : textMode === 'front' ? radius + 60 : 0;
+        titleEl.style.transform = `translateZ(${z}px)`;
+      }
+      syncTextLayer();
+
       if (extraControls) {
-        const b = document.createElement('button'); b.textContent = '⇄ Sentido: L → R';
-        b.onclick = () => { dir *= -1; b.textContent = dir > 0 ? '⇄ Sentido: L → R' : '⇄ Sentido: R → L'; };
-        extraControls.appendChild(b);
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.value = titleText; inp.maxLength = 14;
+        inp.style.cssText = 'width:100%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
+        inp.oninput = () => { titleText = inp.value || 'Franxu'; titleEl.textContent = titleText; };
+        extraControls.appendChild(inp);
+
+        const dBtn = document.createElement('button'); dBtn.textContent = '⇄ L → R';
+        dBtn.onclick = () => { dir *= -1; dBtn.textContent = dir < 0 ? '⇄ L → R' : '⇄ R → L'; };
+        extraControls.appendChild(dBtn);
+
+        const lBtns = [];
+        [['Behind', 'behind'], ['Between', 'between'], ['Front', 'front']].forEach(([lbl, m]) => {
+          const b = document.createElement('button'); b.textContent = lbl; if (m === textMode) b.classList.add('active');
+          b.onclick = () => { textMode = m; syncTextLayer(); lBtns.forEach((x) => x.classList.remove('active')); b.classList.add('active'); };
+          extraControls.appendChild(b); lBtns.push(b);
+        });
       }
 
       let raf = 0;
       const loop = () => {
-        if (!paused) angle += 0.35 * dir;
-        ring.style.transform = `rotateX(-8deg) rotateY(${angle}deg)`;
+        if (!paused) angle += 0.28 * dir;
+        ring.style.transform = `rotateY(${angle}deg)`;
+        // Atenuar en B&N las caras que quedan en la mitad trasera del cilindro (exacto al vídeo)
+        for (let i = 0; i < N; i++) {
+          const rad = ((panels[i].baseAngle + angle) * Math.PI) / 180;
+          const frontness = Math.cos(rad); // +1 delante, -1 detrás
+          if (frontness < 0.05) {
+            panels[i].img.style.filter = 'grayscale(1) brightness(0.28) contrast(1.08)';
+          } else {
+            panels[i].img.style.filter = `brightness(${(0.75 + frontness * 0.28).toFixed(2)})`;
+          }
+        }
         raf = requestAnimationFrame(loop);
       };
       loop();

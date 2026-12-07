@@ -342,7 +342,7 @@ export const GALLERIES_PRO_EFFECTS = [
         if (Math.abs(e.deltaY) < 10) return;
         const now = performance.now();
         if (now < wheelLockUntil) return;
-        wheelLockUntil = now + 440;
+        wheelLockUntil = now + 620;
         target = Math.round(target) + (e.deltaY > 0 ? 1 : -1);
       };
 
@@ -387,7 +387,7 @@ export const GALLERIES_PRO_EFFECTS = [
       let raf = 0;
       const loop = () => {
         prevCur = cur;
-        cur += (target - cur) * 0.095;
+        cur += (target - cur) * 0.055;
         const vel = cur - prevCur;
 
         const rw = rightPane.clientWidth || innerWidth * 0.5;
@@ -419,7 +419,7 @@ export const GALLERIES_PRO_EFFECTS = [
         // Rotación del semicírculo en el sentido correcto; al llegar a 0° coincide al píxel con la imagen de fondo
         const frac = cur - Math.round(cur);
         const motion = Math.min(1, Math.abs(frac) * 2.4 + Math.abs(vel) * 14);
-        const lensAngle = frac * 75 + vel * 220;
+        const lensAngle = frac * 70 + vel * 260;
         lensRotor.style.transform = `rotate(${lensAngle.toFixed(2)}deg)`;
 
         const actIdx = getActiveIndex();

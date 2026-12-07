@@ -689,64 +689,189 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 11. CMS Website Mockups (Browser / Laptop / Tablet / Phone switcher)
+  // 11. CMS Website Mockups (1:1 Muestrario de webs en vivo con iframe responsive Desktop / Tablet / Phone + Visit site)
   {
     id: 'cms-website-mockups',
-    name: 'CMS Website Mockups (4 Devices)',
+    name: 'CMS Website Mockups (Live Showcase)',
     category: 'scroll',
-    catLabel: 'Showcase · Mockups 4 Dispositivos',
+    catLabel: 'Showcase · Muestrario Webs 1:1',
     author: 'Miguel Recio',
-    desc: 'Presenta webs de tu portfolio dentro de marcos realistas conmutables al instante entre Browser, Laptop, Tablet y Phone.',
+    desc: 'Port 1:1 de CMS Website Mockups: muestrario en cuadrícula de tus webs reales en vivo (iframe responsive) con selector Desktop / Tablet / Phone y enlace directo "Visit site →" en cada tarjeta.',
     mount({ stage, extraControls }) {
-      let device = 'laptop', siteIdx = 0;
       const SITES = [
-        { url: 'franxudiaz.es', title: 'FRANXU DIAZ · 3D PORTFOLIO', sub: 'WebGL Shaders · GPGPU · Interactive Motion', c1: '#064e3b', c2: '#05070b', accent: '#34d399' },
-        { url: 'homiot.es', title: 'HOMIOT · SMART IOT SYSTEMS', sub: 'Navier-Stokes Fluid · Constellation Grid', c1: '#1e3a8a', c2: '#05070b', accent: '#38bdf8' },
-        { url: 'web3d-studio.dev', title: 'WEB3D CREATIVE STUDIO', sub: '68 Live Effects · 4-Layer Agent Skill', c1: '#581c87', c2: '#05070b', accent: '#c084fc' },
+        { name: 'Franxu Diaz · 3D Portfolio', url: 'https://franxudiaz.es/', label: 'franxudiaz.es' },
+        { name: 'Homiot · Smart IoT Systems', url: 'https://homiot.es/', label: 'homiot.es' },
       ];
+
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0f172a,#05070b 75%);display:flex;align-items:center;justify-content:center;padding:24px;';
-      const frame = document.createElement('div');
-      wrap.appendChild(frame);
+      wrap.style.cssText = 'position:absolute;inset:0;background:#080809;overflow-y:auto;padding:74px 28px 110px;display:flex;flex-direction:column;align-items:center;gap:18px;';
+
+      const head = document.createElement('div');
+      head.style.cssText = 'width:min(96vw,1120px);display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;';
+      head.innerHTML = `
+        <div>
+          <div style="font-size:10.5px;letter-spacing:0.2em;color:#ef4444;font-weight:700;text-transform:uppercase;margin-bottom:4px;">LIVE · SHOWCASE — CAMBIA DE DISPOSITIVO O VISITA LA WEB</div>
+          <h2 style="font-size:clamp(24px,3.6vw,42px);font-weight:900;letter-spacing:-0.03em;color:#f8fafc;margin:0;">EVERY SCREEN.</h2>
+        </div>
+      `;
+
+      const grid = document.createElement('div');
+      grid.style.cssText = 'width:min(96vw,1120px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:26px;';
+
+      wrap.append(head, grid);
       stage.appendChild(wrap);
 
-      function render() {
-        const s = SITES[siteIdx];
-        const dims = {
-          browser: 'width:min(88vw,780px);height:min(58vh,460px);border-radius:14px;',
-          laptop: 'width:min(84vw,720px);height:min(52vh,420px);border-radius:16px 16px 6px 6px;border-bottom:14px solid #334155;',
-          tablet: 'width:min(74vw,520px);height:min(62vh,540px);border-radius:26px;border-width:10px;',
-          phone: 'width:260px;height:500px;border-radius:36px;border-width:9px;',
-        }[device];
-        frame.style.cssText = `${dims}border:2px solid rgba(148,163,184,0.35);background:#090d16;overflow:hidden;box-shadow:0 36px 90px rgba(0,0,0,0.75);display:flex;flex-direction:column;transition:all 0.45s cubic-bezier(0.22,1,0.36,1);`;
-        frame.innerHTML = `
-          <div style="height:34px;background:rgba(15,23,42,0.95);border-bottom:1px solid rgba(148,163,184,0.18);display:flex;align-items:center;gap:6px;padding:0 12px;flex-shrink:0;">
-            <span style="width:9px;height:9px;border-radius:50%;background:#ef4444;"></span>
-            <span style="width:9px;height:9px;border-radius:50%;background:#f59e0b;"></span>
-            <span style="width:9px;height:9px;border-radius:50%;background:#10b981;"></span>
-            <span style="margin-left:8px;font-size:11px;font-family:monospace;color:#94a3b8;">https://${s.url}</span>
-          </div>
-          <div style="flex:1;background:linear-gradient(145deg,${s.c1},${s.c2});display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
-            <span style="font-size:10px;letter-spacing:0.25em;color:${s.accent};text-transform:uppercase;margin-bottom:8px;">LIVE PREVIEW · ${device.toUpperCase()}</span>
-            <h2 style="font-size:clamp(20px,3.2vw,36px);font-weight:900;color:#fff;">${s.title}</h2>
-            <p style="font-size:12.5px;color:rgba(226,232,240,0.75);margin-top:8px;">${s.sub}</p>
-          </div>
-        `;
+      const cleanups = [];
+
+      function buildCard(site) {
+        let device = 'desktop'; // 'desktop' | 'tablet' | 'phone'
+        const card = document.createElement('div');
+        card.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
+
+        const viewportBox = document.createElement('div');
+        viewportBox.style.cssText = 'position:relative;height:min(52vh,440px);border-radius:16px;background:#111114;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:18px;';
+
+        const shell = document.createElement('div');
+        shell.style.cssText = 'position:relative;background:#09090b;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 28px 70px rgba(0,0,0,0.75);transition:width 0.42s cubic-bezier(0.22,1,0.36,1),height 0.42s cubic-bezier(0.22,1,0.36,1),border-radius 0.35s ease;';
+
+        const topChrome = document.createElement('div');
+        const iframeWrap = document.createElement('div');
+        iframeWrap.style.cssText = 'position:relative;flex:1;overflow:hidden;background:#0a0a0c;';
+
+        const iframe = document.createElement('iframe');
+        iframe.src = site.url;
+        iframe.title = site.name;
+        iframe.loading = 'lazy';
+        iframe.style.cssText = 'position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#05070b;';
+        iframeWrap.appendChild(iframe);
+        shell.append(topChrome, iframeWrap);
+        viewportBox.appendChild(shell);
+
+        // Barra inferior idéntica al vídeo: selector pill Desktop / Tablet / Phone + Visit site →
+        const footer = document.createElement('div');
+        footer.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;';
+
+        const pillGroup = document.createElement('div');
+        pillGroup.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:#16161a;border:1px solid rgba(255,255,255,0.12);';
+
+        const btns = [];
+        [
+          { id: 'desktop', label: '🖥 Desktop' },
+          { id: 'tablet', label: '▭ Tablet' },
+          { id: 'phone', label: '▯ Phone' },
+        ].forEach((d) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = d.label;
+          b.style.cssText = 'border:none;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;transition:all 0.2s;';
+          b.onclick = () => { device = d.id; layout(); };
+          pillGroup.appendChild(b);
+          btns.push({ id: d.id, el: b });
+        });
+
+        const visit = document.createElement('a');
+        visit.href = site.url;
+        visit.target = '_blank';
+        visit.rel = 'noreferrer';
+        visit.textContent = 'Visit site →';
+        visit.style.cssText = 'font-size:12.5px;font-weight:700;color:#f8fafc;text-decoration:none;padding:6px 10px;border-radius:8px;transition:color 0.2s;';
+        visit.onmouseenter = () => { visit.style.color = '#34d399'; };
+        visit.onmouseleave = () => { visit.style.color = '#f8fafc'; };
+
+        footer.append(pillGroup, visit);
+        card.append(viewportBox, footer);
+
+        function layout() {
+          btns.forEach(({ id, el }) => {
+            const act = id === device;
+            el.style.background = act ? '#ffffff' : 'transparent';
+            el.style.color = act ? '#09090b' : '#94a3b8';
+          });
+
+          const boxW = Math.max(260, viewportBox.clientWidth - 36);
+          const boxH = Math.max(240, viewportBox.clientHeight - 36);
+
+          if (device === 'desktop') {
+            const w = boxW, h = boxH;
+            shell.style.width = `${w}px`;
+            shell.style.height = `${h}px`;
+            shell.style.borderRadius = '12px';
+            shell.style.border = '1px solid rgba(255,255,255,0.16)';
+            topChrome.style.cssText = 'height:28px;background:#e5e5e5;display:flex;align-items:center;gap:5px;padding:0 10px;flex-shrink:0;';
+            topChrome.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:#ef4444;"></span><span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;"></span><span style="width:8px;height:8px;border-radius:50%;background:#22c55e;"></span><span style="margin:0 auto;font-size:10.5px;color:#52525b;font-family:monospace;">${site.label}</span>`;
+            const logicW = 1366;
+            const scale = w / logicW;
+            const logicH = (h - 28) / scale;
+            iframe.style.width = `${logicW}px`;
+            iframe.style.height = `${logicH}px`;
+            iframe.style.transform = `scale(${scale})`;
+          } else if (device === 'tablet') {
+            const h = boxH;
+            const w = Math.min(boxW, Math.round(h * 0.76));
+            shell.style.width = `${w}px`;
+            shell.style.height = `${h}px`;
+            shell.style.borderRadius = '22px';
+            shell.style.border = '7px solid #27272a';
+            topChrome.style.cssText = 'height:12px;background:#18181b;display:flex;align-items:center;justify-content:center;flex-shrink:0;';
+            topChrome.innerHTML = `<span style="width:28px;height:3px;border-radius:99px;background:#3f3f46;"></span>`;
+            const logicW = 768;
+            const scale = (w - 14) / logicW;
+            const logicH = (h - 26) / scale;
+            iframe.style.width = `${logicW}px`;
+            iframe.style.height = `${logicH}px`;
+            iframe.style.transform = `scale(${scale})`;
+          } else {
+            const h = boxH;
+            const w = Math.min(boxW, Math.round(h * 0.49));
+            shell.style.width = `${w}px`;
+            shell.style.height = `${h}px`;
+            shell.style.borderRadius = '30px';
+            shell.style.border = '7px solid #27272a';
+            topChrome.style.cssText = 'height:18px;background:#09090b;display:flex;align-items:center;justify-content:center;flex-shrink:0;';
+            topChrome.innerHTML = `<span style="width:44px;height:8px;border-radius:99px;background:#27272a;"></span>`;
+            const logicW = 390;
+            const scale = (w - 14) / logicW;
+            const logicH = (h - 32) / scale;
+            iframe.style.width = `${logicW}px`;
+            iframe.style.height = `${logicH}px`;
+            iframe.style.transform = `scale(${scale})`;
+          }
+        }
+
+        const ro = new ResizeObserver(layout);
+        ro.observe(viewportBox);
+        requestAnimationFrame(layout);
+        cleanups.push(() => { ro.disconnect(); iframe.src = 'about:blank'; });
+        return card;
       }
-      render();
+
+      function rebuild() {
+        cleanups.splice(0).forEach((fn) => fn());
+        grid.innerHTML = '';
+        SITES.forEach((s) => grid.appendChild(buildCard(s)));
+      }
+      rebuild();
 
       if (extraControls) {
-        const dBtns = [];
-        [['Browser', 'browser'], ['Laptop', 'laptop'], ['Tablet', 'tablet'], ['Phone', 'phone']].forEach(([lbl, d]) => {
-          const b = document.createElement('button'); b.textContent = lbl; if (d === device) b.classList.add('active');
-          b.onclick = () => { device = d; dBtns.forEach((x) => x.classList.remove('active')); b.classList.add('active'); render(); };
-          extraControls.appendChild(b); dBtns.push(b);
-        });
-        const nextSite = document.createElement('button'); nextSite.textContent = '↻ Cambiar Web';
-        nextSite.onclick = () => { siteIdx = (siteIdx + 1) % SITES.length; render(); };
-        extraControls.appendChild(nextSite);
+        const inp = document.createElement('input');
+        inp.type = 'url';
+        inp.placeholder = 'Añadir URL (https://...)';
+        inp.style.cssText = 'width:68%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
+        const addBtn = document.createElement('button');
+        addBtn.textContent = '+ Añadir web';
+        addBtn.onclick = () => {
+          const raw = inp.value.trim();
+          if (!raw) return;
+          const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+          const label = url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+          SITES.unshift({ name: label, url, label });
+          inp.value = '';
+          rebuild();
+        };
+        extraControls.append(inp, addBtn);
       }
-      return () => { wrap.remove(); };
+
+      return () => { cleanups.splice(0).forEach((fn) => fn()); wrap.remove(); };
     },
   },
 

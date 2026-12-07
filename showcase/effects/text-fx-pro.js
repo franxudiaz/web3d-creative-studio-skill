@@ -816,46 +816,140 @@ export const TEXT_FX_PRO_EFFECTS = [
     },
   },
 
-  // 10. DepthFX 3D Parallax (capas de profundidad 3D al cursor)
+  // 10. DepthFX 3D Depth Carousel (1:1 carrusel orbital de 3 tarjetas en profundidad Z + flechas < > + contador 01/03 + pill dots)
   {
     id: 'depthfx-parallax',
-    name: 'DepthFX 3D Parallax',
-    category: 'backgrounds',
-    catLabel: 'Fondo · Profundidad 3D',
-    desc: 'Efecto DepthFX multicapa con paralaje de profundidad 3D, brillo especular dinámico y rotación de cámara suave reactiva al cursor o tacto.',
+    name: 'DepthFX 3D Carousel',
+    category: 'scroll',
+    catLabel: 'Galería · Profundidad Z 1:1',
+    desc: 'Port 1:1 de DepthFX: carrusel de tarjetas verticales en profundidad Z con botones circulares < >, transición orbital por capas, contador 01/03 y barra pill inferior.',
     mount({ stage }) {
+      const SLIDES = [
+        { title: 'Franxu 3D Lab', sub: 'Explore the depth effect', c1: '#7f1d1d', c2: '#0f172a', accent: '#ef4444', glyph: '01' },
+        { title: 'Shader Craft', sub: 'Each card has its own layer', c1: '#18181b', c2: '#3f3f46', accent: '#f43f5e', glyph: '02' },
+        { title: 'Motion Systems', sub: 'Smooth and elegant transitions', c1: '#064e3b', c2: '#09090b', accent: '#34d399', glyph: '03' },
+      ];
+
+      const makePoster = (s, idx) => {
+        const c = document.createElement('canvas'); c.width = 560; c.height = 820;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+        g.addColorStop(0, s.c1); g.addColorStop(0.65, s.c2); g.addColorStop(1, '#050507');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+        // Ilustración gráfica estilizada de alto contraste
+        const rg = ctx.createRadialGradient(c.width * 0.5, c.height * 0.38, 12, c.width * 0.5, c.height * 0.38, 260);
+        rg.addColorStop(0, s.accent + 'cc'); rg.addColorStop(1, 'transparent');
+        ctx.fillStyle = rg; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * 0.4, 155, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * (0.4 + (idx - 1) * 0.03), 108, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = s.accent;
+        ctx.beginPath(); ctx.arc(c.width * 0.56, c.height * 0.41, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.font = '900 180px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(s.glyph, c.width * 0.5, c.height * 0.22);
+        return c.toDataURL('image/jpeg', 0.88);
+      };
+      const posters = SLIDES.map(makePoster);
+
+      let active = 0;
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;perspective:1100px;overflow:hidden;';
-      wrap.innerHTML = `
-        <div id="dfxCard" style="position:relative;width:min(82vw,680px);aspect-ratio:16/10;border-radius:22px;transform-style:preserve-3d;box-shadow:0 40px 90px rgba(0,0,0,0.75);border:1px solid rgba(255,255,255,0.14);background:radial-gradient(circle at 30% 25%,#1e293b,#090d16 70%);overflow:visible;">
-          <div style="position:absolute;inset:0;border-radius:22px;background:radial-gradient(circle at 75% 30%,rgba(52,211,153,0.34),transparent 55%),radial-gradient(circle at 20% 80%,rgba(99,102,241,0.34),transparent 55%);transform:translateZ(10px);"></div>
-          <div style="position:absolute;inset:24px;border-radius:16px;border:1px solid rgba(255,255,255,0.12);transform:translateZ(35px);pointer-events:none;"></div>
-          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translateZ(75px);pointer-events:none;">
-            <span style="font-size:11px;letter-spacing:0.28em;color:#6ee7b7;text-transform:uppercase;margin-bottom:8px;">FRANXU CREATIVE STUDIO</span>
-            <h2 style="font-size:clamp(30px,5vw,64px);font-weight:900;letter-spacing:-0.03em;color:#fff;text-shadow:0 18px 40px rgba(0,0,0,0.65);">DEPTH FX 3D</h2>
-            <span style="font-size:12px;color:rgba(226,232,240,0.72);margin-top:6px;">Capas Z reales con paralaje reactivo</span>
+      wrap.style.cssText = 'position:absolute;inset:0;background:#000000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;overflow:hidden;user-select:none;';
+
+      const stage3d = document.createElement('div');
+      stage3d.style.cssText = 'position:relative;width:min(92vw,680px);height:min(62vh,440px);perspective:1100px;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center;';
+
+      const cardEls = SLIDES.map((s, i) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'position:absolute;width:min(68vw,285px);height:min(58vh,415px);border-radius:14px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,0.12);box-shadow:0 32px 80px rgba(0,0,0,0.85);transition:transform 0.72s cubic-bezier(0.22,1,0.36,1),filter 0.55s ease,opacity 0.55s ease;';
+        card.innerHTML = `
+          <img src="${posters[i]}" alt="${s.title}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;" />
+          <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.2) 40%,transparent 70%);pointer-events:none;"></div>
+          <div style="position:absolute;left:18px;right:18px;bottom:18px;pointer-events:none;">
+            <div style="font-size:17px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">${s.title}</div>
+            <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:3px;">${s.sub}</div>
           </div>
-          <div id="dfxGlare" style="position:absolute;inset:0;border-radius:22px;pointer-events:none;transform:translateZ(90px);"></div>
-        </div>
-      `;
+        `;
+        card.onclick = () => { if (active !== i) { active = i; sync(); } };
+        stage3d.appendChild(card);
+        return card;
+      });
+
+      const mkArrow = (side, pathD) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.style.cssText = `position:absolute;${side}:calc(50% - min(34vw,142px) - 20px);top:50%;transform:translateY(-50%);z-index:40;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.22);background:rgba(24,24,27,0.72);backdrop-filter:blur(8px);color:#ffffff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.2s,transform 0.2s;`;
+        b.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="${pathD}"/></svg>`;
+        b.onmouseenter = () => { b.style.background = 'rgba(255,255,255,0.18)'; };
+        b.onmouseleave = () => { b.style.background = 'rgba(24,24,27,0.72)'; };
+        return b;
+      };
+      const prevBtn = mkArrow('left', '15 18 9 12 15 6');
+      const nextBtn = mkArrow('right', '9 18 15 12 9 6');
+      prevBtn.onclick = () => { active = (active - 1 + SLIDES.length) % SLIDES.length; sync(); };
+      nextBtn.onclick = () => { active = (active + 1) % SLIDES.length; sync(); };
+      stage3d.append(prevBtn, nextBtn);
+
+      const footer = document.createElement('div');
+      footer.style.cssText = 'width:min(80vw,340px);display:flex;flex-direction:column;align-items:center;gap:10px;';
+      const counter = document.createElement('div');
+      counter.style.cssText = 'align-self:flex-end;font-size:11px;font-family:"JetBrains Mono",monospace;color:rgba(255,255,255,0.55);letter-spacing:0.08em;';
+      const dotsWrap = document.createElement('div');
+      dotsWrap.style.cssText = 'display:flex;align-items:center;gap:6px;';
+      const dotEls = SLIDES.map((_, i) => {
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.style.cssText = 'height:6px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:width 0.3s ease,background 0.3s ease;';
+        d.onclick = () => { active = i; sync(); };
+        dotsWrap.appendChild(d);
+        return d;
+      });
+      footer.append(counter, dotsWrap);
+
+      wrap.append(stage3d, footer);
       stage.appendChild(wrap);
-      const card = wrap.querySelector('#dfxCard');
-      const glare = wrap.querySelector('#dfxGlare');
-      let tx = 0, ty = 0, cx = 0, cy = 0;
-      const onMove = (e) => {
-        tx = (e.clientX / innerWidth - 0.5) * 2;
-        ty = (e.clientY / innerHeight - 0.5) * 2;
+
+      function sync() {
+        const n = SLIDES.length;
+        const spreadX = innerWidth < 640 ? 118 : 178;
+        cardEls.forEach((card, i) => {
+          // Posición relativa circular: 0 = centro, 1 = derecha, -1 = izquierda
+          let rel = (i - active + n) % n;
+          if (rel > n / 2) rel -= n;
+          if (rel === 0) {
+            card.style.transform = 'translate3d(0, 0, 90px) scale(1)';
+            card.style.zIndex = '30';
+            card.style.filter = 'brightness(1)';
+            card.style.opacity = '1';
+          } else {
+            const x = rel > 0 ? spreadX : -spreadX;
+            card.style.transform = `translate3d(${x}px, 0, -140px) scale(0.76)`;
+            card.style.zIndex = '10';
+            card.style.filter = 'brightness(0.42)';
+            card.style.opacity = '0.9';
+          }
+        });
+        counter.textContent = `0${active + 1} / 0${n}`;
+        dotEls.forEach((d, i) => {
+          const isAct = i === active;
+          d.style.width = isAct ? '22px' : '6px';
+          d.style.background = isAct ? '#ffffff' : 'rgba(255,255,255,0.28)';
+        });
+      }
+      sync();
+
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        if (Math.abs(e.deltaY) > 16) {
+          active = (active + (e.deltaY > 0 ? 1 : -1) + SLIDES.length) % SLIDES.length;
+          sync();
+        }
       };
-      addEventListener('mousemove', onMove);
-      let raf = 0;
-      const loop = () => {
-        cx += (tx - cx) * 0.1; cy += (ty - cy) * 0.1;
-        card.style.transform = `rotateY(${cx * 16}deg) rotateX(${-cy * 14}deg)`;
-        glare.style.background = `radial-gradient(circle at ${50 + cx * 40}% ${50 + cy * 40}%, rgba(255,255,255,0.18), transparent 55%)`;
-        raf = requestAnimationFrame(loop);
-      };
-      loop();
-      return () => { cancelAnimationFrame(raf); removeEventListener('mousemove', onMove); wrap.remove(); };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+
+      return () => { stage.removeEventListener('wheel', onWheel); wrap.remove(); };
     },
   },
 ];

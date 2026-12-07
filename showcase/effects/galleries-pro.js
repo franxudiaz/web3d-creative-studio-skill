@@ -601,46 +601,153 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 9. Testimonial Reveal Slider (stagger cinético)
+  // 9. Testimonial Reveal Slider (1:1 split 50/50 a sangre completa con cortina vertical alternando lados)
   {
     id: 'testimonial-reveal-slider',
-    name: 'Testimonial Reveal Slider',
+    name: 'Testimonial Reveal Slider (Split 50/50)',
     category: 'scroll',
-    catLabel: 'Slider · Testimonios Cinéticos',
-    desc: 'Slider editorial de testimonios con transiciones escalonadas (Lift / Blur / 3D Wave), avatar y navegación táctil.',
-    mount({ stage }) {
-      const QUOTES = [
-        { name: 'Elena Morales', role: 'Directora Creativa · Estudio Norte', text: 'Pasamos de una web genérica a una experiencia 3D que multiplica por 3 las solicitudes de presupuesto.' },
-        { name: 'Carlos Vega', role: 'CEO · Homiot Smart Systems', text: 'El shader fluido y la fluidez en móvil dejaron sin palabras a nuestros inversores en la primera demo.' },
-        { name: 'Lucía Serrano', role: 'Fundadora · Atelier Lumière', text: 'Franxu entendió la estética editorial desde el primer minuto: rápido, elegante y sin sobrecargar el teléfono.' },
+    catLabel: 'Slider · Cortina 50/50 1:1',
+    desc: 'Port 1:1 de Testimonial Reveal Slider: pantalla dividida 50/50 que alterna texto/imagen en cada slide con transición de cortina vertical, avatar, 5 estrellas y paletas editoriales (carbón, terracota y piedra salvia). Haz clic o usa la rueda.',
+    mount({ stage, extraControls }) {
+      const SLIDES = [
+        {
+          side: 'left',
+          bg: '#161618',
+          fg: '#f5f5f4',
+          muted: 'rgba(245,245,244,0.58)',
+          star: '#d4a359',
+          name: 'ELENA ROSTOVA',
+          city: 'MADRID, ESPAÑA',
+          initials: 'ER',
+          quote: '“Lo que más nos impresionó fue su enfoque en el detalle y la fluidez. Cada shader y cada transición 3D respira calma editorial sin sacrificar ni un milisegundo de carga.”',
+          art: ['#2a231c', '#b69776', '#e9dfd3'],
+        },
+        {
+          side: 'right',
+          bg: '#d47447',
+          fg: '#1a120d',
+          muted: 'rgba(26,18,13,0.68)',
+          star: '#fde68a',
+          name: 'SOFÍA MENDES',
+          city: 'LISBOA, PORTUGAL',
+          initials: 'SM',
+          quote: '“Queríamos que la web se sintiera como un refugio luminoso y contemporáneo. Los tonos terracota, el ritmo del scroll y la experiencia móvil superaron todo lo que imaginábamos.”',
+          art: ['#d8dee4', '#94a3b8', '#f8fafc'],
+        },
+        {
+          side: 'left',
+          bg: '#dce3de',
+          fg: '#181c1a',
+          muted: 'rgba(24,28,26,0.6)',
+          star: '#ca8a04',
+          name: 'CARLOS VEGA',
+          city: 'VALENCIA, ESPAÑA',
+          initials: 'CV',
+          quote: '“Franxu entendió desde el minuto uno cómo combinar tecnología 3D avanzada con una interfaz clara y sobria. Nuestros clientes nos mencionan la web en cada reunión.”',
+          art: ['#475569', '#cbd5e1', '#f1f5f9'],
+        },
       ];
-      let idx = 0;
+
+      const makeInteriorArt = ([c1, c2, c3], idx) => {
+        const c = document.createElement('canvas'); c.width = 960; c.height = 1080;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+        g.addColorStop(0, c3); g.addColorStop(0.55, c2); g.addColorStop(1, c1);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+        // Composición arquitectónica limpia de luz y marcos
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(c.width * 0.14, c.height * 0.12, c.width * 0.72, c.height * 0.48);
+        ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 3;
+        for (let r = 0; r < 2; r++) {
+          for (let col = 0; col < 3; col++) {
+            ctx.strokeRect(c.width * (0.2 + col * 0.21), c.height * (0.18 + r * 0.2), c.width * 0.17, c.height * 0.16);
+          }
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.beginPath(); ctx.arc(c.width * (0.5 + (idx - 1) * 0.12), c.height * 0.76, 210, 0, Math.PI * 2); ctx.fill();
+        return c.toDataURL('image/jpeg', 0.88);
+      };
+      const artUrls = SLIDES.map((s, i) => makeInteriorArt(s.art, i));
+
+      let idx = 0, locked = false;
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0f172a,#05070b 75%);display:flex;align-items:center;justify-content:center;padding:24px;';
-      const card = document.createElement('div');
-      card.style.cssText = 'width:min(90vw,740px);padding:34px;border-radius:22px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.2);backdrop-filter:blur(16px);';
-      wrap.appendChild(card);
+      wrap.style.cssText = 'position:absolute;inset:0;background:#09090b;overflow:hidden;cursor:pointer;';
       stage.appendChild(wrap);
 
-      function render() {
-        const q = QUOTES[idx];
-        card.innerHTML = `
-          <div style="font-size:11px;letter-spacing:0.22em;color:#34d399;text-transform:uppercase;margin-bottom:14px;">TESTIMONIO 0${idx + 1} / 0${QUOTES.length}</div>
-          <blockquote id="trQ" style="font-size:clamp(20px,3vw,30px);font-weight:700;line-height:1.35;color:#f8fafc;filter:blur(8px);opacity:0;transform:translateY(14px);transition:all 0.55s cubic-bezier(0.22,1,0.36,1);">“${q.text}”</blockquote>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:12px;">
-            <div><div style="font-size:15px;font-weight:800;color:#fff;">${q.name}</div><div style="font-size:12px;color:#94a3b8;">${q.role}</div></div>
-            <div style="display:flex;gap:8px;"><button id="trPrev" style="padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#fff;cursor:pointer;">←</button><button id="trNext" style="padding:8px 14px;border-radius:999px;border:1px solid rgba(52,211,153,0.45);background:rgba(16,185,129,0.18);color:#6ee7b7;cursor:pointer;">→</button></div>
+      function buildSlideEl(i) {
+        const s = SLIDES[i];
+        const isMob = innerWidth < 760;
+        const el = document.createElement('div');
+        el.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:${isMob ? 'column' : (s.side === 'left' ? 'row' : 'row-reverse')};will-change:transform;`;
+
+        const textPane = document.createElement('div');
+        textPane.style.cssText = `flex:1;background:${s.bg};color:${s.fg};display:flex;flex-direction:column;justify-content:center;padding:${isMob ? '28px 24px' : '0 8%'};gap:18px;`;
+        textPane.innerHTML = `
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,${s.art[0]},${s.art[1]});color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.25);">${s.initials}</div>
+            <div>
+              <div style="font-size:13.5px;font-weight:800;letter-spacing:0.06em;">${s.name}</div>
+              <div style="font-size:10.5px;letter-spacing:0.1em;color:${s.muted};margin-top:2px;">${s.city}</div>
+            </div>
           </div>
+          <div style="color:${s.star};font-size:13px;letter-spacing:3px;">★★★★★</div>
+          <p style="margin:0;font-size:clamp(14px,1.5vw,18px);line-height:1.68;max-width:440px;color:${s.fg};opacity:0.92;">${s.quote}</p>
         `;
-        requestAnimationFrame(() => {
-          const bq = card.querySelector('#trQ');
-          bq.style.filter = 'blur(0px)'; bq.style.opacity = '1'; bq.style.transform = 'none';
-        });
-        card.querySelector('#trPrev').onclick = () => { idx = (idx - 1 + QUOTES.length) % QUOTES.length; render(); };
-        card.querySelector('#trNext').onclick = () => { idx = (idx + 1) % QUOTES.length; render(); };
+
+        const imgPane = document.createElement('div');
+        imgPane.style.cssText = 'flex:1;position:relative;overflow:hidden;background:#111;';
+        imgPane.innerHTML = `<img src="${artUrls[i]}" alt="${s.name}" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+
+        el.append(textPane, imgPane);
+        return el;
       }
-      render();
-      return () => { wrap.remove(); };
+
+      let currentEl = buildSlideEl(0);
+      wrap.appendChild(currentEl);
+
+      function go(delta) {
+        if (locked) return;
+        locked = true;
+        const nextIdx = (idx + delta + SLIDES.length) % SLIDES.length;
+        const nextEl = buildSlideEl(nextIdx);
+        const dir = delta >= 0 ? 1 : -1;
+        nextEl.style.transform = `translate3d(0, ${dir * 100}%, 0)`;
+        nextEl.style.zIndex = '2';
+        wrap.appendChild(nextEl);
+
+        requestAnimationFrame(() => {
+          const ease = 'transform 0.78s cubic-bezier(0.76, 0, 0.24, 1)';
+          currentEl.style.transition = ease;
+          nextEl.style.transition = ease;
+          currentEl.style.transform = `translate3d(0, ${-dir * 28}%, 0)`;
+          nextEl.style.transform = 'translate3d(0, 0, 0)';
+        });
+
+        setTimeout(() => {
+          currentEl.remove();
+          currentEl = nextEl;
+          currentEl.style.zIndex = '1';
+          idx = nextIdx;
+          locked = false;
+        }, 800);
+      }
+
+      const onClick = (e) => { if (!e.target.closest('aside, header, section')) go(1); };
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        if (Math.abs(e.deltaY) > 12) go(e.deltaY > 0 ? 1 : -1);
+      };
+      wrap.addEventListener('click', onClick);
+      stage.addEventListener('wheel', onWheel, { passive: false });
+
+      if (extraControls) {
+        const p = document.createElement('button'); p.textContent = '↑ Anterior'; p.onclick = () => go(-1);
+        const n = document.createElement('button'); n.textContent = '↓ Siguiente'; n.onclick = () => go(1);
+        extraControls.append(p, n);
+      }
+
+      return () => { wrap.removeEventListener('click', onClick); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
     },
   },
 

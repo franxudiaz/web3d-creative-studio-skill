@@ -702,52 +702,58 @@ export const GALLERIES_PRO_EFFECTS = [
         return el;
       }
 
-      let currentEl = buildSlideEl(0);
-      wrap.appendChild(currentEl);
+      const slideEls = SLIDES.map((_, i) => {
+        const el = buildSlideEl(i);
+        el.style.zIndex = String(i + 1);
+        el.style.willChange = 'clip-path, transform';
+        wrap.appendChild(el);
+        return el;
+      });
 
-      function go(delta) {
-        if (locked) return;
-        locked = true;
-        const nextIdx = (idx + delta + SLIDES.length) % SLIDES.length;
-        const nextEl = buildSlideEl(nextIdx);
-        const dir = delta >= 0 ? 1 : -1;
-        nextEl.style.transform = `translate3d(0, ${dir * 100}%, 0)`;
-        nextEl.style.zIndex = '2';
-        wrap.appendChild(nextEl);
+      // Progreso continuo 0..2: rueda del ratón controla la cortina progresivamente
+      // y los botones/clic animan el mismo progreso suavemente (nunca salta del tirón).
+      let targetP = 0, curP = 0;
+      const maxP = SLIDES.length - 1;
 
-        requestAnimationFrame(() => {
-          const ease = 'transform 0.78s cubic-bezier(0.76, 0, 0.24, 1)';
-          currentEl.style.transition = ease;
-          nextEl.style.transition = ease;
-          currentEl.style.transform = `translate3d(0, ${-dir * 28}%, 0)`;
-          nextEl.style.transform = 'translate3d(0, 0, 0)';
-        });
+      const stepTo = (delta) => {
+        const next = Math.round(targetP) + delta;
+        targetP = next > maxP ? 0 : next < 0 ? maxP : next;
+      };
 
-        setTimeout(() => {
-          currentEl.remove();
-          currentEl = nextEl;
-          currentEl.style.zIndex = '1';
-          idx = nextIdx;
-          locked = false;
-        }, 800);
-      }
-
-      const onClick = (e) => { if (!e.target.closest('aside, header, section')) go(1); };
+      const onClick = (e) => { if (!e.target.closest('aside, header, section')) stepTo(1); };
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
-        if (Math.abs(e.deltaY) > 12) go(e.deltaY > 0 ? 1 : -1);
+        targetP = Math.max(0, Math.min(maxP, targetP + e.deltaY * 0.0012));
       };
       wrap.addEventListener('click', onClick);
       stage.addEventListener('wheel', onWheel, { passive: false });
 
       if (extraControls) {
-        const p = document.createElement('button'); p.textContent = '↑ Anterior'; p.onclick = () => go(-1);
-        const n = document.createElement('button'); n.textContent = '↓ Siguiente'; n.onclick = () => go(1);
+        const p = document.createElement('button'); p.textContent = '↑ Anterior'; p.onclick = () => stepTo(-1);
+        const n = document.createElement('button'); n.textContent = '↓ Siguiente'; n.onclick = () => stepTo(1);
         extraControls.append(p, n);
       }
 
-      return () => { wrap.removeEventListener('click', onClick); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+      let raf = 0;
+      const loop = () => {
+        curP += (targetP - curP) * 0.09;
+        slideEls.forEach((el, i) => {
+          if (i === 0) {
+            el.style.clipPath = 'inset(0 0 0 0)';
+            el.style.transform = `translate3d(0, ${Math.min(1, curP) * 18}px, 0)`;
+          } else {
+            const p = Math.max(0, Math.min(1, curP - (i - 1)));
+            const hideBottom = (1 - p) * 100;
+            el.style.clipPath = `inset(0 0 ${hideBottom.toFixed(2)}% 0)`;
+            el.style.transform = `translate3d(0, ${((1 - p) * -18).toFixed(1)}px, 0)`;
+          }
+        });
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+
+      return () => { cancelAnimationFrame(raf); wrap.removeEventListener('click', onClick); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
     },
   },
 

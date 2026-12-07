@@ -729,13 +729,13 @@ export const GALLERIES_PRO_EFFECTS = [
           card.style.cssText = 'position:relative;padding-top:26px;cursor:pointer;user-select:none;';
           card.innerHTML = `
             <div style="position:absolute;top:0;left:0;height:28px;padding:0 16px;border-radius:10px 10px 0 0;background:#d6cfc4;color:#52504c;font-size:10px;font-weight:800;letter-spacing:0.14em;display:inline-flex;align-items:center;">${f.cat}</div>
-            <div style="position:relative;border-radius:0 14px 14px 14px;background:#d6cfc4;padding:14px 14px 0;overflow:visible;">
-              <div style="position:relative;height:118px;">
-                <img class="fg-p0" src="${shots[1]}" alt="" style="position:absolute;left:6%;top:12px;width:54%;height:104px;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.35);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
-                <img class="fg-p1" src="${shots[2]}" alt="" style="position:absolute;right:6%;top:10px;width:54%;height:104px;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.35);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
-                <img class="fg-p2" src="${shots[0]}" alt="" style="position:absolute;left:18%;top:4px;width:64%;height:112px;object-fit:cover;border-radius:8px;box-shadow:0 14px 30px rgba(0,0,0,0.45);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+            <div style="position:relative;border-radius:0 14px 14px 14px;background:#d6cfc4;padding:12px 14px 0;overflow:visible;perspective:900px;">
+              <div style="position:relative;height:88px;">
+                <img class="fg-p0" src="${shots[1]}" alt="" style="position:absolute;left:7%;top:22px;width:54%;height:106px;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.32);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+                <img class="fg-p1" src="${shots[2]}" alt="" style="position:absolute;right:7%;top:20px;width:54%;height:106px;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.32);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+                <img class="fg-p2" src="${shots[0]}" alt="" style="position:absolute;left:18%;top:14px;width:64%;height:112px;object-fit:cover;border-radius:8px;box-shadow:0 14px 30px rgba(0,0,0,0.42);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
               </div>
-              <div style="position:relative;z-index:5;margin:0 -14px;padding:18px 18px 16px;border-radius:14px;background:#ebe5dc;border-top:1px solid rgba(255,255,255,0.65);box-shadow:0 -8px 20px rgba(0,0,0,0.12);">
+              <div class="fg-front" style="position:relative;z-index:5;margin:-22px -14px 0;padding:20px 18px 16px;border-radius:14px;background:#ebe5dc;border-top:1px solid rgba(255,255,255,0.7);box-shadow:0 -10px 24px rgba(0,0,0,0.16);transform-origin:bottom center;transition:transform 0.4s cubic-bezier(0.22,1,0.36,1),box-shadow 0.4s ease;">
                 <div style="font-size:12px;font-weight:800;color:#e63926;font-family:monospace;margin-bottom:6px;">${f.num}</div>
                 <div style="font-size:22px;font-weight:900;letter-spacing:-0.03em;line-height:1.05;color:#111111;min-height:46px;">${f.title}</div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11.5px;color:#57534e;">
@@ -746,9 +746,10 @@ export const GALLERIES_PRO_EFFECTS = [
             </div>
           `;
           const fan = (on) => {
-            card.querySelector('.fg-p0').style.transform = on ? 'translate(-14px, -26px) rotate(-9deg)' : 'none';
-            card.querySelector('.fg-p1').style.transform = on ? 'translate(14px, -24px) rotate(9deg)' : 'none';
-            card.querySelector('.fg-p2').style.transform = on ? 'translateY(-34px) scale(1.04)' : 'none';
+            card.querySelector('.fg-front').style.transform = on ? 'rotateX(-18deg) translateY(3px)' : 'none';
+            card.querySelector('.fg-p0').style.transform = on ? 'translate(-16px, -22px) rotate(-11deg)' : 'none';
+            card.querySelector('.fg-p1').style.transform = on ? 'translate(16px, -20px) rotate(11deg)' : 'none';
+            card.querySelector('.fg-p2').style.transform = on ? 'translateY(-30px) scale(1.04)' : 'none';
           };
           card.onmouseenter = () => fan(true);
           card.onmouseleave = () => fan(false);

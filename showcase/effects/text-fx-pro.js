@@ -1,4 +1,5 @@
 // Pack modular: Text Motion, Particle Text, Gooey SVG, ASCII, Condensation WebGL, Patterns & DepthFX
+import { LANDSCAPE_PHOTOS, PORTRAIT_PHOTOS } from './gallery-media.js';
 
 function makeEditorialThumb(title, sub, c1, c2, c3) {
   const c = document.createElement('canvas');
@@ -693,7 +694,14 @@ export const TEXT_FX_PRO_EFFECTS = [
     mount({ stage, createFullCanvas, extraControls }) {
       const canvas = createFullCanvas();
       const ctx = canvas.getContext('2d');
+      let bgIdx = 0;
       let bgSource = makeEditorialThumb('FRANXU', 'CONDENSATION GLASS · WIPE TO REVEAL', '#0f172a', '#1e293b', '#0b1120');
+      const loadBgPhoto = (url) => {
+        const im = new Image();
+        im.onload = () => { bgSource = im; rebuildBlur(); };
+        im.src = url;
+      };
+      loadBgPhoto(LANDSCAPE_PHOTOS[0]);
 
       const fogCanvas = document.createElement('canvas');
       const fogCtx = fogCanvas.getContext('2d');
@@ -766,8 +774,10 @@ export const TEXT_FX_PRO_EFFECTS = [
       if (extraControls) {
         const reFog = document.createElement('button'); reFog.textContent = '🌫 Empañar todo';
         reFog.onclick = () => { fogCtx.globalCompositeOperation = 'source-over'; fogCtx.fillStyle = 'rgba(215,228,238,0.94)'; fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height); };
+        const nextBg = document.createElement('button'); nextBg.textContent = '↻ Otra foto';
+        nextBg.onclick = () => { bgIdx = (bgIdx + 1) % LANDSCAPE_PHOTOS.length; loadBgPhoto(LANDSCAPE_PHOTOS[bgIdx]); };
         const up = document.createElement('button'); up.textContent = '🖼 Subir imagen'; up.onclick = () => fileInput.click();
-        extraControls.append(reFog, up);
+        extraControls.append(reFog, nextBg, up);
       }
 
       let raf = 0;
@@ -825,33 +835,11 @@ export const TEXT_FX_PRO_EFFECTS = [
     desc: 'Port 1:1 de DepthFX: carrusel de tarjetas verticales en profundidad Z con botones circulares < >, transición orbital por capas, contador 01/03 y barra pill inferior.',
     mount({ stage }) {
       const SLIDES = [
-        { title: 'Franxu 3D Lab', sub: 'Explore the depth effect', c1: '#7f1d1d', c2: '#0f172a', accent: '#ef4444', glyph: '01' },
-        { title: 'Shader Craft', sub: 'Each card has its own layer', c1: '#18181b', c2: '#3f3f46', accent: '#f43f5e', glyph: '02' },
-        { title: 'Motion Systems', sub: 'Smooth and elegant transitions', c1: '#064e3b', c2: '#09090b', accent: '#34d399', glyph: '03' },
+        { title: 'Franxu 3D Lab', sub: 'Explore the depth effect', img: PORTRAIT_PHOTOS[0] },
+        { title: 'Shader Craft', sub: 'Each card has its own layer', img: PORTRAIT_PHOTOS[4] },
+        { title: 'Motion Systems', sub: 'Smooth and elegant transitions', img: PORTRAIT_PHOTOS[8] },
       ];
-
-      const makePoster = (s, idx) => {
-        const c = document.createElement('canvas'); c.width = 560; c.height = 820;
-        const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-        g.addColorStop(0, s.c1); g.addColorStop(0.65, s.c2); g.addColorStop(1, '#050507');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        // Ilustración gráfica estilizada de alto contraste
-        const rg = ctx.createRadialGradient(c.width * 0.5, c.height * 0.38, 12, c.width * 0.5, c.height * 0.38, 260);
-        rg.addColorStop(0, s.accent + 'cc'); rg.addColorStop(1, 'transparent');
-        ctx.fillStyle = rg; ctx.fillRect(0, 0, c.width, c.height);
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * 0.4, 155, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(0,0,0,0.48)';
-        ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * (0.4 + (idx - 1) * 0.03), 108, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = s.accent;
-        ctx.beginPath(); ctx.arc(c.width * 0.56, c.height * 0.41, 24, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.font = '900 180px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(s.glyph, c.width * 0.5, c.height * 0.22);
-        return c.toDataURL('image/jpeg', 0.88);
-      };
-      const posters = SLIDES.map(makePoster);
+      const posters = SLIDES.map((s) => s.img);
 
       let active = 0;
       const wrap = document.createElement('div');

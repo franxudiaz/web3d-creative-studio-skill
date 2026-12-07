@@ -1,13 +1,14 @@
 import * as THREE from 'three';
+import { LANDSCAPE_PHOTOS, PORTRAIT_PHOTOS, ALL_PHOTOS, loadCoverTexture } from './gallery-media.js';
 
-// Proyectos demo editoriales adaptados a Franxu Studio (0 dependencias de imágenes externas)
+// Proyectos demo editoriales adaptados a Franxu Studio con fotos reales locales
 const PROJECTS = [
-  { id: '01', title: 'FRANXU.ES', cat: '3D WebGL Portfolio', year: '2026', c1: '#064e3b', c2: '#0f172a', accent: '#34d399' },
-  { id: '02', title: 'HOMIOT IOT', cat: 'Navier-Stokes Identity', year: '2026', c1: '#1e3a8a', c2: '#090d16', accent: '#38bdf8' },
-  { id: '03', title: 'OBSIDIAN LAB', cat: 'Shaders & Motion', year: '2026', c1: '#4c1d95', c2: '#0b0a10', accent: '#c084fc' },
-  { id: '04', title: 'SOLAR STUDIO', cat: 'Interactive Campaign', year: '2025', c1: '#7c2d12', c2: '#120d0a', accent: '#fb923c' },
-  { id: '05', title: 'CRIMSON GRID', cat: 'Brutalist Direction', year: '2025', c1: '#7f1d1d', c2: '#09090b', accent: '#f87171' },
-  { id: '06', title: 'AURORA LUXE', cat: 'Editorial E-Commerce', year: '2025', c1: '#713f12', c2: '#0c0a09', accent: '#facc15' },
+  { id: '01', title: 'FRANXU.ES', cat: '3D WebGL Portfolio', year: '2026', c1: '#064e3b', c2: '#0f172a', accent: '#34d399', img: PORTRAIT_PHOTOS[0] },
+  { id: '02', title: 'HOMIOT IOT', cat: 'Navier-Stokes Identity', year: '2026', c1: '#1e3a8a', c2: '#090d16', accent: '#38bdf8', img: PORTRAIT_PHOTOS[2] },
+  { id: '03', title: 'OBSIDIAN LAB', cat: 'Shaders & Motion', year: '2026', c1: '#4c1d95', c2: '#0b0a10', accent: '#c084fc', img: PORTRAIT_PHOTOS[5] },
+  { id: '04', title: 'SOLAR STUDIO', cat: 'Interactive Campaign', year: '2025', c1: '#7c2d12', c2: '#120d0a', accent: '#fb923c', img: PORTRAIT_PHOTOS[9] },
+  { id: '05', title: 'CRIMSON GRID', cat: 'Brutalist Direction', year: '2025', c1: '#7f1d1d', c2: '#09090b', accent: '#f87171', img: PORTRAIT_PHOTOS[12] },
+  { id: '06', title: 'AURORA LUXE', cat: 'Editorial E-Commerce', year: '2025', c1: '#713f12', c2: '#0c0a09', accent: '#facc15', img: PORTRAIT_PHOTOS[15] },
 ];
 
 function createProjectCanvas(p, w = 640, h = 820) {
@@ -34,7 +35,7 @@ function createProjectCanvas(p, w = 640, h = 820) {
 }
 
 function cardStyle(p) {
-  return `background:linear-gradient(145deg,${p.c1},${p.c2});border:1px solid rgba(255,255,255,0.14);`;
+  return `background:linear-gradient(to top,rgba(5,7,11,0.88) 0%,rgba(5,7,11,0.22) 48%,rgba(5,7,11,0.12) 100%),url("${p.img}") center/cover no-repeat;border:1px solid rgba(255,255,255,0.18);`;
 }
 
 export const GALLERIES_PRO_EFFECTS = [
@@ -240,7 +241,7 @@ export const GALLERIES_PRO_EFFECTS = [
       scene.add(group);
       const spacing = 2.15;
       const items = PROJECTS.map((p, i) => {
-        const tex = new THREE.CanvasTexture(createProjectCanvas(p, 512, 660));
+        const tex = loadCoverTexture(THREE, p.img, 1.7 / 2.2, 512);
         const mat = new THREE.ShaderMaterial({
           vertexShader: vs, fragmentShader: fs,
           uniforms: { uMap: { value: tex }, uCurve: { value: 0.75 }, uVel: { value: 0 }, uHover: { value: 0 } },
@@ -381,10 +382,7 @@ export const GALLERIES_PRO_EFFECTS = [
         scene.add(sp); scene.add(sp.target); return sp;
       });
 
-      const textures = PROJECTS.map((p) => {
-        const t = new THREE.CanvasTexture(createProjectCanvas(p, 512, 660));
-        t.colorSpace = THREE.SRGBColorSpace; return t;
-      });
+      const textures = PROJECTS.map((p) => loadCoverTexture(THREE, p.img, PW / PH, 512));
       const frameGeo = new THREE.BoxGeometry(PW + 0.14, PH + 0.14, 0.07);
       const frameMat = new THREE.MeshStandardMaterial({ color: '#1b1c1e' });
       const works = [];
@@ -529,21 +527,7 @@ export const GALLERIES_PRO_EFFECTS = [
         ['#f97316', '#09090b', '#ffedd5'],
       ];
 
-      const makeStripArt = (idx) => {
-        const [c1, c2, c3] = PALETTES[idx % PALETTES.length];
-        const c = document.createElement('canvas'); c.width = 400; c.height = 480;
-        const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-        g.addColorStop(0, c3); g.addColorStop(0.45, c1); g.addColorStop(1, c2);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        ctx.fillStyle = 'rgba(0,0,0,0.34)';
-        ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * 0.4, 92, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(c.width * 0.5, c.height * 0.92, 160, 145, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(c.width * (0.35 + (idx % 3) * 0.15), c.height * 0.34, 56, 0, Math.PI * 2); ctx.stroke();
-        return c.toDataURL('image/jpeg', 0.88);
-      };
-      const arts = Array.from({ length: IMAGES }, (_, i) => makeStripArt(i));
+      const arts = Array.from({ length: IMAGES }, (_, i) => PORTRAIT_PHOTOS[i % PORTRAIT_PHOTOS.length]);
 
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:absolute;inset:0;background:#0b0b0b;overflow:hidden;container-type:size;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;';
@@ -684,91 +668,11 @@ export const GALLERIES_PRO_EFFECTS = [
     desc: 'Port 1:1 de Before & After Gallery: comparador interactivo con línea blanca, tirador circular ↔, badges Before/After, selector de proyectos por miniaturas abajo y modo Horizontal/Vertical.',
     mount({ stage, extraControls }) {
       const ITEMS = [
-        {
-          title: 'Rendered to Real',
-          meta: 'CGI MATERIAL STUDY · FRANXU 3D STUDIO',
-          beforeBg: ['#2c2a28', '#8c8882', '#d6d3ce'],
-          afterBg: ['#1a0f0a', '#7c3219', '#d97746'],
-          shape: 'monolith',
-        },
-        {
-          title: 'Wireframe to WebGL',
-          meta: 'INTERACTIVE SHADER · FRANXU.ES',
-          beforeBg: ['#0f172a', '#1e293b', '#334155'],
-          afterBg: ['#022c22', '#065f46', '#10b981'],
-          shape: 'sphere',
-        },
-        {
-          title: 'Restored to Glory',
-          meta: 'LIGHTING & GRADE · HOMIOT STUDIO',
-          beforeBg: ['#27272a', '#52525b', '#a1a1aa'],
-          afterBg: ['#082f49', '#0369a1', '#38bdf8'],
-          shape: 'arch',
-        },
+        { title: 'Rendered to Real', meta: 'CGI COLOR GRADE · FRANXU 3D STUDIO', img: LANDSCAPE_PHOTOS[0] },
+        { title: 'Monochrome to Color', meta: 'ART DIRECTION · FRANXU.ES', img: LANDSCAPE_PHOTOS[1] },
+        { title: 'Restored to Glory', meta: 'LIGHTING & GRADE · HOMIOT STUDIO', img: LANDSCAPE_PHOTOS[3] },
       ];
-
-      // Genera parejas coherentes Before (clay/wireframe) vs After (render final iluminado)
-      function makePair(item) {
-        const draw = (isAfter) => {
-          const c = document.createElement('canvas'); c.width = 1100; c.height = 660;
-          const ctx = c.getContext('2d');
-          const [c1, c2, c3] = isAfter ? item.afterBg : item.beforeBg;
-          const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-          g.addColorStop(0, c1); g.addColorStop(0.55, c2); g.addColorStop(1, c3);
-          ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-
-          // Suelo en perspectiva
-          ctx.fillStyle = isAfter ? 'rgba(0,0,0,0.34)' : 'rgba(0,0,0,0.22)';
-          ctx.fillRect(0, c.height * 0.72, c.width, c.height * 0.28);
-
-          // Luz diagonal de estudio en After
-          if (isAfter) {
-            const beam = ctx.createRadialGradient(c.width * 0.32, c.height * 0.22, 20, c.width * 0.45, c.height * 0.45, 520);
-            beam.addColorStop(0, 'rgba(255,255,255,0.42)'); beam.addColorStop(1, 'transparent');
-            ctx.fillStyle = beam; ctx.fillRect(0, 0, c.width, c.height);
-          }
-
-          // Objeto central compartido (exacta posición en Before y After para que el corte sea mágico)
-          const cx = c.width * 0.5, cy = c.height * 0.48;
-          ctx.save();
-          if (item.shape === 'sphere') {
-            const rad = 165;
-            if (isAfter) {
-              const sg = ctx.createRadialGradient(cx - 55, cy - 55, 14, cx, cy, rad);
-              sg.addColorStop(0, '#ecfdf5'); sg.addColorStop(0.45, '#34d399'); sg.addColorStop(1, '#022c22');
-              ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
-            } else {
-              ctx.strokeStyle = 'rgba(226,232,240,0.55)'; ctx.lineWidth = 1.6;
-              for (let a = -3; a <= 3; a++) {
-                ctx.beginPath(); ctx.ellipse(cx, cy, Math.abs(rad * Math.cos(a * 0.42)), rad, 0, 0, Math.PI * 2); ctx.stroke();
-                ctx.beginPath(); ctx.ellipse(cx, cy, rad, Math.abs(rad * Math.cos(a * 0.42)), 0, 0, Math.PI * 2); ctx.stroke();
-              }
-            }
-          } else if (item.shape === 'monolith') {
-            ctx.fillStyle = isAfter ? '#141416' : '#c8c4be';
-            ctx.fillRect(cx - 115, cy - 165, 230, 310);
-            ctx.strokeStyle = isAfter ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.28)'; ctx.lineWidth = 2;
-            ctx.strokeRect(cx - 115, cy - 165, 230, 310);
-            if (!isAfter) {
-              ctx.beginPath(); ctx.moveTo(cx - 115, cy - 165); ctx.lineTo(cx + 115, cy + 145);
-              ctx.moveTo(cx + 115, cy - 165); ctx.lineTo(cx - 115, cy + 145); ctx.stroke();
-            } else {
-              const glow = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy - 20, 150);
-              glow.addColorStop(0, 'rgba(251,146,60,0.75)'); glow.addColorStop(1, 'transparent');
-              ctx.fillStyle = glow; ctx.fillRect(cx - 115, cy - 165, 230, 310);
-            }
-          } else {
-            ctx.beginPath(); ctx.arc(cx, cy + 40, 160, Math.PI, 0); ctx.lineTo(cx + 160, cy + 150); ctx.lineTo(cx - 160, cy + 150); ctx.closePath();
-            ctx.fillStyle = isAfter ? '#0284c7' : '#71717a'; ctx.fill();
-            ctx.strokeStyle = isAfter ? '#e0f2fe' : 'rgba(255,255,255,0.45)'; ctx.lineWidth = isAfter ? 4 : 1.5; ctx.stroke();
-          }
-          ctx.restore();
-          return c.toDataURL('image/jpeg', 0.9);
-        };
-        return { before: draw(false), after: draw(true) };
-      }
-
-      const pairs = ITEMS.map(makePair);
+      const pairs = ITEMS.map((it) => ({ before: it.img, after: it.img }));
       let activeIdx = 0, vertical = false, pos = 50, lightTheme = true;
 
       const wrap = document.createElement('div');
@@ -777,7 +681,7 @@ export const GALLERIES_PRO_EFFECTS = [
         <h2 id="baTitle" style="margin:0;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(26px,3.6vw,44px);letter-spacing:-0.03em;text-align:center;"></h2>
         <div id="baBox" style="position:relative;width:min(90vw,820px);aspect-ratio:16/10;border-radius:16px;overflow:hidden;box-shadow:0 24px 65px rgba(0,0,0,0.22);user-select:none;touch-action:none;">
           <img id="baAfterImg" alt="After" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;" />
-          <img id="baBeforeImg" alt="Before" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;" />
+          <img id="baBeforeImg" alt="Before" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;filter:grayscale(100%) contrast(1.18) brightness(0.84);" />
           <span style="position:absolute;top:14px;left:14px;padding:4px 10px;border-radius:6px;background:rgba(15,15,18,0.58);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:600;pointer-events:none;">Before</span>
           <span style="position:absolute;top:14px;right:14px;padding:4px 10px;border-radius:6px;background:rgba(15,15,18,0.58);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:600;pointer-events:none;">After</span>
           <div id="baLine" style="position:absolute;background:rgba(255,255,255,0.92);pointer-events:none;box-shadow:0 0 12px rgba(0,0,0,0.35);"></div>
@@ -915,26 +819,7 @@ export const GALLERIES_PRO_EFFECTS = [
         },
       ];
 
-      const makeInteriorArt = ([c1, c2, c3], idx) => {
-        const c = document.createElement('canvas'); c.width = 960; c.height = 1080;
-        const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-        g.addColorStop(0, c3); g.addColorStop(0.55, c2); g.addColorStop(1, c1);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        // Composición arquitectónica limpia de luz y marcos
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        ctx.fillRect(c.width * 0.14, c.height * 0.12, c.width * 0.72, c.height * 0.48);
-        ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 3;
-        for (let r = 0; r < 2; r++) {
-          for (let col = 0; col < 3; col++) {
-            ctx.strokeRect(c.width * (0.2 + col * 0.21), c.height * (0.18 + r * 0.2), c.width * 0.17, c.height * 0.16);
-          }
-        }
-        ctx.fillStyle = 'rgba(0,0,0,0.12)';
-        ctx.beginPath(); ctx.arc(c.width * (0.5 + (idx - 1) * 0.12), c.height * 0.76, 210, 0, Math.PI * 2); ctx.fill();
-        return c.toDataURL('image/jpeg', 0.88);
-      };
-      const artUrls = SLIDES.map((s, i) => makeInteriorArt(s.art, i));
+      const artUrls = [PORTRAIT_PHOTOS[16], PORTRAIT_PHOTOS[18], PORTRAIT_PHOTOS[20]];
 
       let idx = 0, locked = false;
       const wrap = document.createElement('div');
@@ -1068,21 +953,12 @@ export const GALLERIES_PRO_EFFECTS = [
         },
       ];
 
-      const makeShot = (title, idx, [c1, c2]) => {
-        const c = document.createElement('canvas'); c.width = 560; c.height = 420;
-        const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-        g.addColorStop(0, c1); g.addColorStop(1, c2);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.beginPath(); ctx.arc(c.width * (0.35 + (idx % 3) * 0.16), c.height * 0.45, 130, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2;
-        ctx.strokeRect(20, 20, c.width - 40, c.height - 40);
-        ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.font = '800 26px Inter, system-ui, sans-serif';
-        ctx.fillText(`${title.split(' ')[0]} // 0${idx + 1}`, 36, c.height - 38);
-        return c.toDataURL('image/jpeg', 0.85);
-      };
-      const shotCache = FOLDERS.map((f) => f.pal.map((pair, idx) => makeShot(f.title, idx, pair)));
+      const shotCache = [
+        PORTRAIT_PHOTOS.slice(0, 6),
+        PORTRAIT_PHOTOS.slice(6, 12),
+        PORTRAIT_PHOTOS.slice(12, 18),
+        PORTRAIT_PHOTOS.slice(18, 24),
+      ];
 
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:absolute;inset:0;background:#080809;overflow-y:auto;padding:74px 28px 110px;display:flex;justify-content:center;';
@@ -1363,28 +1239,7 @@ export const GALLERIES_PRO_EFFECTS = [
         { num: '06', name: 'Crimson Motion', c1: '#450a0a', c2: '#991b1b', c3: '#f87171', accent: '#fecaca' },
       ];
 
-      // Genera arte panorámico limpio para cada slide (sin dependencias externas)
-      const makeSlideBg = (s, i) => {
-        const c = document.createElement('canvas'); c.width = 1280; c.height = 760;
-        const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-        g.addColorStop(0, s.c1); g.addColorStop(0.55, s.c2); g.addColorStop(1, s.c3);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        // Horizontes / ondas arquitectónicas de alto contraste
-        for (let k = 0; k < 4; k++) {
-          ctx.beginPath();
-          const y0 = c.height * (0.42 + k * 0.14);
-          ctx.moveTo(0, y0);
-          ctx.bezierCurveTo(c.width * 0.3, y0 - 90 + i * 18, c.width * 0.7, y0 + 95 - k * 25, c.width, y0 - 20);
-          ctx.lineTo(c.width, c.height); ctx.lineTo(0, c.height); ctx.closePath();
-          ctx.fillStyle = k % 2 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.08)';
-          ctx.fill();
-        }
-        const rg = ctx.createRadialGradient(c.width * 0.5, c.height * 0.35, 10, c.width * 0.5, c.height * 0.35, 420);
-        rg.addColorStop(0, s.accent + '66'); rg.addColorStop(1, 'transparent');
-        ctx.fillStyle = rg; ctx.fillRect(0, 0, c.width, c.height);
-        return c.toDataURL('image/jpeg', 0.88);
-      };
+      const makeSlideBg = (_s, i) => LANDSCAPE_PHOTOS[i % LANDSCAPE_PHOTOS.length];
 
       let targetP = 0.6, curP = 0.6;
       const maxP = SLIDES.length;
@@ -1513,30 +1368,7 @@ export const GALLERIES_PRO_EFFECTS = [
         { title: 'Make It Easy', body: 'Complejidad técnica invisible; experiencia natural para el usuario.', c1: '#14532d', c2: '#15803d', c3: '#86efac', accent: '#dcfce7' },
       ];
 
-      // Genera arte visual rico en dataURL para cada capítulo (sin depender de imágenes externas)
-      const makeArtUrl = (ch, idx) => {
-        const c = document.createElement('canvas'); c.width = 720; c.height = 640;
-        const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-        g.addColorStop(0, ch.c1); g.addColorStop(0.55, ch.c2); g.addColorStop(1, ch.c3);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        // Formas orgánicas escultóricas
-        for (let k = 0; k < 3; k++) {
-          const rx = (0.28 + ((idx * 17 + k * 29) % 48) / 100) * c.width;
-          const ry = (0.25 + ((idx * 23 + k * 31) % 45) / 100) * c.height;
-          const rad = 140 + k * 75;
-          const rg = ctx.createRadialGradient(rx, ry, 8, rx, ry, rad);
-          rg.addColorStop(0, ch.accent + 'aa'); rg.addColorStop(1, 'transparent');
-          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(rx, ry, rad, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(c.width * 0.52, c.height * 0.44, 150 + (idx % 3) * 28, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.16)';
-        ctx.font = '800 180px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(String(idx + 1).padStart(2, '0'), c.width * 0.52, c.height * 0.46);
-        return c.toDataURL('image/jpeg', 0.88);
-      };
-      const urls = CHAPTERS.map((ch, i) => makeArtUrl(ch, i));
+      const urls = Array.from({ length: 10 }, (_, i) => ALL_PHOTOS[(i * 3) % ALL_PHOTOS.length]);
 
       let active = 2;
       let mx = 0, my = 0, cmx = 0, cmy = 0;

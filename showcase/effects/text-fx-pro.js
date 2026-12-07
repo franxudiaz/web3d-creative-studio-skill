@@ -879,10 +879,10 @@ export const TEXT_FX_PRO_EFFECTS = [
       const mkArrow = (side, pathD) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.style.cssText = `position:absolute;${side}:calc(50% - min(34vw,142px) - 20px);top:50%;transform:translateY(-50%);z-index:40;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.22);background:rgba(24,24,27,0.72);backdrop-filter:blur(8px);color:#ffffff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.2s,transform 0.2s;`;
-        b.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="${pathD}"/></svg>`;
-        b.onmouseenter = () => { b.style.background = 'rgba(255,255,255,0.18)'; };
-        b.onmouseleave = () => { b.style.background = 'rgba(24,24,27,0.72)'; };
+        b.style.cssText = `position:absolute;${side}:calc(50% - min(34vw,142px) - 18px);top:50%;transform:translateY(-50%) translateZ(150px);z-index:50;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.16);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#ffffff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:background 0.2s,transform 0.2s;`;
+        b.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="${pathD}"/></svg>`;
+        b.onmouseenter = () => { b.style.background = 'rgba(255,255,255,0.28)'; };
+        b.onmouseleave = () => { b.style.background = 'rgba(255,255,255,0.16)'; };
         return b;
       };
       const prevBtn = mkArrow('left', '15 18 9 12 15 6');
@@ -918,16 +918,17 @@ export const TEXT_FX_PRO_EFFECTS = [
           let rel = (i - active + n) % n;
           if (rel > n / 2) rel -= n;
           if (rel === 0) {
-            card.style.transform = 'translate3d(0, 0, 90px) scale(1)';
+            card.style.transform = 'translate3d(0, 0, 90px) rotateY(0deg) scale(1)';
             card.style.zIndex = '30';
-            card.style.filter = 'brightness(1)';
+            card.style.filter = 'blur(0px) brightness(1)';
             card.style.opacity = '1';
           } else {
             const x = rel > 0 ? spreadX : -spreadX;
-            card.style.transform = `translate3d(${x}px, 0, -140px) scale(0.76)`;
+            const rotY = rel > 0 ? -22 : 22;
+            card.style.transform = `translate3d(${x}px, 0, -140px) rotateY(${rotY}deg) scale(0.76)`;
             card.style.zIndex = '10';
-            card.style.filter = 'brightness(0.42)';
-            card.style.opacity = '0.9';
+            card.style.filter = 'blur(2.5px) brightness(0.55)';
+            card.style.opacity = '0.92';
           }
         });
         counter.textContent = `0${active + 1} / 0${n}`;

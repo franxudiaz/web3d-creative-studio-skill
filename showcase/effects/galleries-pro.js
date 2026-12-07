@@ -103,8 +103,8 @@ export const GALLERIES_PRO_EFFECTS = [
     desc: 'Port 1:1 de Arc Project Showcase: split 50/50 con visor vertical fluido a la izquierda, dial circular concéntrico con punto rojo activo a la derecha y botón central View project → (abre la web en proyectos web o trae la imagen al frente).',
     mount({ stage }) {
       const ITEMS = [
-        { title: 'Franxu Diaz', sub: '3D WebGL Portfolio · Live Web', type: 'web', url: 'https://franxudiaz.es/', fallbackImg: LANDSCAPE_PHOTOS[0] },
-        { title: 'Homiot IoT', sub: 'Smart Platform · Live Web', type: 'web', url: 'https://homiot.es/', fallbackImg: LANDSCAPE_PHOTOS[2] },
+        { title: 'Franxu Diaz', sub: '3D WebGL Portfolio · Live Web', type: 'web', url: 'https://franxudiaz.es/' },
+        { title: 'Homiot IoT', sub: 'Smart Platform · Live Web', type: 'web', url: 'https://homiot.es/' },
         { title: 'Redshift', sub: 'Motion / Digital Experience', type: 'image', img: PORTRAIT_PHOTOS[0] },
         { title: 'Forme', sub: 'Brand Identity / Packaging', type: 'image', img: PORTRAIT_PHOTOS[4] },
         { title: 'Heatwave', sub: 'Culture / Campaign', type: 'image', img: PORTRAIT_PHOTOS[7] },
@@ -126,16 +126,9 @@ export const GALLERIES_PRO_EFFECTS = [
         slot.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:hidden;will-change:transform;';
 
         if (item.type === 'web') {
-          // Fondo de respaldo mientras carga la web real
-          const bg = document.createElement('img');
-          bg.src = item.fallbackImg;
-          bg.alt = item.title;
-          bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.45) blur(4px);pointer-events:none;';
-          slot.appendChild(bg);
-
-          // Captura viva escalada a tamaño escritorio completo (sin interceptar scroll)
+          // Captura viva escalada a tamaño escritorio completo (sin foto ajena detrás)
           const iframeWrap = document.createElement('div');
-          iframeWrap.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;';
+          iframeWrap.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:#090b10;pointer-events:none;';
           const iframe = document.createElement('iframe');
           iframe.src = item.url;
           iframe.title = item.title;
@@ -177,14 +170,16 @@ export const GALLERIES_PRO_EFFECTS = [
       const lensSlots = ITEMS.map((item) => {
         const s = document.createElement('div');
         s.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:hidden;will-change:transform;';
-        const im = document.createElement('img');
-        im.src = item.type === 'web' ? item.fallbackImg : item.img;
-        im.alt = '';
-        im.draggable = false;
-        im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
-        const sc = document.createElement('div');
-        sc.style.cssText = 'position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.62) 0%,rgba(0,0,0,0.08) 38%,transparent 65%);pointer-events:none;';
-        s.append(im, sc);
+        if (item.type === 'image') {
+          const im = document.createElement('img');
+          im.src = item.img;
+          im.alt = '';
+          im.draggable = false;
+          im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
+          const sc = document.createElement('div');
+          sc.style.cssText = 'position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.62) 0%,rgba(0,0,0,0.08) 38%,transparent 65%);pointer-events:none;';
+          s.append(im, sc);
+        }
         lensRotor.appendChild(s);
         return s;
       });
@@ -428,8 +423,8 @@ export const GALLERIES_PRO_EFFECTS = [
           lastActive = actIdx;
           centerBtn.querySelector('.arc-btn-lbl').textContent = actItem.type === 'web' ? 'Visit site' : 'View project';
         }
-        // En webs en vivo ocultamos la lente en reposo para leer la web nítida; en imágenes encaja al 100% al frenar
-        lensWrap.style.opacity = actItem.type === 'web' ? (motion * 0.9).toFixed(3) : (motion > 0.008 ? '1' : '0');
+        // Mostrar la lente rotatoria solo durante el movimiento en proyectos de imagen
+        lensWrap.style.opacity = actItem.type === 'web' ? '0' : (motion > 0.008 ? '1' : '0');
 
         const stepAng = 0.27; // radianes entre proyectos en el arco
         ITEMS.forEach((_, i) => {

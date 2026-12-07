@@ -644,47 +644,137 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 10. CMS Folder Gallery (Carpetas 3D interactivas de las que salen las obras en abanico)
+  // 10. CMS Folder Gallery (1:1 carpetas editoriales crema/manila con abanico de fotos + vista abierta con ← ALL FOLDERS)
   {
     id: 'cms-folder-gallery',
-    name: 'CMS Folder Gallery (3D Folders)',
+    name: 'CMS Folder Gallery (Open a Folder)',
     category: 'scroll',
-    catLabel: 'Galería · Carpetas 3D',
+    catLabel: 'Galería · Carpetas Editorial 1:1',
     author: 'Miguel Recio',
-    desc: 'Proyectos agrupados en carpetas 3D interactivas: al pasar el ratón o tocar una carpeta, la tapa se abre en perspectiva y las tarjetas emergen en abanico.',
+    desc: 'Port 1:1 de CMS Folder Gallery: carpetas físicas color manila con pestaña de categoría, abanico de fotos al pasar el cursor y vista completa de galería al hacer clic con navegación "← ALL FOLDERS".',
     mount({ stage }) {
       const FOLDERS = [
-        { name: 'WebGL & Shaders', count: '12 obras', color: '#10b981', items: PROJECTS.slice(0, 3) },
-        { name: 'Brand & Editorial', count: '08 obras', color: '#38bdf8', items: PROJECTS.slice(2, 5) },
-        { name: '3D & Motion', count: '15 obras', color: '#f59e0b', items: PROJECTS.slice(3, 6) },
+        {
+          num: '01',
+          cat: 'WEBGL 3D',
+          title: 'FRANXU 3D STUDIO',
+          meta: 'Madrid, 2026 · 6 shots',
+          desc: 'Escenas WebGL, cursores GPGPU y transiciones fluidas calibradas a 60 FPS.',
+          pal: [['#064e3b', '#34d399'], ['#0f172a', '#38bdf8'], ['#134e4a', '#2dd4bf'], ['#052e16', '#4ade80'], ['#1e293b', '#94a3b8'], ['#042f2e', '#6ee7b7']],
+        },
+        {
+          num: '02',
+          cat: 'MONOCHROME',
+          title: 'STUDIO, BLACK AND WHITE',
+          meta: 'Valencia, 2026 · 6 shots',
+          desc: 'Claroscuro editorial, contraste alto y tipografía de precisión en blanco y negro.',
+          pal: [['#18181b', '#e4e4e7'], ['#27272a', '#a1a1aa'], ['#09090b', '#fafafa'], ['#3f3f46', '#d4d4d8'], ['#171717', '#e5e5e5'], ['#262626', '#f5f5f5']],
+        },
+        {
+          num: '03',
+          cat: 'IDENTITY',
+          title: 'HOMIOT SMART IOT',
+          meta: 'Barcelona, 2025 · 6 shots',
+          desc: 'Sistemas conectados, revelados Navier-Stokes y diseño de producto digital.',
+          pal: [['#172554', '#38bdf8'], ['#1e3a8a', '#818cf8'], ['#0c4a6e', '#7dd3fc'], ['#0f172a', '#60a5fa'], ['#1e1b4b', '#a5b4fc'], ['#082f49', '#22d3ee']],
+        },
+        {
+          num: '04',
+          cat: 'EDITORIAL',
+          title: 'SOLAR & ARCHIVE',
+          meta: 'Lisbon, 2025 · 6 shots',
+          desc: 'Paletas cálidas, fotografía arquitectónica y dirección de arte minimalista.',
+          pal: [['#7c2d12', '#fb923c'], ['#78350f', '#fbbf24'], ['#451a03', '#f59e0b'], ['#7f1d1d', '#f87171'], ['#431407', '#fdba74'], ['#713f12', '#fde047']],
+        },
       ];
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:48px;padding:32px;perspective:1000px;';
 
-      FOLDERS.forEach((f) => {
-        const folder = document.createElement('div');
-        folder.style.cssText = 'position:relative;width:220px;height:165px;cursor:pointer;transform-style:preserve-3d;';
-        folder.innerHTML = `
-          <div style="position:absolute;top:-16px;left:0;width:86px;height:22px;border-radius:10px 10px 0 0;background:${f.color};opacity:0.85;"></div>
-          <div style="position:absolute;inset:0;border-radius:0 14px 14px 14px;background:#111827;border:1px solid rgba(255,255,255,0.12);"></div>
-          ${f.items.map((it, k) => `<div class="fg-card" data-k="${k}" style="position:absolute;left:16px;right:16px;top:14px;height:118px;border-radius:10px;padding:10px;transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);${cardStyle(it)}"><div style="font-size:13px;font-weight:800;color:#fff;">${it.title}</div><div style="font-size:10px;color:${it.accent};">${it.cat}</div></div>`).join('')}
-          <div class="fg-lid" style="position:absolute;inset:0;border-radius:14px;background:linear-gradient(160deg,${f.color}dd,${f.color}88);border:1px solid rgba(255,255,255,0.28);transform-origin:bottom center;transition:transform 0.4s cubic-bezier(0.22,1,0.36,1);display:flex;flex-direction:column;justify-content:flex-end;padding:16px;box-shadow:0 20px 45px rgba(0,0,0,0.5);">
-            <div style="font-size:16px;font-weight:900;color:#05070b;">${f.name}</div>
-            <div style="font-size:11px;font-weight:700;color:rgba(5,7,11,0.72);">${f.count}</div>
+      const makeShot = (title, idx, [c1, c2]) => {
+        const c = document.createElement('canvas'); c.width = 560; c.height = 420;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+        g.addColorStop(0, c1); g.addColorStop(1, c2);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.arc(c.width * (0.35 + (idx % 3) * 0.16), c.height * 0.45, 130, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2;
+        ctx.strokeRect(20, 20, c.width - 40, c.height - 40);
+        ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.font = '800 26px Inter, system-ui, sans-serif';
+        ctx.fillText(`${title.split(' ')[0]} // 0${idx + 1}`, 36, c.height - 38);
+        return c.toDataURL('image/jpeg', 0.85);
+      };
+      const shotCache = FOLDERS.map((f) => f.pal.map((pair, idx) => makeShot(f.title, idx, pair)));
+
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#080809;overflow-y:auto;padding:74px 28px 110px;display:flex;justify-content:center;';
+      const inner = document.createElement('div');
+      inner.style.cssText = 'width:min(96vw,1120px);';
+      wrap.appendChild(inner);
+      stage.appendChild(wrap);
+
+      function renderGrid() {
+        inner.innerHTML = `
+          <div style="font-size:10.5px;letter-spacing:0.2em;color:#94a3b8;text-transform:uppercase;margin-bottom:10px;">CMS FOLDER GALLERY</div>
+          <h1 style="margin:0 0 26px;font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:clamp(42px,7.5vw,92px);line-height:0.92;letter-spacing:-0.04em;text-transform:uppercase;">
+            <span style="color:#f5f5f4;display:block;">OPEN A</span>
+            <span style="color:#e63926;display:block;">FOLDER.</span>
+          </h1>
+          <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:14px;margin-bottom:28px;font-size:11px;letter-spacing:0.16em;color:#94a3b8;text-transform:uppercase;">LIVE · ${FOLDERS.length} SHOOTS — HOVER OR TAP A FOLDER</div>
+          <div id="fgGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;"></div>
+        `;
+        const grid = inner.querySelector('#fgGrid');
+
+        FOLDERS.forEach((f, fi) => {
+          const shots = shotCache[fi];
+          const card = document.createElement('div');
+          card.style.cssText = 'position:relative;padding-top:26px;cursor:pointer;user-select:none;';
+          card.innerHTML = `
+            <div style="position:absolute;top:0;left:0;height:28px;padding:0 16px;border-radius:10px 10px 0 0;background:#d6cfc4;color:#52504c;font-size:10px;font-weight:800;letter-spacing:0.14em;display:inline-flex;align-items:center;">${f.cat}</div>
+            <div style="position:relative;border-radius:0 14px 14px 14px;background:#d6cfc4;padding:14px 14px 0;overflow:visible;">
+              <div style="position:relative;height:118px;">
+                <img class="fg-p0" src="${shots[1]}" alt="" style="position:absolute;left:6%;top:12px;width:54%;height:104px;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.35);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+                <img class="fg-p1" src="${shots[2]}" alt="" style="position:absolute;right:6%;top:10px;width:54%;height:104px;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.35);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+                <img class="fg-p2" src="${shots[0]}" alt="" style="position:absolute;left:18%;top:4px;width:64%;height:112px;object-fit:cover;border-radius:8px;box-shadow:0 14px 30px rgba(0,0,0,0.45);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+              </div>
+              <div style="position:relative;z-index:5;margin:0 -14px;padding:18px 18px 16px;border-radius:14px;background:#ebe5dc;border-top:1px solid rgba(255,255,255,0.65);box-shadow:0 -8px 20px rgba(0,0,0,0.12);">
+                <div style="font-size:12px;font-weight:800;color:#e63926;font-family:monospace;margin-bottom:6px;">${f.num}</div>
+                <div style="font-size:22px;font-weight:900;letter-spacing:-0.03em;line-height:1.05;color:#111111;min-height:46px;">${f.title}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11.5px;color:#57534e;">
+                  <span>${f.meta}</span>
+                  <span style="font-size:16px;font-weight:800;color:#111111;">↗</span>
+                </div>
+              </div>
+            </div>
+          `;
+          const fan = (on) => {
+            card.querySelector('.fg-p0').style.transform = on ? 'translate(-14px, -26px) rotate(-9deg)' : 'none';
+            card.querySelector('.fg-p1').style.transform = on ? 'translate(14px, -24px) rotate(9deg)' : 'none';
+            card.querySelector('.fg-p2').style.transform = on ? 'translateY(-34px) scale(1.04)' : 'none';
+          };
+          card.onmouseenter = () => fan(true);
+          card.onmouseleave = () => fan(false);
+          card.onclick = () => renderFolderDetail(fi);
+          grid.appendChild(card);
+        });
+      }
+
+      function renderFolderDetail(fi) {
+        const f = FOLDERS[fi];
+        const shots = shotCache[fi];
+        wrap.scrollTop = 0;
+        inner.innerHTML = `
+          <button id="fgBack" type="button" style="border:none;background:transparent;color:#cbd5e1;font-size:12px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer;padding:6px 0 18px;display:inline-flex;align-items:center;gap:8px;">← ALL FOLDERS</button>
+          <div style="font-size:11px;letter-spacing:0.18em;color:#e63926;font-weight:700;text-transform:uppercase;margin-bottom:6px;">${f.cat}</div>
+          <h1 style="margin:0 0 10px;font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:clamp(34px,6vw,74px);line-height:0.96;letter-spacing:-0.03em;color:#ffffff;">${f.title}</h1>
+          <div style="font-size:13px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">${f.meta}</div>
+          <p style="font-size:13.5px;color:#94a3b8;margin:0 0 28px;max-width:560px;">${f.desc}</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+            ${shots.map((src, i) => `<div style="border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);aspect-ratio:4/3;"><img src="${src}" alt="${f.title} ${i + 1}" style="width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.4s ease;" onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'"/></div>`).join('')}
           </div>
         `;
-        const open = (on) => {
-          folder.querySelector('.fg-lid').style.transform = on ? 'rotateX(-34deg)' : 'rotateX(0deg)';
-          folder.querySelectorAll('.fg-card').forEach((c, k) => {
-            c.style.transform = on ? `translateY(${-58 - k * 14}px) translateX(${(k - 1) * 28}px) rotate(${(k - 1) * 9}deg)` : 'none';
-          });
-        };
-        folder.onmouseenter = () => open(true);
-        folder.onmouseleave = () => open(false);
-        folder.onclick = () => open(folder.querySelector('.fg-lid').style.transform === 'rotateX(0deg)' || !folder.querySelector('.fg-lid').style.transform);
-        wrap.appendChild(folder);
-      });
-      stage.appendChild(wrap);
+        inner.querySelector('#fgBack').onclick = renderGrid;
+      }
+
+      renderGrid();
       return () => { wrap.remove(); };
     },
   },

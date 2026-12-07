@@ -560,14 +560,14 @@ export const GALLERIES_PRO_EFFECTS = [
           for (let s = 0; s < SLICES_PER_IMG; s++) {
             const sliceIdx = imgIdx * SLICES_PER_IMG + s;
             const deg = sliceIdx * SLICE_ANGLE;
-            // Pequeño espacio limpio entre imágenes (bordes externos recortados) y solape interno sin costuras
-            const isLeftEdge = s === 0;
-            const isRightEdge = s === SLICES_PER_IMG - 1;
-            const gapTrim = 0.28;
-            const w = SLICE_W + (isLeftEdge || isRightEdge ? -gapTrim : 0.22);
-            const xShift = isLeftEdge ? gapTrim * 0.5 : isRightEdge ? -gapTrim * 0.5 : 0;
+            // Todas las 4 tiras internas se solapan (+0.25cqw) para cero costuras;
+            // solo los bordes externos de cada imagen (s=0 y s=3) llevan clip-path para el hueco entre fotos.
+            const w = SLICE_W + 0.25;
+            const isLeft = isBack ? s === SLICES_PER_IMG - 1 : s === 0;
+            const isRight = isBack ? s === 0 : s === SLICES_PER_IMG - 1;
+            const clip = isLeft ? 'clip-path:inset(0 0 0 0.28cqw);' : isRight ? 'clip-path:inset(0 0.28cqw 0 0);' : '';
             const slice = document.createElement('div');
-            slice.style.cssText = `position:absolute;left:${-w / 2 + xShift}cqw;top:${-HEIGHT_CQW / 2}cqw;width:${w}cqw;height:${HEIGHT_CQW}cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(${deg}deg) translateZ(${RADIUS_CQW}cqw)${isBack ? ' rotateY(180deg)' : ''};`;
+            slice.style.cssText = `position:absolute;left:${-w / 2}cqw;top:${-HEIGHT_CQW / 2}cqw;width:${w}cqw;height:${HEIGHT_CQW}cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(${deg}deg) translateZ(${RADIUS_CQW}cqw)${isBack ? ' rotateY(180deg)' : ''};${clip}`;
             const inner = document.createElement('div');
             const leftOff = isBack ? -(SLICES_PER_IMG - 1 - s) * SLICE_W : -s * SLICE_W;
             inner.style.cssText = `position:absolute;top:0;height:100%;left:${leftOff}cqw;width:${FULL_IMG_W}cqw;background-image:url("${url}");background-size:cover;background-position:center;`;

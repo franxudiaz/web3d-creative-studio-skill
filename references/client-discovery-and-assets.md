@@ -77,3 +77,14 @@ Use this internal cheat sheet to translate the user's plain-language answers int
 | **Restaurante / Gastronomía** | Warm dark `#141210` or linen `#f5f0e8` + terracotta/gold; Editorial Serif + clean Sans | Full-bleed food photography, smooth menu tabs, subtle parallax, sticky "Reservar mesa" button | Heavy WebGL backgrounds competing with food photos |
 | **Portfolio creativo / Estudio / Marca Tech** | Deep obsidian `#07080c` + 1 signature accent; `Syne` / `Space Grotesk` + `Inter` + `JetBrains Mono` | Signature WebGL/GLSL hero, 3 KB curly or GPGPU cursor, Lenis scrollytelling, shader carousel, 3D showcases | Stacking 4 competing loud effects in the same viewport |
 | **SaaS / App / E-commerce moderno** | Clean dark or bright minimal + sharp brand accent; `Geist` / `Plus Jakarta Sans` | Crisp bento grid, clean glassmorphism, magnetic CTAs, optional lightweight 3D product hero (Organimo style) | Blocking first paint with long preloaders or hiding pricing/CTAs |
+
+
+---
+
+## Local Business 3D Interactive Architecture (Beauty / Wellness / Showroom Blueprint)
+When a local business wants a Tier 3 flagship experience without sacrificing conversions:
+- **Scroll-Guided 3D Product/Space Journey**: Load a Meshopt-compressed `.glb` centerpiece (e.g. treatment table, salon chair, architectural object) and drive camera waypoints + callout cards with scroll progress.
+- **Live Lighting Mood Switcher**: Offer 2–3 curated lighting moods (e.g. `Amber` warm, `Zen` sage, `Studio` crisp ivory) that tint both the 3D scene lights and the CSS accent tokens simultaneously.
+- **Section Rail Navigation**: Add a minimal fixed vertical section rail on desktop so visitors can jump directly to Services, Gallery, 3D Tour, or Booking.
+- **Zero-Friction Booking Modal (WhatsApp / Direct Call)**: Pair every primary CTA with a lightweight modal that lets the visitor pick a service + preferred time slot and opens a pre-filled `https://wa.me/...` message in one tap.
+- **Interactive 3D Logo Finale**: Place a `particle-logo-3d` (transparent PNG → 3D sculpted particle monogram) in the Contact/Footer section with `IntersectionObserver` pause so it uses `0%` GPU until scrolled into view.

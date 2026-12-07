@@ -700,4 +700,491 @@ export const TRANSITIONS_RINGS_EFFECTS = [
       return () => {};
     },
   },
+
+  // 8. 3D Bevel Particle Logo from PNG (Three.js Instanced + Chamfer Distance Relief)
+  {
+    id: 'particle-logo-3d',
+    name: '3D Bevel Particle Logo (PNG)',
+    category: 'transitions',
+    catLabel: 'Logo 3D · Three.js Partículas',
+    author: 'Filip Zrnzevic / Franxu Diaz',
+    desc: 'Convierte cualquier logo PNG transparente sin fondo en una escultura 3D interactiva de partículas con relieve abombado (Chamfer Distance Transform), iluminación direccional claroscuro y repulsión al cursor/dedo. ⚠️ Requiere PNG sin fondo.',
+    mount({ stage, extraControls }) {
+      const PARTICLE_VERTEX = `
+        precision highp float;
+        attribute vec3 position;
+        attribute vec2 uv;
+        attribute float pindex;
+        attribute vec3 offset;
+        attribute float angle;
+        attribute float shade;
+
+        uniform mat4 modelViewMatrix;
+        uniform mat4 projectionMatrix;
+        uniform float uTime, uRandom, uDepth, uSize;
+        uniform vec2 uTextureSize, uMouse;
+        uniform sampler2D uTouch;
+        uniform float uMouseSize, uMouseForce, uIdleMovement, uIdleSpeed, uIdleIntensity;
+
+        varying vec2 vUv;
+        varying float vGrey;
+        varying float vDistance;
+
+        float random(float n) { return fract(sin(n) * 43758.5453123); }
+        vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
+
+        float snoise_1_2(vec2 v) {
+          const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+          vec2 i = floor(v + dot(v, C.yy));
+          vec2 x0 = v - i + dot(i, C.xx);
+          vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+          vec4 x12 = x0.xyxy + C.xxzz;
+          x12.xy -= i1;
+          i = mod289(i);
+          vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+          vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+          m = m * m; m = m * m;
+          vec3 x = 2.0 * fract(p * C.www) - 1.0;
+          vec3 h = abs(x) - 0.5;
+          vec3 ox = floor(x + 0.5);
+          vec3 a0 = x - ox;
+          m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+          vec3 g;
+          g.x = a0.x * x0.x + h.x * x0.y;
+          g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+          return 130.0 * dot(m, g);
+        }
+
+        float easeExpoOut(float t) { return t == 1.0 ? 1.0 : 1.0 - pow(2.0, -10.0 * t); }
+
+        void main() {
+          vUv = uv;
+          vGrey = shade;
+
+          vec2 puv = offset.xy / uTextureSize;
+          vec3 displaced = offset;
+
+          displaced.xy += vec2(random(pindex) - 0.5, random(offset.x + pindex) - 0.5) * uRandom;
+          float rndz = random(pindex) + snoise_1_2(vec2(pindex * 0.1, uTime * 0.1));
+          displaced.z += rndz * (random(pindex) * 1.4 * uDepth);
+
+          float t = texture2D(uTouch, puv).r;
+          displaced.z += t * 14.0 * rndz;
+          displaced.x += cos(angle) * t * 14.0 * rndz;
+          displaced.y += sin(angle) * t * 14.0 * rndz;
+
+          if (uIdleMovement > 0.0) {
+            float idleTime = uTime * uIdleSpeed;
+            float n1 = snoise_1_2(vec2(pindex * 0.01, idleTime * 0.1));
+            float n2 = snoise_1_2(vec2(pindex * 0.02, idleTime * 0.15 + 100.0));
+            float n3 = snoise_1_2(vec2(pindex * 0.03, idleTime * 0.05 + 300.0));
+            float breathe = sin(idleTime * 0.2 + pindex * 0.01) * 0.5 + 0.5;
+            float calmMask = 1.0 - min(1.0, t * 2.0);
+            displaced.x += n1 * uIdleIntensity * uIdleMovement * calmMask;
+            displaced.y += n2 * uIdleIntensity * uIdleMovement * calmMask;
+            displaced.z += n3 * uIdleIntensity * 2.0 * uIdleMovement * breathe * calmMask;
+          }
+
+          vec2 mousePx = uMouse * uTextureSize;
+          float dist = distance(offset.xy, mousePx);
+          vDistance = dist;
+
+          if (dist < uMouseSize) {
+            float forceFactor = 1.0 - dist / uMouseSize;
+            float easedForce = easeExpoOut(forceFactor) * uMouseForce;
+            vec2 diff = offset.xy - mousePx;
+            vec2 dir = length(diff) > 0.001 ? normalize(diff) : vec2(cos(angle), sin(angle));
+            float uniqueness = snoise_1_2(vec2(pindex * 0.1, uTime * 0.2));
+            float organicFactor = 0.8 + uniqueness * 0.4;
+            displaced.x += dir.x * easedForce * 11.0 * organicFactor;
+            displaced.y += dir.y * easedForce * 11.0 * organicFactor;
+            float zForce = easedForce * 18.0 * rndz * organicFactor;
+            float centerFactor = 1.0 - min(1.0, dist / (uMouseSize * 0.5));
+            displaced.z += zForce * (0.5 + centerFactor * 0.5);
+          }
+
+          float sizePulse = snoise_1_2(vec2(uTime * 0.32, pindex) * 0.4) * 0.14 + 1.0;
+          float psize = mix(0.28, 1.38, pow(shade, 1.2)) * sizePulse * uSize;
+
+          vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
+          mvPosition.xyz += position * psize;
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `;
+
+      const PARTICLE_FRAGMENT = `
+        precision highp float;
+        uniform float uMouseSize, uGlowStrength;
+        varying vec2 vUv;
+        varying float vGrey;
+        varying float vDistance;
+        void main() {
+          float dist = 0.5 - distance(vUv, vec2(0.5));
+          float circle = smoothstep(0.0, 0.09, dist);
+          if (circle < 0.02) discard;
+          float lum = vGrey;
+          float mouseProximity = 1.0 - min(1.0, vDistance / uMouseSize);
+          lum = clamp(lum + mouseProximity * uGlowStrength * 0.18, 0.0, 1.0);
+          gl_FragColor = vec4(vec3(lum), circle * clamp(0.45 + lum * 0.55, 0.0, 1.0));
+        }
+      `;
+
+      function computeBevelShading(alphaData, w, h, threshold) {
+        const total = w * h;
+        const dist = new Float32Array(total);
+        const INF = 1e6;
+        for (let i = 0; i < total; i++) dist[i] = alphaData[i * 4 + 3] > threshold ? INF : 0;
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            let d = dist[idx];
+            if (d === 0) continue;
+            if (x > 0) d = Math.min(d, dist[idx - 1] + 1);
+            if (y > 0) d = Math.min(d, dist[idx - w] + 1);
+            if (x > 0 && y > 0) d = Math.min(d, dist[idx - w - 1] + 1.414);
+            if (x < w - 1 && y > 0) d = Math.min(d, dist[idx - w + 1] + 1.414);
+            dist[idx] = d;
+          }
+        }
+        for (let y = h - 1; y >= 0; y--) {
+          for (let x = w - 1; x >= 0; x--) {
+            const idx = y * w + x;
+            let d = dist[idx];
+            if (d === 0) continue;
+            if (x < w - 1) d = Math.min(d, dist[idx + 1] + 1);
+            if (y < h - 1) d = Math.min(d, dist[idx + w] + 1);
+            if (x < w - 1 && y < h - 1) d = Math.min(d, dist[idx + w + 1] + 1.414);
+            if (x > 0 && y < h - 1) d = Math.min(d, dist[idx + w - 1] + 1.414);
+            dist[idx] = d;
+          }
+        }
+
+        let maxDist = 1;
+        for (let i = 0; i < total; i++) if (dist[i] < INF && dist[i] > maxDist) maxDist = dist[i];
+        const heightMap = new Float32Array(total);
+        for (let i = 0; i < total; i++) {
+          const norm = Math.min(1, dist[i] / Math.max(maxDist * 0.72, 2.5));
+          heightMap[i] = Math.sqrt(Math.max(0, 1 - (1 - norm) * (1 - norm)));
+        }
+
+        const lLen = Math.hypot(-0.58, 0.68, 0.45);
+        const Lx = -0.58 / lLen, Ly = 0.68 / lLen, Lz = 0.45 / lLen;
+        const hLen = Math.hypot(Lx, Ly, Lz + 1);
+        const Hx = Lx / hLen, Hy = Ly / hLen, Hz = (Lz + 1) / hLen;
+        const shadeMap = new Float32Array(total);
+        const slopeStrength = 3.2;
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            if (alphaData[idx * 4 + 3] <= threshold) continue;
+            const hL = x > 0 ? heightMap[idx - 1] : 0;
+            const hR = x < w - 1 ? heightMap[idx + 1] : 0;
+            const hD = y > 0 ? heightMap[idx - w] : 0;
+            const hU = y < h - 1 ? heightMap[idx + w] : 0;
+            let nx = (hL - hR) * slopeStrength, ny = (hD - hU) * slopeStrength, nz = 1.0;
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            nx /= nLen; ny /= nLen; nz /= nLen;
+            const u = x / Math.max(w - 1, 1), v = y / Math.max(h - 1, 1);
+            const spot = Math.max(0.22, Math.min(1.0, 1.12 - Math.hypot(u - 0.34, v - 0.68) * 1.05));
+            const diff = Math.max(0, nx * Lx + ny * Ly + nz * Lz);
+            const spec = Math.pow(Math.max(0, nx * Hx + ny * Hy + nz * Hz), 10.0) * 0.45;
+            const lit = (0.12 + diff * 0.72 + spec) * (0.45 + 0.55 * spot) * (0.52 + 0.48 * heightMap[idx]);
+            shadeMap[idx] = Math.max(0.14, Math.min(1.0, lit * 1.18));
+          }
+        }
+        return { heightMap, shadeMap };
+      }
+
+      // Silueta demo transparente por defecto (monograma FX + anillo)
+      function createDefaultLogoCanvas() {
+        const off = document.createElement('canvas');
+        off.width = 520;
+        off.height = 320;
+        const c = off.getContext('2d');
+        c.clearRect(0, 0, off.width, off.height);
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 22;
+        c.beginPath();
+        c.arc(260, 160, 126, 0, Math.PI * 2);
+        c.stroke();
+        c.fillStyle = '#ffffff';
+        c.font = '800 132px "Playfair Display", Georgia, serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('FX', 260, 168);
+        return off;
+      }
+
+      const isMobile = innerWidth < 640;
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.5 : 2));
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setClearColor(0x05070b, 1);
+      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+      stage.appendChild(renderer.domElement);
+
+      const note = document.createElement('div');
+      note.className = 'no-pointer';
+      note.style.cssText = 'position:absolute;left:50%;bottom:135px;transform:translateX(-50%);text-align:center;font-size:12px;color:rgba(226,232,240,0.78);background:rgba(9,13,21,0.72);border:1px solid rgba(52,211,153,0.35);padding:7px 14px;border-radius:999px;backdrop-filter:blur(10px);max-width:90vw;';
+      note.innerHTML = '⚠️ <strong>Requiere PNG transparente sin fondo</strong> · Mueve el cursor/dedo o sube tu logo abajo';
+      stage.appendChild(note);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1, 1000);
+      camera.position.set(0, 0, 240);
+
+      const touchCanvas = document.createElement('canvas');
+      const touchCtx = touchCanvas.getContext('2d');
+      let touchTexture = null;
+      let particlesMesh = null;
+      let uniforms = null;
+      let imageWidth = isMobile ? 145 : 195;
+      let imageHeight = 120;
+
+      function buildParticlesFromSource(src) {
+        if (particlesMesh) {
+          scene.remove(particlesMesh);
+          particlesMesh.geometry.dispose();
+          particlesMesh.material.dispose();
+          particlesMesh = null;
+        }
+        if (touchTexture) { touchTexture.dispose(); touchTexture = null; }
+
+        const srcW = src.naturalWidth || src.width || 520;
+        const srcH = src.naturalHeight || src.height || 320;
+        const aspect = srcW / Math.max(1, srcH);
+
+        imageWidth = isMobile ? 140 : 195;
+        imageHeight = Math.max(60, Math.min(220, Math.round(imageWidth / aspect)));
+
+        const fitDistH = (imageHeight * 1.65) / (2 * Math.tan(THREE.MathUtils.degToRad(21)));
+        const fitDistW = (imageWidth * 1.45) / (2 * Math.tan(THREE.MathUtils.degToRad(21)) * (camera.aspect || 1));
+        camera.position.z = Math.max(fitDistH, fitDistW, 180);
+
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = imageWidth;
+        sampleCanvas.height = imageHeight;
+        const sctx = sampleCanvas.getContext('2d');
+        sctx.scale(1, -1);
+        sctx.drawImage(src, 0, 0, imageWidth, -imageHeight);
+        const data = sctx.getImageData(0, 0, imageWidth, imageHeight).data;
+
+        touchCanvas.width = imageWidth;
+        touchCanvas.height = imageHeight;
+        touchCtx.fillStyle = 'black';
+        touchCtx.fillRect(0, 0, imageWidth, imageHeight);
+        touchTexture = new THREE.Texture(touchCanvas);
+        touchTexture.minFilter = THREE.LinearFilter;
+        touchTexture.magFilter = THREE.LinearFilter;
+        touchTexture.needsUpdate = true;
+
+        const total = imageWidth * imageHeight;
+        const alphaThreshold = 42;
+        const { heightMap, shadeMap } = computeBevelShading(data, imageWidth, imageHeight, alphaThreshold);
+
+        let numVisible = 0;
+        for (let i = 0; i < total; i++) if (data[i * 4 + 3] > alphaThreshold) numVisible++;
+
+        // Si el usuario subió un PNG opaco sin fondo transparente, avisamos visualmente
+        const opaqueRatio = numVisible / Math.max(1, total);
+        if (opaqueRatio > 0.92) {
+          note.innerHTML = '⚠️ <strong>Esta imagen no tiene fondo transparente</strong> — usa un PNG recortado sin fondo para ver el relieve 3D';
+          note.style.borderColor = 'rgba(245, 158, 11, 0.7)';
+        } else {
+          note.innerHTML = '⚠️ <strong>Requiere PNG transparente sin fondo</strong> · Mueve el cursor/dedo para repeler las partículas 3D';
+          note.style.borderColor = 'rgba(52, 211, 153, 0.35)';
+        }
+
+        const geometry = new THREE.InstancedBufferGeometry();
+        const positions = new THREE.BufferAttribute(new Float32Array([-0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, -0.5, 0]), 3);
+        const uvs = new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
+        geometry.setAttribute('position', positions);
+        geometry.setAttribute('uv', uvs);
+        geometry.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 2, 1, 2, 3, 1]), 1));
+
+        const indices = new Uint16Array(numVisible);
+        const offsets = new Float32Array(numVisible * 3);
+        const angles = new Float32Array(numVisible);
+        const shades = new Float32Array(numVisible);
+
+        for (let i = 0, j = 0; i < total; i++) {
+          if (data[i * 4 + 3] <= alphaThreshold) continue;
+          offsets[j * 3 + 0] = i % imageWidth;
+          offsets[j * 3 + 1] = Math.floor(i / imageWidth);
+          offsets[j * 3 + 2] = heightMap[i] * 8.5;
+          indices[j] = i;
+          angles[j] = Math.random() * Math.PI * 2;
+          shades[j] = shadeMap[i];
+          j++;
+        }
+
+        geometry.setAttribute('pindex', new THREE.InstancedBufferAttribute(indices, 1, false));
+        geometry.setAttribute('offset', new THREE.InstancedBufferAttribute(offsets, 3, false));
+        geometry.setAttribute('angle', new THREE.InstancedBufferAttribute(angles, 1, false));
+        geometry.setAttribute('shade', new THREE.InstancedBufferAttribute(shades, 1, false));
+
+        uniforms = {
+          uTime: { value: 0 },
+          uRandom: { value: 0.18 },
+          uDepth: { value: 2.8 },
+          uSize: { value: isMobile ? 1.15 : 1.08 },
+          uTextureSize: { value: new THREE.Vector2(imageWidth, imageHeight) },
+          uTouch: { value: touchTexture },
+          uMouse: { value: new THREE.Vector2(-5, -5) },
+          uMouseSize: { value: isMobile ? 34 : 42 },
+          uMouseForce: { value: 0.92 },
+          uIdleMovement: { value: 0.65 },
+          uIdleSpeed: { value: 0.85 },
+          uIdleIntensity: { value: 0.68 },
+          uGlowStrength: { value: 0.35 },
+        };
+
+        const material = new THREE.RawShaderMaterial({
+          uniforms,
+          vertexShader: PARTICLE_VERTEX,
+          fragmentShader: PARTICLE_FRAGMENT,
+          depthTest: false,
+          transparent: true,
+          blending: THREE.NormalBlending,
+        });
+
+        particlesMesh = new THREE.Mesh(geometry, material);
+        particlesMesh.position.set(-imageWidth / 2, -imageHeight / 2, 0);
+        scene.add(particlesMesh);
+      }
+
+      buildParticlesFromSource(createDefaultLogoCanvas());
+
+      // Botón para cargar cualquier PNG transparente sin fondo
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/png,image/webp,image/svg+xml';
+      fileInput.style.display = 'none';
+      stage.appendChild(fileInput);
+
+      const onFileChange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          buildParticlesFromSource(img);
+          URL.revokeObjectURL(url);
+        };
+        img.src = url;
+      };
+      fileInput.addEventListener('change', onFileChange);
+
+      if (extraControls) {
+        const uploadBtn = document.createElement('button');
+        uploadBtn.textContent = '🖼 Subir PNG sin fondo';
+        uploadBtn.onclick = () => fileInput.click();
+        const resetBtn = document.createElement('button');
+        resetBtn.textContent = '↺ Demo FX';
+        resetBtn.onclick = () => buildParticlesFromSource(createDefaultLogoCanvas());
+        extraControls.append(uploadBtn, resetBtn);
+      }
+
+      const targetMouse = new THREE.Vector2(-5, -5);
+      const mouse = new THREE.Vector2(-5, -5);
+      const lastMouse = new THREE.Vector2(-5, -5);
+      const raycaster = new THREE.Raycaster();
+      const zPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+      const hit = new THREE.Vector3();
+      const ndc = new THREE.Vector2();
+      let isHovering = false, isMouseMoving = false, moveTimeout = null;
+
+      const projectPointer = (clientX, clientY) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        if (raycaster.ray.intersectPlane(zPlane, hit)) {
+          targetMouse.set((hit.x + imageWidth / 2) / imageWidth, (hit.y + imageHeight / 2) / imageHeight);
+          isHovering = true;
+          isMouseMoving = true;
+          if (moveTimeout) clearTimeout(moveTimeout);
+          moveTimeout = setTimeout(() => { isMouseMoving = false; }, 120);
+        }
+      };
+
+      const onMouseMove = (e) => projectPointer(e.clientX, e.clientY);
+      const onLeave = () => { isHovering = false; isMouseMoving = false; targetMouse.set(-5, -5); };
+      addEventListener('mousemove', onMouseMove, { passive: true });
+      document.addEventListener('mouseleave', onLeave);
+
+      const onResize = () => {
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 640 ? 1.5 : 2));
+        renderer.setSize(innerWidth, innerHeight);
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+      };
+      addEventListener('resize', onResize);
+
+      let time = 0, raf = 0;
+      const animate = () => {
+        raf = requestAnimationFrame(animate);
+        if (!uniforms || !touchTexture) return;
+        time += 0.05;
+
+        const mouseSpeed = Math.hypot(targetMouse.x - lastMouse.x, targetMouse.y - lastMouse.y);
+        lastMouse.copy(targetMouse);
+
+        if (isHovering) {
+          const smooth = 0.14 * (1 - Math.min(0.75, mouseSpeed * 4));
+          if (mouse.x < -2) mouse.copy(targetMouse);
+          else { mouse.x += (targetMouse.x - mouse.x) * smooth; mouse.y += (targetMouse.y - mouse.y) * smooth; }
+        } else {
+          mouse.set(-5, -5);
+        }
+
+        touchCtx.fillStyle = 'rgba(0, 0, 0, 0.075)';
+        touchCtx.fillRect(0, 0, imageWidth, imageHeight);
+
+        if (isHovering && mouse.x >= -0.2 && mouse.x <= 1.2 && mouse.y >= -0.2 && mouse.y <= 1.2) {
+          const tx = mouse.x * imageWidth;
+          const ty = mouse.y * imageHeight;
+          const radius = uniforms.uMouseSize.value;
+          const intensity = isMouseMoving ? 0.65 + Math.min(1, mouseSpeed * 14) * 0.35 : 0.4;
+          const grad = touchCtx.createRadialGradient(tx, ty, 0, tx, ty, radius);
+          grad.addColorStop(0, `rgba(255,255,255,${intensity})`);
+          grad.addColorStop(0.35, `rgba(255,255,255,${intensity * 0.55})`);
+          grad.addColorStop(0.75, `rgba(255,255,255,${intensity * 0.15})`);
+          grad.addColorStop(1, 'rgba(255,255,255,0)');
+          touchCtx.fillStyle = grad;
+          touchCtx.beginPath();
+          touchCtx.arc(tx, ty, radius, 0, Math.PI * 2);
+          touchCtx.fill();
+        }
+        touchTexture.needsUpdate = true;
+
+        uniforms.uTime.value = time;
+        uniforms.uMouse.value.copy(mouse);
+        renderer.render(scene, camera);
+      };
+      animate();
+
+      return () => {
+        cancelAnimationFrame(raf);
+        if (moveTimeout) clearTimeout(moveTimeout);
+        removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseleave', onLeave);
+        removeEventListener('resize', onResize);
+        fileInput.removeEventListener('change', onFileChange);
+        if (particlesMesh) {
+          particlesMesh.geometry.dispose();
+          particlesMesh.material.dispose();
+        }
+        if (touchTexture) touchTexture.dispose();
+        renderer.dispose();
+        renderer.domElement.remove();
+        note.remove();
+        fileInput.remove();
+      };
+    },
+  },
 ];

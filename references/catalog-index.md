@@ -55,6 +55,7 @@
 | `fracture-ring` | Fracture Ring Loader | Pure CSS | Ultra-Low | Native | `L621-L634` |
 | `text-ring-3d` | 3D Rotating Text Ring | Pure CSS 3D | Ultra-Low | Native | `L636-L650` |
 | `skateboard-hop-loader` | Skateboard Hop Preloader | SVG + CSS | Ultra-Low | Native | `L652-L703` |
+| `particle-logo-3d` | 3D Bevel Particle Logo (PNG) *(requires transparent PNG)* | Three.js Instanced | Med | Touch Ready (Lite) | `L705-L1089` |
 
 ## 4. Scroll Worlds & Galleries (`showcase/effects/scroll-galleries-text.js`)
 

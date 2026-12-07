@@ -168,3 +168,17 @@ Couples a **3-sensor Physarum agent simulation** with a **2D Navier-Stokes fluid
 
 - **Gravitation Explosion / Fireball**: Pool 150–400 particles with `{ x, y, vx, vy, radius, alpha, color, drag }`; apply radial impulse on click (`vx = cos(angle) * speed`, `vy = sin(angle) * speed`), `globalCompositeOperation = 'lighter'` for fiery additive glow, and exponential velocity drag (`vx *= 0.96`).
 - **Ring Things**: Spawn expanding concentric rings on pointer move (`r += speed`, `alpha *= 0.93`) with HSL hue cycling (`hsl(${hue}, 90%, 60%)`) and semi-transparent fill fade (`rgba(0,0,0,0.12)`) for persistence trails.
+
+
+---
+
+## 9. Hybrid Dry-Brush 11-Bristle Cursor (Hero-Aware Pause)
+- **Pattern**: Combine a 40-point spring-damper curly trail (`spring = 0.4`, `friction = 0.5`) with **11 staggered brush bristles** (`offset -1.02..+1.02`, pre-allocated perpendicular normals for zero per-frame GC) that widen dynamically on fast swings and fade out smoothly when stationary.
+- **Hero Exclusion Rule (`0% CPU` inside Hero)**: When a page has an interactive WebGL Hero (e.g., Navier-Stokes reveal or Water Refraction), pass `enabled={!heroInView}` from an `IntersectionObserver` so the secondary brush cursor clears its canvas and pauses completely while the user is inside the Hero — avoiding competing pointer effects.
+
+## 10. 3D Sculpted Chiaroscuro Particle Logo from Any Transparent PNG
+- **Requirement**: Input **must be a transparent PNG (no background)** (`alpha > 42`). Warn the user if opaque ratio `> 92%`.
+- **Pipeline** (see `showcase/effects/transitions-rings.js#L705-L1089`):
+  1. Run a **2-pass Chamfer Distance Transform** over the alpha channel to compute exact pixel distance to stroke edges.
+  2. Convert normalized distance into a **quarter-circle 3D dome heightmap** (`sqrt(1 - (1 - norm)^2)`), bake into `offset.z`, and compute directional Blinn-Phong studio lighting (`shade` attribute) so lit ridges render as crisp large white dots and shaded undersides as fine dim dots.
+  3. Render via `THREE.InstancedBufferGeometry` + `RawShaderMaterial` with radial cursor repulsion, Z pop-out, `uTouch` trail canvas, and `IntersectionObserver` off-screen pause (`0%` idle GPU).

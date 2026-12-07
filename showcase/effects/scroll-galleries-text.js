@@ -1,45 +1,92 @@
+import { LANDSCAPE_PHOTOS } from './gallery-media.js';
+
 export const SCROLL_GALLERIES_TEXT_EFFECTS = [
-  // 1. 3D Image Transition on Wheel (soju22 / zYqNEKp)
+  // 1. 3D Image Transition on Wheel (soju22 / zYqNEKp — 24 teselas 3D formando fotos reales completas)
   {
     id: 'wheel-3d-image',
     name: '3D Wheel Image Transition',
     category: 'scroll',
     catLabel: 'Scroll · Transición 3D',
     author: 'Kevin Levron',
-    desc: 'Transición 3D por rueda de ratón donde una rejilla de teselas se eleva en espiral y gira para revelar la siguiente diapositiva.',
+    desc: 'Transición 3D por rueda de ratón donde una rejilla de 24 teselas que forman una imagen real completa se eleva en ola diagonal y gira 3D para revelar la siguiente fotografía.',
     mount({ stage, extraControls }) {
+      const COLS = 6, ROWS = 4;
       const slides = [
-        { title: '01 · ORBITAL', grad: 'linear-gradient(135deg,#064e3b,#0ea5e9)' },
-        { title: '02 · CYBER LAB', grad: 'linear-gradient(135deg,#312e81,#ec4899)' },
-        { title: '03 · SOLAR FLARE', grad: 'linear-gradient(135deg,#7c2d12,#f59e0b)' },
+        { title: '01 · NEON PULSE', img: LANDSCAPE_PHOTOS[6] },
+        { title: '02 · ORBITAL EARTH', img: LANDSCAPE_PHOTOS[1] },
+        { title: '03 · LUNAR BREAK', img: LANDSCAPE_PHOTOS[3] },
+        { title: '04 · CRIMSON HALO', img: LANDSCAPE_PHOTOS[5] },
+        { title: '05 · NIGHT SIGNAL', img: LANDSCAPE_PHOTOS[8] },
+        { title: '06 · DEEP COSMOS', img: LANDSCAPE_PHOTOS[0] },
       ];
+      // Precargar todas las imágenes para transiciones instantáneas
+      slides.forEach((s) => { const im = new Image(); im.src = s.img; });
+
       let idx = 0, busy = false;
       const wrap = document.createElement('div');
       wrap.className = 'center-demo';
-      wrap.innerHTML = `<div id="tileCard" style="width:min(540px,56vw);height:320px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr);gap:4px;perspective:900px"></div><p class="demo-sub">Gira la rueda del ratón o pulsa "Siguiente" para ver la transición 3D por teselas</p>`;
+      wrap.style.cssText = 'gap:18px;user-select:none;';
+      wrap.innerHTML = `
+        <div id="tileCard" style="width:min(760px,82vw);aspect-ratio:16/10;display:grid;grid-template-columns:repeat(${COLS},1fr);grid-template-rows:repeat(${ROWS},1fr);gap:3px;perspective:1100px;cursor:pointer;"></div>
+        <div id="tileTitle" style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.18em;color:#e2e8f0;text-transform:uppercase;">${slides[0].title}</div>
+        <p class="demo-sub" style="margin-top:-8px;">Gira la rueda del ratón, haz clic en la imagen o pulsa "Siguiente" para ver la transición 3D por teselas</p>
+      `;
       stage.appendChild(wrap);
       const grid = wrap.querySelector('#tileCard');
+      const titleEl = wrap.querySelector('#tileTitle');
       const tiles = [];
-      for (let i = 0; i < 24; i++) {
-        const d = document.createElement('div');
-        d.style.cssText = 'border-radius:6px;transition:transform 0.65s cubic-bezier(0.22,1,0.36,1),opacity 0.45s;background:' + slides[0].grad;
-        grid.appendChild(d); tiles.push(d);
-      }
-      const go = (dir) => {
-        if (busy) return; busy = true;
-        idx = (idx + dir + slides.length) % slides.length;
-        tiles.forEach((t, i) => {
-          const delay = ((i % 6) + Math.floor(i / 6)) * 32;
-          setTimeout(() => { t.style.transform = 'rotateY(90deg) translateZ(40px) scale(0.82)'; t.style.opacity = '0.2'; }, delay);
-          setTimeout(() => { t.style.background = slides[idx].grad; t.style.transform = 'rotateY(0deg) translateZ(0) scale(1)'; t.style.opacity = '1'; }, delay + 260);
-        });
-        setTimeout(() => { busy = false; }, 750);
+
+      const applySlideToTile = (el, col, row, imgUrl) => {
+        el.style.backgroundImage = `url("${imgUrl}")`;
+        el.style.backgroundSize = `${COLS * 100}% ${ROWS * 100}%`;
+        el.style.backgroundPosition = `${(col / (COLS - 1)) * 100}% ${(row / (ROWS - 1)) * 100}%`;
+        el.style.backgroundRepeat = 'no-repeat';
       };
-      const onWheel = (e) => go(e.deltaY > 0 ? 1 : -1);
+
+      for (let i = 0; i < COLS * ROWS; i++) {
+        const col = i % COLS;
+        const row = Math.floor(i / COLS);
+        const d = document.createElement('div');
+        d.style.cssText = 'border-radius:4px;transform-style:preserve-3d;box-shadow:0 10px 24px rgba(0,0,0,0.35);transition:transform 0.52s cubic-bezier(0.22,1,0.36,1),opacity 0.36s ease;will-change:transform,opacity;';
+        applySlideToTile(d, col, row, slides[0].img);
+        grid.appendChild(d);
+        tiles.push({ el: d, col, row });
+      }
+
+      const go = (dir) => {
+        if (busy) return;
+        busy = true;
+        idx = (idx + dir + slides.length) % slides.length;
+        const nextSlide = slides[idx];
+        const rotSign = dir >= 0 ? 1 : -1;
+
+        tiles.forEach(({ el, col, row }) => {
+          const order = dir >= 0 ? (col + row) : ((COLS - 1 - col) + (ROWS - 1 - row));
+          const delay = order * 34;
+          setTimeout(() => {
+            el.style.transform = `rotateY(${rotSign * 90}deg) rotateX(10deg) translateZ(52px) scale(0.84)`;
+            el.style.opacity = '0.15';
+          }, delay);
+          setTimeout(() => {
+            applySlideToTile(el, col, row, nextSlide.img);
+            el.style.transform = 'rotateY(0deg) rotateX(0deg) translateZ(0) scale(1)';
+            el.style.opacity = '1';
+          }, delay + 240);
+        });
+        titleEl.textContent = nextSlide.title;
+        setTimeout(() => { busy = false; }, 760);
+      };
+
+      grid.onclick = () => go(1);
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        if (Math.abs(e.deltaY) < 8) return;
+        go(e.deltaY > 0 ? 1 : -1);
+      };
       addEventListener('wheel', onWheel, { passive: true });
       const b = document.createElement('button'); b.textContent = 'Siguiente slide →'; b.onclick = () => go(1);
       extraControls.appendChild(b);
-      return () => removeEventListener('wheel', onWheel);
+      return () => { removeEventListener('wheel', onWheel); wrap.remove(); };
     },
   },
 

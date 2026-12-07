@@ -1057,7 +1057,13 @@ export const TRANSITIONS_RINGS_EFFECTS = [
         scene.add(particlesMesh);
       }
 
-      buildParticlesFromSource(createDefaultLogoCanvas());
+      const loadDefaultSangraciaLogo = () => {
+        const img = new Image();
+        img.onload = () => buildParticlesFromSource(img);
+        img.onerror = () => buildParticlesFromSource(createDefaultLogoCanvas());
+        img.src = './assets/sangracia-logo.png';
+      };
+      loadDefaultSangraciaLogo();
 
       // Botón para cargar cualquier PNG transparente sin fondo
       const fileInput = document.createElement('input');
@@ -1084,8 +1090,8 @@ export const TRANSITIONS_RINGS_EFFECTS = [
         uploadBtn.textContent = '🖼 Subir PNG sin fondo';
         uploadBtn.onclick = () => fileInput.click();
         const resetBtn = document.createElement('button');
-        resetBtn.textContent = '↺ Demo FX';
-        resetBtn.onclick = () => buildParticlesFromSource(createDefaultLogoCanvas());
+        resetBtn.textContent = '↺ Logo Sangracia';
+        resetBtn.onclick = () => loadDefaultSangraciaLogo();
         extraControls.append(uploadBtn, resetBtn);
       }
 
@@ -1112,9 +1118,16 @@ export const TRANSITIONS_RINGS_EFFECTS = [
         }
       };
 
+      let clickBurst = 0;
       const onMouseMove = (e) => projectPointer(e.clientX, e.clientY);
+      const onPointerDown = (e) => {
+        if (e.target.closest('aside, header, button')) return;
+        projectPointer(e.clientX, e.clientY);
+        clickBurst = 1.0;
+      };
       const onLeave = () => { isHovering = false; isMouseMoving = false; targetMouse.set(-5, -5); };
       addEventListener('mousemove', onMouseMove, { passive: true });
+      addEventListener('pointerdown', onPointerDown, { passive: true });
       document.addEventListener('mouseleave', onLeave);
 
       const onResize = () => {
@@ -1147,9 +1160,10 @@ export const TRANSITIONS_RINGS_EFFECTS = [
 
         if (isHovering && mouse.x >= -0.2 && mouse.x <= 1.2 && mouse.y >= -0.2 && mouse.y <= 1.2) {
           const tx = mouse.x * imageWidth;
-          const ty = mouse.y * imageHeight;
-          const radius = uniforms.uMouseSize.value;
-          const intensity = isMouseMoving ? 0.65 + Math.min(1, mouseSpeed * 14) * 0.35 : 0.4;
+          // Three.js Texture tiene flipY = true por defecto, así que Y=0 del canvas es la parte superior (v=1)
+          const ty = (1.0 - mouse.y) * imageHeight;
+          const radius = uniforms.uMouseSize.value * (1 + clickBurst * 0.45);
+          const intensity = Math.min(1, (isMouseMoving ? 0.65 + Math.min(1, mouseSpeed * 14) * 0.35 : 0.4) + clickBurst * 0.55);
           const grad = touchCtx.createRadialGradient(tx, ty, 0, tx, ty, radius);
           grad.addColorStop(0, `rgba(255,255,255,${intensity})`);
           grad.addColorStop(0.35, `rgba(255,255,255,${intensity * 0.55})`);
@@ -1160,6 +1174,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
           touchCtx.arc(tx, ty, radius, 0, Math.PI * 2);
           touchCtx.fill();
         }
+        clickBurst *= 0.86;
         touchTexture.needsUpdate = true;
 
         uniforms.uTime.value = time;
@@ -1172,6 +1187,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
         cancelAnimationFrame(raf);
         if (moveTimeout) clearTimeout(moveTimeout);
         removeEventListener('mousemove', onMouseMove);
+        removeEventListener('pointerdown', onPointerDown);
         document.removeEventListener('mouseleave', onLeave);
         removeEventListener('resize', onResize);
         fileInput.removeEventListener('change', onFileChange);

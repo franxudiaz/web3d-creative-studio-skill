@@ -334,13 +334,16 @@ export const GALLERIES_PRO_EFFECTS = [
       };
       scaleIframes();
 
+      let wheelLockUntil = 0;
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
         if (lbOpen) { closeLightbox(); return; }
-        target += e.deltaY * 0.0028;
-        clearTimeout(snapTimer);
-        snapTimer = setTimeout(() => { target = Math.round(target); }, 180);
+        if (Math.abs(e.deltaY) < 10) return;
+        const now = performance.now();
+        if (now < wheelLockUntil) return;
+        wheelLockUntil = now + 440;
+        target = Math.round(target) + (e.deltaY > 0 ? 1 : -1);
       };
 
       let dragging = false, downY = 0, startT = 0;
@@ -348,17 +351,24 @@ export const GALLERIES_PRO_EFFECTS = [
         if (e.target.closest('aside, button') || lbOpen) return;
         dragging = true;
         downY = e.clientY;
-        startT = target;
-        clearTimeout(snapTimer);
+        startT = Math.round(target);
       };
       const onMove = (e) => {
         if (!dragging) return;
-        target = startT - (e.clientY - downY) * 0.008;
+        const dy = e.clientY - downY;
+        // Limita el desplazamiento manual a ±1 proyecto para que un tirón rápido no salte mil
+        const offset = Math.max(-1, Math.min(1, -dy / 220));
+        target = startT + offset;
       };
-      const onUp = () => {
+      const onUp = (e) => {
         if (!dragging) return;
         dragging = false;
-        target = Math.round(target);
+        const dy = (e.clientY ?? downY) - downY;
+        if (Math.abs(dy) > 36) {
+          target = startT + (dy < 0 ? 1 : -1);
+        } else {
+          target = startT;
+        }
       };
       const onKey = (e) => {
         if (e.key === 'Escape' && lbOpen) closeLightbox();

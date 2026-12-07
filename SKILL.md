@@ -1,7 +1,7 @@
 ---
 name: web3d-creative-studio
 description: >-
-  Senior creative web & 3D interactive development playbook combining 43 live
+  Senior creative web & 3D interactive development playbook combining 44 live
   WebGL/GLSL shaders, GPGPU cursors, CSS-only 3D/scroll galleries, kinetic
   typography, ring preloaders, audio-reactive FX, PC/Mobile GPU guards, and
   Awwwards benchmarks. Includes a 4-layer token-saving architecture and a
@@ -66,7 +66,7 @@ Before declaring the website done, verify:
 
 ## Live Interactive Showcase Gallery (`showcase/`)
 
-Modular catalog of **43 live playable effects** at `showcase/index.html`, served on `http://localhost:5174/`.
+Modular catalog of **44 live playable effects** at `showcase/index.html`, served on `http://localhost:5174/`.
 When the user asks to browse or test effects:
 1. Start the server outside the sandbox as a daemon (if not already running):
    `node C:\Users\franx\.gemini\config\skills\web3d-creative-studio\showcase\server.mjs`

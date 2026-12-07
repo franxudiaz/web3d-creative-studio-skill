@@ -79,6 +79,7 @@
 | `tracking-eyes` | Tracking Eyes Widget | SVG + Pointer | Ultra-Low | Native | `L1047-L1075` |
 | `cinematic-intro-text` | Cinematic 3D Intro Text | Pure CSS 3D | Ultra-Low | Native | `L1077-L1135` |
 | `matrix-decrypt-text` | Matrix Decrypting Text | JS + CSS Glow | Ultra-Low | Native | `L1137-L1269` |
+| `titanium-glow-text` | Titanium Glow Text (SVG Filter) | SVG 8-Layer Filter | Ultra-Low | Native | `L1271-L1432` |
 
 ---
 

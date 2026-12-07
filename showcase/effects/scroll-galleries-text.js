@@ -1266,4 +1266,194 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       };
     },
   },
+
+  // 14. Titanium Glow Text (1:1 8-layer SVG feColorMatrix + feGaussianBlur)
+  {
+    id: 'titanium-glow-text',
+    name: 'Titanium Glow Text (SVG Filter)',
+    category: 'typography',
+    catLabel: 'Tipografía · SVG Glow 1:1',
+    desc: 'Efecto tipográfico 1:1 estilo Apple Titanium: filtro SVG de 8 capas (feGaussianBlur 4/9/19/30px + feColorMatrix + feOffset) combinado con una segunda línea en titanio metálico degradado. Haz clic en cada línea o edita las dos frases.',
+    mount({ stage, extraControls }) {
+      let line1 = 'FRANXU DIAZ';
+      let line2 = 'MAKE IT EASY';
+      let activeLine = 1; // 1 | 2 | 0 (ambas)
+
+      const PRESETS = [
+        {
+          n: 'Titanium Amber',
+          core: '#fffaf6',
+          m0: '1 0 0 0 0  0 0.98 0 0 0  0 0 0.965 0 0  0 0 0 0.8 0',
+          m1: '0.816 0 0 0 0  0 0.494 0 0 0  0 0 0.263 0 0  0 0 0 1 0',
+          m2: '1 0 0 0 0  0 0.667 0 0 0  0 0 0.365 0 0  0 0 0 0.65 0',
+          m3: '1 0 0 0 0  0 0.612 0 0 0  0 0 0.392 0 0  0 0 0 1 0',
+          m4: '0.455 0 0 0 0  0 0.165 0 0 0  0 0 0 0 0  0 0 0 1 0',
+          m5: '0.424 0 0 0 0  0 0.196 0 0 0  0 0 0.114 0 0  0 0 0 1 0',
+          m6: '0.212 0 0 0 0  0 0.11 0 0 0  0 0 0.075 0 0  0 0 0 1 0',
+        },
+        {
+          n: 'Emerald Franxu',
+          core: '#f0fdf7',
+          m0: '0.94 0 0 0 0  0 1 0 0 0  0 0 0.96 0 0  0 0 0 0.8 0',
+          m1: '0.08 0 0 0 0  0 0.82 0 0 0  0 0 0.56 0 0  0 0 0 1 0',
+          m2: '0.2 0 0 0 0  0 0.95 0 0 0  0 0 0.68 0 0  0 0 0 0.65 0',
+          m3: '0.1 0 0 0 0  0 0.85 0 0 0  0 0 0.6 0 0  0 0 0 1 0',
+          m4: '0.02 0 0 0 0  0 0.42 0 0 0  0 0 0.28 0 0  0 0 0 1 0',
+          m5: '0.02 0 0 0 0  0 0.35 0 0 0  0 0 0.22 0 0  0 0 0 1 0',
+          m6: '0.01 0 0 0 0  0 0.2 0 0 0  0 0 0.14 0 0  0 0 0 1 0',
+        },
+        {
+          n: 'Cyber Cyan',
+          core: '#f2fcff',
+          m0: '0.94 0 0 0 0  0 0.99 0 0 0  0 0 1 0 0  0 0 0 0.8 0',
+          m1: '0.1 0 0 0 0  0 0.72 0 0 0  0 0 0.98 0 0  0 0 0 1 0',
+          m2: '0.24 0 0 0 0  0 0.86 0 0 0  0 0 1 0 0  0 0 0 0.65 0',
+          m3: '0.12 0 0 0 0  0 0.68 0 0 0  0 0 1 0 0  0 0 0 1 0',
+          m4: '0.02 0 0 0 0  0 0.28 0 0 0  0 0 0.55 0 0  0 0 0 1 0',
+          m5: '0.02 0 0 0 0  0 0.24 0 0 0  0 0 0.45 0 0  0 0 0 1 0',
+          m6: '0.01 0 0 0 0  0 0.14 0 0 0  0 0 0.28 0 0  0 0 0 1 0',
+        },
+        {
+          n: 'Crimson Pulse',
+          core: '#fff5f5',
+          m0: '1 0 0 0 0  0 0.95 0 0 0  0 0 0.95 0 0  0 0 0 0.8 0',
+          m1: '0.95 0 0 0 0  0 0.22 0 0 0  0 0 0.26 0 0  0 0 0 1 0',
+          m2: '1 0 0 0 0  0 0.36 0 0 0  0 0 0.32 0 0  0 0 0 0.65 0',
+          m3: '0.98 0 0 0 0  0 0.26 0 0 0  0 0 0.28 0 0  0 0 0 1 0',
+          m4: '0.48 0 0 0 0  0 0.05 0 0 0  0 0 0.08 0 0  0 0 0 1 0',
+          m5: '0.4 0 0 0 0  0 0.06 0 0 0  0 0 0.08 0 0  0 0 0 1 0',
+          m6: '0.22 0 0 0 0  0 0.04 0 0 0  0 0 0.05 0 0  0 0 0 1 0',
+        },
+      ];
+      let preset = PRESETS[0];
+
+      const wrap = document.createElement('div');
+      wrap.className = 'center-demo';
+      wrap.style.cssText = 'position:absolute;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:24px;overflow:hidden;';
+
+      const filterId = 'titanium-glow-1';
+      wrap.innerHTML = `
+        <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+          <defs>
+            <filter id="${filterId}" color-interpolation-filters="sRGB" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="4, 4" result="blur4" />
+              <feGaussianBlur in="SourceGraphic" stdDeviation="19, 19" result="blur19" />
+              <feGaussianBlur in="SourceGraphic" stdDeviation="9, 9" result="blur9" />
+              <feGaussianBlur in="SourceGraphic" stdDeviation="30, 30" result="blur30" />
+              <feColorMatrix id="tgM0" in="blur4" result="c0" type="matrix" values="${preset.m0}" />
+              <feOffset in="c0" result="l0" dx="0" dy="0" />
+              <feColorMatrix id="tgM1" in="blur19" result="c1" type="matrix" values="${preset.m1}" />
+              <feOffset in="c1" result="l1" dx="0" dy="2" />
+              <feColorMatrix id="tgM2" in="blur9" result="c2" type="matrix" values="${preset.m2}" />
+              <feOffset in="c2" result="l2" dx="0" dy="2" />
+              <feColorMatrix id="tgM3" in="blur30" result="c3" type="matrix" values="${preset.m3}" />
+              <feOffset in="c3" result="l3" dx="0" dy="2" />
+              <feColorMatrix id="tgM4" in="blur30" result="c4" type="matrix" values="${preset.m4}" />
+              <feOffset in="c4" result="l4" dx="0" dy="16" />
+              <feColorMatrix id="tgM5" in="blur30" result="c5" type="matrix" values="${preset.m5}" />
+              <feOffset in="c5" result="l5" dx="0" dy="64" />
+              <feColorMatrix id="tgM6" in="blur30" result="c6" type="matrix" values="${preset.m6}" />
+              <feOffset in="c6" result="l6" dx="0" dy="64" />
+              <feColorMatrix in="blur30" result="c7" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.68 0" />
+              <feOffset in="c7" result="l7" dx="0" dy="64" />
+              <feMerge>
+                <feMergeNode in="l0" />
+                <feMergeNode in="l1" />
+                <feMergeNode in="l2" />
+                <feMergeNode in="l3" />
+                <feMergeNode in="l4" />
+                <feMergeNode in="l5" />
+                <feMergeNode in="l6" />
+                <feMergeNode in="l7" />
+                <feMergeNode in="l0" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+        </svg>
+        <div id="tgLine1" style="font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:clamp(36px,7.8vw,108px);letter-spacing:-0.03em;line-height:1.12;text-align:center;cursor:pointer;user-select:none;transition:opacity 0.35s ease;padding:24px 12px;margin:-24px 0;"></div>
+        <div id="tgLine2" style="font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:clamp(34px,7.2vw,100px);letter-spacing:-0.03em;line-height:1.12;text-align:center;cursor:pointer;user-select:none;transition:opacity 0.35s ease;padding:24px 12px;margin:-24px 0;"></div>
+        <p class="demo-sub" style="margin-top:34px;color:rgba(255,250,246,0.48);">Haz clic en cualquier línea para mover el foco luminoso · Edita las 2 frases abajo</p>
+      `;
+      stage.appendChild(wrap);
+
+      const el1 = wrap.querySelector('#tgLine1');
+      const el2 = wrap.querySelector('#tgLine2');
+
+      function applyStyle() {
+        el1.textContent = line1;
+        el2.textContent = line2;
+
+        const applyLine = (el, isGlow) => {
+          if (isGlow) {
+            el.style.filter = `url(#${filterId})`;
+            el.style.color = preset.core;
+            el.style.background = 'none';
+            el.style.webkitBackgroundClip = 'border-box';
+            el.style.webkitTextFillColor = preset.core;
+            el.style.transform = 'translateZ(0)';
+          } else {
+            el.style.filter = 'none';
+            el.style.color = 'transparent';
+            el.style.background = 'linear-gradient(180deg, #6d6661 0%, #cfc6be 100%)';
+            el.style.webkitBackgroundClip = 'text';
+            el.style.webkitTextFillColor = 'transparent';
+            el.style.transform = 'translateZ(0)';
+          }
+        };
+
+        applyLine(el1, activeLine === 1 || activeLine === 0);
+        applyLine(el2, activeLine === 2 || activeLine === 0);
+      }
+
+      function applyPreset(p) {
+        preset = p;
+        ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach((k, i) => {
+          const node = wrap.querySelector(`#tgM${i}`);
+          if (node) node.setAttribute('values', p[k]);
+        });
+        applyStyle();
+      }
+
+      el1.onclick = () => { activeLine = activeLine === 1 ? 0 : 1; applyStyle(); };
+      el2.onclick = () => { activeLine = activeLine === 2 ? 0 : 2; applyStyle(); };
+
+      applyPreset(preset);
+
+      if (extraControls) {
+        const makeInput = (val, ph, onChange) => {
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.value = val;
+          inp.placeholder = ph;
+          inp.maxLength = 34;
+          inp.style.cssText = 'width:48%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
+          inp.addEventListener('input', () => onChange(inp.value));
+          return inp;
+        };
+        const inp1 = makeInput(line1, 'Frase 1...', (v) => { line1 = v || 'FRANXU DIAZ'; applyStyle(); });
+        const inp2 = makeInput(line2, 'Frase 2...', (v) => { line2 = v || 'MAKE IT EASY'; applyStyle(); });
+        extraControls.append(inp1, inp2);
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.textContent = '⇄ Alternar Glow';
+        toggleBtn.onclick = () => { activeLine = activeLine === 1 ? 2 : activeLine === 2 ? 0 : 1; applyStyle(); };
+        extraControls.appendChild(toggleBtn);
+
+        PRESETS.forEach((p, idx) => {
+          const b = document.createElement('button');
+          b.textContent = p.n;
+          if (idx === 0) b.classList.add('active');
+          b.onclick = () => {
+            applyPreset(p);
+            extraControls.querySelectorAll('button').forEach((x) => { if (x !== toggleBtn) x.classList.remove('active'); });
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+      }
+
+      return () => { wrap.remove(); };
+    },
+  },
 ];

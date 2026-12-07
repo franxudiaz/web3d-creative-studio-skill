@@ -645,7 +645,7 @@ export const GALLERIES_PRO_EFFECTS = [
           <span style="position:absolute;top:14px;left:14px;padding:4px 10px;border-radius:6px;background:rgba(15,15,18,0.58);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:600;pointer-events:none;">Before</span>
           <span style="position:absolute;top:14px;right:14px;padding:4px 10px;border-radius:6px;background:rgba(15,15,18,0.58);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:600;pointer-events:none;">After</span>
           <div id="baLine" style="position:absolute;background:rgba(255,255,255,0.92);pointer-events:none;box-shadow:0 0 12px rgba(0,0,0,0.35);"></div>
-          <div id="baHandle" style="position:absolute;width:36px;height:36px;border-radius:50%;background:#ffffff;color:#111111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,0.35);pointer-events:none;transform:translate(-50%,-50%);">↔</div>
+          <div id="baHandle" style="position:absolute;width:38px;height:38px;border-radius:50%;background:#ffffff;color:#1f2937;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,0.35);pointer-events:none;transform:translate(-50%,-50%);"><svg id="baIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s;"><polyline points="9 18 3 12 9 6"/><polyline points="15 6 21 12 15 18"/></svg></div>
         </div>
         <div id="baThumbs" style="display:flex;gap:10px;align-items:center;margin-top:2px;"></div>
         <div id="baMeta" style="font-size:11px;letter-spacing:0.16em;font-weight:600;text-transform:uppercase;"></div>
@@ -679,7 +679,8 @@ export const GALLERIES_PRO_EFFECTS = [
 
       function syncPos() {
         box.style.cursor = vertical ? 'ns-resize' : 'ew-resize';
-        handleEl.textContent = vertical ? '↕' : '↔';
+        const icon = handleEl.querySelector('#baIcon');
+        if (icon) icon.style.transform = vertical ? 'rotate(90deg)' : 'none';
         if (vertical) {
           beforeImg.style.clipPath = `inset(0 0 ${100 - pos}% 0)`;
           lineEl.style.cssText = `position:absolute;left:0;right:0;top:${pos}%;height:1.5px;background:rgba(255,255,255,0.92);pointer-events:none;box-shadow:0 0 10px rgba(0,0,0,0.3);`;

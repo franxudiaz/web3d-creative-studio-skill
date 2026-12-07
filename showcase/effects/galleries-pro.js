@@ -495,16 +495,25 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 7. CMS Spin Gallery (1:1 Cilindro 3D continuo inclinado envolviendo titular gigante "Franxu" en Z=0)
+  // 7. CMS Spin Gallery (1:1 arquitectura exacta 3 capas z-index:1 atrás B&N / z-index:2 texto / z-index:3 frente color + 64 tiras curvas + drag con inercia)
   {
     id: 'cms-spin-gallery',
     name: 'CMS Spin Gallery (3D Ring)',
     category: 'scroll',
     catLabel: 'Galería · Cilindro 3D 1:1',
-    desc: 'Port 1:1 de CMS Spin Gallery: cinta cilíndrica 3D continua e inclinada que envuelve el titular gigante (la mitad trasera pasa en blanco y negro por detrás del texto y la delantera a todo color por delante).',
+    desc: 'Port 1:1 exacto de CMS Spin Gallery: 3 capas sincronizadas (mitad trasera en B&N tras el texto, titular gigante en z-index:2, mitad delantera a todo color por delante), 64 tiras curvas y arrastre con inercia (cursor grab).',
     mount({ stage, extraControls }) {
-      const N = 16;
-      let angle = 0, dir = -1, paused = false;
+      const IMAGES = 16;
+      const SLICES_PER_IMG = 4;
+      const TOTAL_SLICES = IMAGES * SLICES_PER_IMG; // 64 tiras curvas = cilindro suave sin aristas
+      const RADIUS_CQW = 41;
+      const HEIGHT_CQW = 15;
+      const SLICE_ANGLE = 360 / TOTAL_SLICES; // 5.625 deg
+      const FULL_IMG_W = (2 * Math.PI * RADIUS_CQW) / IMAGES; // ~16.1 cqw
+      const SLICE_W = FULL_IMG_W / SLICES_PER_IMG;
+
+      let angle = 0, vel = 0, dir = -1;
+      let dragging = false, lastX = 0;
       let textMode = 'between'; // 'behind' | 'between' | 'front'
       let titleText = 'Franxu';
 
@@ -521,66 +530,96 @@ export const GALLERIES_PRO_EFFECTS = [
 
       const makeStripArt = (idx) => {
         const [c1, c2, c3] = PALETTES[idx % PALETTES.length];
-        const c = document.createElement('canvas'); c.width = 320; c.height = 380;
+        const c = document.createElement('canvas'); c.width = 400; c.height = 480;
         const ctx = c.getContext('2d');
         const g = ctx.createLinearGradient(0, 0, c.width, c.height);
         g.addColorStop(0, c3); g.addColorStop(0.45, c1); g.addColorStop(1, c2);
         ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        // Silueta editorial de alto contraste
         ctx.fillStyle = 'rgba(0,0,0,0.34)';
-        ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * 0.42, 74, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(c.width * 0.5, c.height * 0.92, 128, 120, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(c.width * (0.35 + (idx % 3) * 0.15), c.height * 0.34, 46, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * 0.4, 92, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(c.width * 0.5, c.height * 0.92, 160, 145, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(c.width * (0.35 + (idx % 3) * 0.15), c.height * 0.34, 56, 0, Math.PI * 2); ctx.stroke();
         return c.toDataURL('image/jpeg', 0.88);
       };
-      const arts = Array.from({ length: N }, (_, i) => makeStripArt(i));
+      const arts = Array.from({ length: IMAGES }, (_, i) => makeStripArt(i));
 
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#000000;display:flex;align-items:center;justify-content:center;perspective:1350px;overflow:hidden;';
+      wrap.style.cssText = 'position:absolute;inset:0;background:#0b0b0b;overflow:hidden;container-type:size;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;';
 
-      // Escena 3D compartida (preserve-3d) para que el texto en Z=0 quede ENTRE la parte delantera y trasera del anillo
-      const world = document.createElement('div');
-      world.style.cssText = 'position:relative;width:100%;height:100%;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center;';
+      const buildRingLayer = (isBack) => {
+        const layer = document.createElement('div');
+        layer.style.cssText = `position:absolute;inset:0;z-index:${isBack ? 1 : 3};perspective:170cqw;perspective-origin:50% 48%;pointer-events:none;${isBack ? 'opacity:0.62;filter:grayscale(100%) brightness(55%);' : ''}`;
+        const pivot = document.createElement('div');
+        pivot.style.cssText = 'position:absolute;left:50%;top:48%;width:0;height:0;transform-style:preserve-3d;';
+        layer.appendChild(pivot);
 
+        for (let imgIdx = 0; imgIdx < IMAGES; imgIdx++) {
+          const url = arts[imgIdx];
+          for (let s = 0; s < SLICES_PER_IMG; s++) {
+            const sliceIdx = imgIdx * SLICES_PER_IMG + s;
+            const deg = sliceIdx * SLICE_ANGLE;
+            const overlap = 0.25;
+            const w = SLICE_W + overlap;
+            const slice = document.createElement('div');
+            slice.style.cssText = `position:absolute;left:${-w / 2}cqw;top:${-HEIGHT_CQW / 2}cqw;width:${w}cqw;height:${HEIGHT_CQW}cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(${deg}deg) translateZ(${RADIUS_CQW}cqw)${isBack ? ' rotateY(180deg)' : ''};`;
+            const inner = document.createElement('div');
+            const leftOff = isBack ? -(SLICES_PER_IMG - 1 - s) * SLICE_W : -s * SLICE_W;
+            inner.style.cssText = `position:absolute;top:0;height:100%;left:${leftOff}cqw;width:${FULL_IMG_W}cqw;background-image:url("${url}");background-size:cover;background-position:center;`;
+            slice.appendChild(inner);
+            pivot.appendChild(slice);
+          }
+        }
+        return { layer, pivot };
+      };
+
+      const back = buildRingLayer(true);
+      const front = buildRingLayer(false);
+
+      const textLayer = document.createElement('div');
+      textLayer.style.cssText = 'position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;transform:translateY(-2.5cqw);pointer-events:none;';
       const titleEl = document.createElement('div');
       titleEl.textContent = titleText;
-      titleEl.style.cssText = 'position:absolute;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(84px,19vw,240px);letter-spacing:-0.04em;color:#f4f4f5;user-select:none;pointer-events:none;white-space:nowrap;transform:translateZ(0px);';
+      titleEl.style.cssText = 'font-family:"Inter",system-ui,sans-serif;font-size:24cqw;font-weight:400;letter-spacing:-0.05em;line-height:1em;color:#efeee8;white-space:pre;';
+      textLayer.appendChild(titleEl);
 
-      const tilt = document.createElement('div');
-      tilt.style.cssText = 'position:relative;transform-style:preserve-3d;transform:rotateX(-13deg) rotateZ(-7deg);';
-
-      const ring = document.createElement('div');
-      ring.style.cssText = 'position:relative;transform-style:preserve-3d;';
-
-      tilt.appendChild(ring);
-      world.append(titleEl, tilt);
-      wrap.appendChild(world);
+      wrap.append(back.layer, textLayer, front.layer);
       stage.appendChild(wrap);
 
-      const panelW = innerWidth < 640 ? 96 : 168;
-      const panelH = innerWidth < 640 ? 124 : 210;
-      const radius = Math.round((panelW / 2) / Math.tan(Math.PI / N)) + 2;
-
-      const panels = arts.map((src, i) => {
-        const a = (i / N) * 360;
-        const p = document.createElement('div');
-        p.style.cssText = `position:absolute;left:${-panelW / 2}px;top:${-panelH / 2}px;width:${panelW}px;height:${panelH}px;overflow:hidden;backface-visibility:visible;transform:rotateY(${a}deg) translateZ(${radius}px);cursor:pointer;background:#09090b;`;
-        const img = document.createElement('img');
-        img.src = src; img.alt = '';
-        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;transition:filter 0.15s linear;';
-        p.appendChild(img);
-        p.onmouseenter = () => { paused = true; };
-        p.onmouseleave = () => { paused = false; };
-        ring.appendChild(p);
-        return { p, img, baseAngle: a };
-      });
-
       function syncTextLayer() {
-        const z = textMode === 'behind' ? -radius - 60 : textMode === 'front' ? radius + 60 : 0;
-        titleEl.style.transform = `translateZ(${z}px)`;
+        textLayer.style.zIndex = textMode === 'behind' ? '0' : textMode === 'front' ? '4' : '2';
       }
       syncTextLayer();
+
+      const onDown = (e) => {
+        if (e.target.closest('aside, header, section')) return;
+        dragging = true; lastX = e.clientX; vel = 0;
+        wrap.style.cursor = 'grabbing';
+        wrap.setPointerCapture?.(e.pointerId);
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        lastX = e.clientX;
+        const delta = dx * 0.24;
+        angle += delta;
+        vel = delta;
+      };
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        wrap.style.cursor = 'grab';
+      };
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        vel -= e.deltaY * 0.012;
+      };
+      wrap.addEventListener('pointerdown', onDown);
+      wrap.addEventListener('pointermove', onMove);
+      wrap.addEventListener('pointerup', onUp);
+      wrap.addEventListener('pointercancel', onUp);
+      stage.addEventListener('wheel', onWheel, { passive: false });
 
       if (extraControls) {
         const inp = document.createElement('input');
@@ -603,22 +642,25 @@ export const GALLERIES_PRO_EFFECTS = [
 
       let raf = 0;
       const loop = () => {
-        if (!paused) angle += 0.28 * dir;
-        ring.style.transform = `rotateY(${angle}deg)`;
-        // Atenuar en B&N las caras que quedan en la mitad trasera del cilindro (exacto al vídeo)
-        for (let i = 0; i < N; i++) {
-          const rad = ((panels[i].baseAngle + angle) * Math.PI) / 180;
-          const frontness = Math.cos(rad); // +1 delante, -1 detrás
-          if (frontness < 0.05) {
-            panels[i].img.style.filter = 'grayscale(1) brightness(0.28) contrast(1.08)';
-          } else {
-            panels[i].img.style.filter = `brightness(${(0.75 + frontness * 0.28).toFixed(2)})`;
-          }
+        if (!dragging) {
+          angle += 0.22 * dir + vel;
+          vel *= 0.94;
         }
+        const tf = `rotateZ(-9deg) rotateX(-18deg) rotateY(${angle.toFixed(2)}deg)`;
+        back.pivot.style.transform = tf;
+        front.pivot.style.transform = tf;
         raf = requestAnimationFrame(loop);
       };
       loop();
-      return () => { cancelAnimationFrame(raf); wrap.remove(); };
+      return () => {
+        cancelAnimationFrame(raf);
+        wrap.removeEventListener('pointerdown', onDown);
+        wrap.removeEventListener('pointermove', onMove);
+        wrap.removeEventListener('pointerup', onUp);
+        wrap.removeEventListener('pointercancel', onUp);
+        stage.removeEventListener('wheel', onWheel);
+        wrap.remove();
+      };
     },
   },
 

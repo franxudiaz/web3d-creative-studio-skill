@@ -926,7 +926,17 @@ export const TEXT_FX_PRO_EFFECTS = [
 
         inner.append(img, shade, glare, sheen, caption);
         card.appendChild(inner);
-        card.onclick = () => { if (active !== i) { active = i; sync(true); } };
+        card.onclick = (e) => {
+          e.stopPropagation();
+          if (active !== i) {
+            zoomed = false;
+            active = i;
+            sync(true);
+          } else {
+            zoomed = !zoomed;
+            sync(false);
+          }
+        };
         stage3d.appendChild(card);
         return { card, inner, img, glare, sheen, caption };
       });
@@ -949,7 +959,7 @@ export const TEXT_FX_PRO_EFFECTS = [
       const mkArrow = (side, pathD) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.style.cssText = `position:absolute;${side}:calc(50% - min(34vw,142px) - 18px);top:50%;transform:translateY(-50%) translateZ(150px);z-index:50;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.16);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#ffffff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:background 0.2s,transform 0.2s;`;
+        b.style.cssText = `position:absolute;${side}:calc(50% - min(34vw,142px) - 18px);top:50%;transform:translateY(-50%) translateZ(150px);z-index:50;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.16);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#ffffff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:background 0.2s,transform 0.2s,opacity 0.35s ease;`;
         b.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="${pathD}"/></svg>`;
         b.onmouseenter = () => { b.style.background = 'rgba(255,255,255,0.28)'; };
         b.onmouseleave = () => { b.style.background = 'rgba(255,255,255,0.16)'; };
@@ -957,12 +967,12 @@ export const TEXT_FX_PRO_EFFECTS = [
       };
       const prevBtn = mkArrow('left', '15 18 9 12 15 6');
       const nextBtn = mkArrow('right', '9 18 15 12 9 6');
-      prevBtn.onclick = () => { active = (active - 1 + SLIDES.length) % SLIDES.length; sync(true); };
-      nextBtn.onclick = () => { active = (active + 1) % SLIDES.length; sync(true); };
+      prevBtn.onclick = (e) => { e.stopPropagation(); zoomed = false; active = (active - 1 + SLIDES.length) % SLIDES.length; sync(true); };
+      nextBtn.onclick = (e) => { e.stopPropagation(); zoomed = false; active = (active + 1) % SLIDES.length; sync(true); };
       stage3d.append(prevBtn, nextBtn);
 
       const footer = document.createElement('div');
-      footer.style.cssText = 'width:min(80vw,340px);display:flex;flex-direction:column;align-items:center;gap:10px;';
+      footer.style.cssText = 'width:min(80vw,340px);display:flex;flex-direction:column;align-items:center;gap:10px;transition:opacity 0.35s ease;';
       const counter = document.createElement('div');
       counter.style.cssText = 'align-self:flex-end;font-size:11px;font-family:"JetBrains Mono",monospace;color:rgba(255,255,255,0.55);letter-spacing:0.08em;';
       const dotsWrap = document.createElement('div');
@@ -971,7 +981,7 @@ export const TEXT_FX_PRO_EFFECTS = [
         const d = document.createElement('button');
         d.type = 'button';
         d.style.cssText = 'height:6px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:width 0.3s ease,background 0.3s ease;';
-        d.onclick = () => { if (active !== i) { active = i; sync(true); } };
+        d.onclick = (e) => { e.stopPropagation(); if (active !== i || zoomed) { zoomed = false; active = i; sync(true); } };
         dotsWrap.appendChild(d);
         return d;
       });
@@ -980,8 +990,16 @@ export const TEXT_FX_PRO_EFFECTS = [
       wrap.append(stage3d, footer);
       stage.appendChild(wrap);
 
-      // Estado de inclinación 3D al cursor
+      // Estado de zoom y de inclinación 3D al cursor
+      let zoomed = false;
       let tx = 0, ty = 0, cx = 0, cy = 0, hovering = false;
+
+      wrap.onclick = () => {
+        if (zoomed) {
+          zoomed = false;
+          sync(false);
+        }
+      };
 
       function sync(withSheen = false) {
         const n = SLIDES.length;
@@ -991,23 +1009,36 @@ export const TEXT_FX_PRO_EFFECTS = [
           let rel = (i - active + n) % n;
           if (rel > n / 2) rel -= n;
           if (rel === 0) {
-            card.style.transform = 'translate3d(0, 0, 90px) rotateY(0deg) scale(1)';
-            card.style.zIndex = '30';
+            card.style.transform = zoomed
+              ? 'translate3d(0, 0, 210px) rotateY(0deg) scale(1.24)'
+              : 'translate3d(0, 0, 90px) rotateY(0deg) scale(1)';
+            card.style.zIndex = zoomed ? '80' : '30';
             card.style.filter = 'blur(0px) brightness(1)';
             card.style.opacity = '1';
+            card.style.cursor = zoomed ? 'zoom-out' : 'zoom-in';
           } else {
             const x = rel > 0 ? spreadX : -spreadX;
             const rotY = rel > 0 ? -22 : 22;
-            card.style.transform = `translate3d(${x}px, 0, -140px) rotateY(${rotY}deg) scale(0.76)`;
+            card.style.transform = zoomed
+              ? `translate3d(${x * 1.12}px, 0, -240px) rotateY(${rotY}deg) scale(0.7)`
+              : `translate3d(${x}px, 0, -140px) rotateY(${rotY}deg) scale(0.76)`;
             card.style.zIndex = '10';
-            card.style.filter = 'blur(2.5px) brightness(0.55)';
-            card.style.opacity = '0.92';
+            card.style.filter = zoomed ? 'blur(8px) brightness(0.26)' : 'blur(2.5px) brightness(0.55)';
+            card.style.opacity = zoomed ? '0.2' : '0.92';
+            card.style.cursor = 'pointer';
             inner.style.transform = 'rotateX(0deg) rotateY(0deg)';
             img.style.transform = 'scale(1.06) translate3d(0,0,0)';
             caption.style.transform = 'translate3d(0,0,0)';
             glare.style.opacity = '0';
           }
         });
+        prevBtn.style.opacity = zoomed ? '0' : '1';
+        nextBtn.style.opacity = zoomed ? '0' : '1';
+        prevBtn.style.pointerEvents = zoomed ? 'none' : 'auto';
+        nextBtn.style.pointerEvents = zoomed ? 'none' : 'auto';
+        footer.style.opacity = zoomed ? '0' : '1';
+        footer.style.pointerEvents = zoomed ? 'none' : 'auto';
+
         counter.textContent = `0${active + 1} / 0${n}`;
         dotEls.forEach((d, i) => {
           const isAct = i === active;
@@ -1040,9 +1071,10 @@ export const TEXT_FX_PRO_EFFECTS = [
         cy += (ty - cy) * 0.1;
         const act = cardObjs[active];
         if (act) {
-          act.inner.style.transform = `rotateX(${(-cy * 11).toFixed(2)}deg) rotateY(${(cx * 13).toFixed(2)}deg)`;
-          act.img.style.transform = `scale(1.09) translate3d(${(-cx * 14).toFixed(2)}px, ${(-cy * 11).toFixed(2)}px, 0)`;
-          act.caption.style.transform = `translate3d(${(cx * 6).toFixed(2)}px, ${(cy * 5).toFixed(2)}px, 0)`;
+          const k = zoomed ? 0.45 : 1;
+          act.inner.style.transform = `rotateX(${(-cy * 11 * k).toFixed(2)}deg) rotateY(${(cx * 13 * k).toFixed(2)}deg)`;
+          act.img.style.transform = `scale(1.09) translate3d(${(-cx * 14 * k).toFixed(2)}px, ${(-cy * 11 * k).toFixed(2)}px, 0)`;
+          act.caption.style.transform = `translate3d(${(cx * 6 * k).toFixed(2)}px, ${(cy * 5 * k).toFixed(2)}px, 0)`;
           act.glare.style.background = `radial-gradient(circle at ${(50 + cx * 35).toFixed(1)}% ${(50 + cy * 35).toFixed(1)}%, rgba(255,255,255,0.16), transparent 62%)`;
           act.glare.style.opacity = hovering ? '1' : '0';
         }
@@ -1053,18 +1085,31 @@ export const TEXT_FX_PRO_EFFECTS = [
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
+        if (zoomed) {
+          zoomed = false;
+          sync(false);
+          return;
+        }
         if (Math.abs(e.deltaY) > 16) {
           active = (active + (e.deltaY > 0 ? 1 : -1) + SLIDES.length) % SLIDES.length;
           sync(true);
         }
       };
+      const onKey = (e) => {
+        if (e.key === 'Escape' && zoomed) {
+          zoomed = false;
+          sync(false);
+        }
+      };
       stage.addEventListener('wheel', onWheel, { passive: false });
+      addEventListener('keydown', onKey);
 
       return () => {
         cancelAnimationFrame(raf);
         wrap.removeEventListener('mousemove', onMove);
         wrap.removeEventListener('mouseleave', onLeave);
         stage.removeEventListener('wheel', onWheel);
+        removeEventListener('keydown', onKey);
         wrap.remove();
       };
     },

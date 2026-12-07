@@ -752,14 +752,8 @@ export const TEXT_FX_PRO_EFFECTS = [
       const maskCanvas = document.createElement('canvas');
       const maskCtx = maskCanvas.getContext('2d');
 
-      // Gotas vivas que resbalan por gravedad dejando un micro-rastro limpio
-      const sliders = Array.from({ length: 24 }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: 2.2 + Math.random() * 2.8,
-        vy: 0.00028 + Math.random() * 0.00065,
-        wobble: Math.random() * Math.PI * 2,
-      }));
+      // Gotas generadas físicamente en el borde inferior de cada trazo del cursor (cero gotas aleatorias en reposo)
+      const sliders = [];
 
       function drawCover(targetCtx, img, w, h) {
         const iw = img.naturalWidth || img.width || 1;
@@ -849,7 +843,7 @@ export const TEXT_FX_PRO_EFFECTS = [
       resize();
       addEventListener('resize', resize);
 
-      let lastX = null, lastY = null;
+      let lastX = null, lastY = null, wipeAccum = 0;
       const stampClear = (fx, fy, rad) => {
         const g = maskCtx.createRadialGradient(fx, fy, rad * 0.28, fx, fy, rad);
         g.addColorStop(0, 'rgba(0,0,0,1)');
@@ -861,10 +855,27 @@ export const TEXT_FX_PRO_EFFECTS = [
         maskCtx.fill();
       };
 
+      const spawnDrip = (screenX, screenY, screenRad) => {
+        if (sliders.length > 55) sliders.shift();
+        const ox = (Math.random() - 0.5) * screenRad * 1.15;
+        const oy = screenRad * (0.45 + Math.random() * 0.45);
+        sliders.push({
+          x: screenX + ox,
+          y: screenY + oy,
+          r: 2.0 + Math.random() * 2.4,
+          vy: 0.28 + Math.random() * 0.55,
+          maxVy: 1.4 + Math.random() * 1.3,
+          life: 1.0,
+          decay: 0.0028 + Math.random() * 0.0038,
+          wobble: Math.random() * Math.PI * 2,
+        });
+      };
+
       const wipe = (x, y) => {
         const fx = (x / innerWidth) * maskCanvas.width;
         const fy = (y / innerHeight) * maskCanvas.height;
         const rad = Math.min(maskCanvas.width, maskCanvas.height) * 0.088;
+        const screenRad = Math.min(innerWidth, innerHeight) * 0.088;
         maskCtx.save();
         maskCtx.globalCompositeOperation = 'destination-out';
         if (lastX !== null) {
@@ -873,6 +884,11 @@ export const TEXT_FX_PRO_EFFECTS = [
           for (let i = 1; i <= steps; i++) {
             const t = i / steps;
             stampClear(lastX + (fx - lastX) * t, lastY + (fy - lastY) * t, rad);
+          }
+          wipeAccum += dist;
+          if (wipeAccum > 22) {
+            wipeAccum = 0;
+            spawnDrip(x, y, screenRad);
           }
         } else {
           stampClear(fx, fy, rad);
@@ -899,6 +915,7 @@ export const TEXT_FX_PRO_EFFECTS = [
       if (extraControls) {
         const reFog = document.createElement('button'); reFog.textContent = '🌫 Empañar todo';
         reFog.onclick = () => {
+          sliders.length = 0;
           maskCtx.globalCompositeOperation = 'source-over';
           maskCtx.fillStyle = '#ffffff';
           maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
@@ -918,24 +935,34 @@ export const TEXT_FX_PRO_EFFECTS = [
         maskCtx.fillStyle = 'rgba(255, 255, 255, 0.0052)';
         maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
 
-        // Gotas que resbalan por gravedad dejando micro-surco limpio en la máscara
-        maskCtx.save();
-        maskCtx.globalCompositeOperation = 'destination-out';
-        for (const d of sliders) {
-          d.y += d.vy;
-          d.x += Math.sin(d.y * 18 + d.wobble) * 0.00018;
-          if (d.y > 1.04) { d.y = -0.02; d.x = Math.random(); }
-          const fx = d.x * maskCanvas.width;
-          const fy = d.y * maskCanvas.height;
-          const g = maskCtx.createRadialGradient(fx, fy, 0, fx, fy, d.r * 0.9);
-          g.addColorStop(0, 'rgba(0,0,0,0.85)');
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          maskCtx.fillStyle = g;
-          maskCtx.beginPath();
-          maskCtx.arc(fx, fy, d.r * 0.9, 0, Math.PI * 2);
-          maskCtx.fill();
+        // Gotas acumuladas al limpiar que escurren hacia abajo por gravedad dejando un hilo limpio
+        if (sliders.length > 0) {
+          maskCtx.save();
+          maskCtx.globalCompositeOperation = 'destination-out';
+          for (let i = sliders.length - 1; i >= 0; i--) {
+            const d = sliders[i];
+            d.vy = Math.min(d.maxVy, d.vy + 0.025);
+            d.y += d.vy;
+            d.x += Math.sin(d.y * 0.045 + d.wobble) * 0.22;
+            d.life -= d.decay;
+            const curR = d.r * (0.45 + 0.55 * Math.max(0, d.life));
+            if (d.life <= 0 || d.y > h + 12) {
+              sliders.splice(i, 1);
+              continue;
+            }
+            const fx = (d.x / w) * maskCanvas.width;
+            const fy = (d.y / h) * maskCanvas.height;
+            const fr = Math.max(1.2, curR * 0.65);
+            const g = maskCtx.createRadialGradient(fx, fy, 0, fx, fy, fr);
+            g.addColorStop(0, 'rgba(0,0,0,0.92)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            maskCtx.fillStyle = g;
+            maskCtx.beginPath();
+            maskCtx.arc(fx, fy, fr, 0, Math.PI * 2);
+            maskCtx.fill();
+          }
+          maskCtx.restore();
         }
-        maskCtx.restore();
 
         // 1. Foto 100% nítida de fondo
         ctx.drawImage(sharpCanvas, 0, 0, w, h);
@@ -948,17 +975,20 @@ export const TEXT_FX_PRO_EFFECTS = [
         compCtx.drawImage(maskCanvas, 0, 0, w, h);
         ctx.drawImage(compCanvas, 0, 0, w, h);
 
-        // 3. Cabeza brillante de las gotas que resbalan
+        // 3. Cabeza brillante en lágrima de las gotas que escurren debajo del trazo
         for (const d of sliders) {
-          const px = d.x * w, py = d.y * h;
+          const curR = d.r * (0.45 + 0.55 * Math.max(0, d.life));
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, d.life * 1.4);
           ctx.beginPath();
-          ctx.arc(px, py, d.r, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+          ctx.ellipse(d.x, d.y, curR * 0.92, curR * 1.25, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(px, py + d.r * 0.25, d.r * 0.42, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+          ctx.arc(d.x, d.y + curR * 0.38, curR * 0.42, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
           ctx.fill();
+          ctx.restore();
         }
 
         raf = requestAnimationFrame(loop);

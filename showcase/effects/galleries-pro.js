@@ -1,0 +1,894 @@
+import * as THREE from 'three';
+
+// Proyectos demo editoriales adaptados a Franxu Studio (0 dependencias de imágenes externas)
+const PROJECTS = [
+  { id: '01', title: 'FRANXU.ES', cat: '3D WebGL Portfolio', year: '2026', c1: '#064e3b', c2: '#0f172a', accent: '#34d399' },
+  { id: '02', title: 'HOMIOT IOT', cat: 'Navier-Stokes Identity', year: '2026', c1: '#1e3a8a', c2: '#090d16', accent: '#38bdf8' },
+  { id: '03', title: 'OBSIDIAN LAB', cat: 'Shaders & Motion', year: '2026', c1: '#4c1d95', c2: '#0b0a10', accent: '#c084fc' },
+  { id: '04', title: 'SOLAR STUDIO', cat: 'Interactive Campaign', year: '2025', c1: '#7c2d12', c2: '#120d0a', accent: '#fb923c' },
+  { id: '05', title: 'CRIMSON GRID', cat: 'Brutalist Direction', year: '2025', c1: '#7f1d1d', c2: '#09090b', accent: '#f87171' },
+  { id: '06', title: 'AURORA LUXE', cat: 'Editorial E-Commerce', year: '2025', c1: '#713f12', c2: '#0c0a09', accent: '#facc15' },
+];
+
+function createProjectCanvas(p, w = 640, h = 820) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, p.c1); g.addColorStop(1, p.c2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const rg = ctx.createRadialGradient(w * 0.35, h * 0.3, 10, w * 0.35, h * 0.3, w * 0.75);
+  rg.addColorStop(0, p.accent + '66'); rg.addColorStop(1, 'transparent');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, w - 56, h - 56);
+  ctx.beginPath(); ctx.arc(w * 0.5, h * 0.44, Math.min(w, h) * 0.24, 0, Math.PI * 2);
+  ctx.strokeStyle = p.accent; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillText(`FRANXU // ${p.id} — ${p.year}`, 52, 82);
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 54px Inter, system-ui, sans-serif';
+  ctx.fillText(p.title, 52, h - 115);
+  ctx.fillStyle = p.accent; ctx.font = '600 24px Inter, system-ui, sans-serif';
+  ctx.fillText(p.cat, 52, h - 68);
+  return c;
+}
+
+function cardStyle(p) {
+  return `background:linear-gradient(145deg,${p.c1},${p.c2});border:1px solid rgba(255,255,255,0.14);`;
+}
+
+export const GALLERIES_PRO_EFFECTS = [
+  // 1. Alloy Accordion (Acordeón editorial minimalista)
+  {
+    id: 'alloy-accordion',
+    name: 'Alloy Accordion (Editorial)',
+    category: 'scroll',
+    catLabel: 'UI · Acordeón Editorial',
+    desc: 'Acordeón minimalista de precisión con bordes finos, transición suave de altura y micro-interacción en el indicador +/×.',
+    mount({ stage }) {
+      const ITEMS = [
+        { q: '01 · Diseño Web 3D & Shaders GLSL', a: 'Construimos experiencias WebGL/Three.js optimizadas a 60 FPS tanto en PC como en móvil, con pausa automática fuera de pantalla.' },
+        { q: '02 · Dirección de Arte sin Clichés IA', a: 'Tipografía expresiva, paletas 60-30-10 calibradas y jerarquía visual enfocada a conversión real desde el primer pantallazo.' },
+        { q: '03 · Rendimiento, SEO y Accesibilidad', a: 'Presupuestos estrictos de GPU/RAM, DPR controlado, 100dvh en móvil y HTML semántico con JSON-LD listo para posicionar.' },
+        { q: '04 · Entrega Modular & Escalable', a: 'Código React + TypeScript limpio, reutilizable y documentado para que tu proyecto crezca sin deuda técnica.' },
+      ];
+      let openIdx = 0;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#06080d;display:flex;align-items:center;justify-content:center;padding:24px;';
+      const box = document.createElement('div');
+      box.style.cssText = 'width:min(92vw,720px);display:flex;flex-direction:column;';
+      const header = document.createElement('div');
+      header.innerHTML = `<div style="font-size:11px;letter-spacing:0.22em;color:#34d399;text-transform:uppercase;margin-bottom:8px;">FRANXU STUDIO · ALLOY</div><h2 style="font-size:clamp(24px,4vw,38px);font-weight:800;margin-bottom:18px;color:#f8fafc;">Cómo trabajamos</h2>`;
+      box.appendChild(header);
+
+      const rows = ITEMS.map((it, i) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'border-top:1px solid rgba(148,163,184,0.22);padding:16px 4px;cursor:pointer;transition:background 0.2s;';
+        if (i === ITEMS.length - 1) row.style.borderBottom = '1px solid rgba(148,163,184,0.22)';
+        row.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <span style="font-size:16px;font-weight:700;color:#f8fafc;">${it.q}</span>
+            <span class="al-icon" style="font-size:20px;color:#34d399;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);">+</span>
+          </div>
+          <div class="al-body" style="max-height:0;overflow:hidden;transition:max-height 0.38s cubic-bezier(0.22,1,0.36,1),opacity 0.3s ease;opacity:0;">
+            <p style="padding-top:10px;font-size:13.5px;line-height:1.6;color:#94a3b8;">${it.a}</p>
+          </div>
+        `;
+        row.onclick = () => { openIdx = openIdx === i ? -1 : i; sync(); };
+        box.appendChild(row);
+        return row;
+      });
+      function sync() {
+        rows.forEach((r, i) => {
+          const open = i === openIdx;
+          r.querySelector('.al-body').style.maxHeight = open ? '140px' : '0px';
+          r.querySelector('.al-body').style.opacity = open ? '1' : '0';
+          r.querySelector('.al-icon').style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+        });
+      }
+      sync();
+      wrap.appendChild(box);
+      stage.appendChild(wrap);
+      return () => { wrap.remove(); };
+    },
+  },
+
+  // 2. Arc Project Showcase (proyectos dispuestos en arco curvo interactivo)
+  {
+    id: 'arc-project-showcase',
+    name: 'Arc Project Showcase',
+    category: 'scroll',
+    catLabel: 'Galería · Arco Curvo',
+    desc: 'Carrusel de proyectos dispuestos sobre un arco geométrico suave que rota con la rueda del ratón o clic en cada obra.',
+    mount({ stage }) {
+      let target = 2, cur = 2;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 80%,#111827,#05070b 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;';
+      const title = document.createElement('div');
+      title.style.cssText = 'position:absolute;top:16%;text-align:center;pointer-events:none;';
+      const cardsWrap = document.createElement('div');
+      cardsWrap.style.cssText = 'position:relative;width:100%;height:360px;';
+      wrap.append(title, cardsWrap);
+      stage.appendChild(wrap);
+
+      const els = PROJECTS.map((p, i) => {
+        const el = document.createElement('div');
+        el.style.cssText = `position:absolute;left:50%;top:50%;width:210px;height:270px;margin:-135px 0 0 -105px;border-radius:18px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:0 24px 60px rgba(0,0,0,0.6);${cardStyle(p)}`;
+        el.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">${p.id} / ${p.year}</span><div><div style="font-size:20px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:4px;">${p.cat}</div></div>`;
+        el.onclick = () => { target = i; };
+        cardsWrap.appendChild(el);
+        return el;
+      });
+
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        target = Math.max(0, Math.min(PROJECTS.length - 1, target + Math.sign(e.deltaY) * 0.45));
+      };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+
+      let raf = 0;
+      const loop = () => {
+        cur += (target - cur) * 0.1;
+        const active = PROJECTS[Math.round(cur)] || PROJECTS[0];
+        title.innerHTML = `<div style="font-size:11px;letter-spacing:0.22em;color:${active.accent};text-transform:uppercase;">${active.cat}</div><div style="font-size:clamp(26px,4.5vw,50px);font-weight:900;color:#fff;">${active.title}</div>`;
+        els.forEach((el, i) => {
+          const d = i - cur;
+          const ang = d * 18;
+          const x = d * 215;
+          const y = d * d * 28;
+          const s = Math.max(0.72, 1 - Math.abs(d) * 0.12);
+          el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${ang}deg) scale(${s})`;
+          el.style.zIndex = String(50 - Math.round(Math.abs(d) * 10));
+          el.style.opacity = String(Math.max(0.25, 1 - Math.abs(d) * 0.28));
+        });
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+    },
+  },
+
+  // 3. Accordion Gallery Pro (Row / Column + Hover / Click)
+  {
+    id: 'accordion-gallery-pro',
+    name: 'Accordion Gallery Pro',
+    category: 'scroll',
+    catLabel: 'Galería · Acordeón Pro',
+    desc: 'Galería acordeón expandible con conmutador en vivo Horizontal/Vertical y disparo por Hover o Clic.',
+    mount({ stage, extraControls }) {
+      let dir = 'row', trigger = 'hover', active = 0;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;padding:24px;';
+      const deck = document.createElement('div');
+      deck.style.cssText = 'width:min(90vw,940px);height:min(62vh,460px);display:flex;gap:10px;';
+      wrap.appendChild(deck);
+      stage.appendChild(wrap);
+
+      const panels = PROJECTS.slice(0, 5).map((p, i) => {
+        const el = document.createElement('div');
+        el.style.cssText = `position:relative;border-radius:18px;overflow:hidden;cursor:pointer;transition:flex 0.55s cubic-bezier(0.22,1,0.36,1);display:flex;flex-direction:column;justify-content:flex-end;padding:20px;${cardStyle(p)}`;
+        el.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">${p.id} · ${p.year}</span><div style="font-size:22px;font-weight:900;color:#fff;white-space:nowrap;">${p.title}</div><div class="ag-cat" style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:4px;transition:opacity 0.3s;">${p.cat}</div>`;
+        el.onmouseenter = () => { if (trigger === 'hover') { active = i; sync(); } };
+        el.onclick = () => { active = i; sync(); };
+        deck.appendChild(el);
+        return el;
+      });
+      function sync() {
+        deck.style.flexDirection = dir;
+        panels.forEach((el, i) => {
+          const isOpen = i === active;
+          el.style.flex = isOpen ? '4.2' : '0.85';
+          el.querySelector('.ag-cat').style.opacity = isOpen ? '1' : '0';
+        });
+      }
+      sync();
+
+      if (extraControls) {
+        const dBtn = document.createElement('button'); dBtn.textContent = 'Dirección: Horizontal';
+        dBtn.onclick = () => { dir = dir === 'row' ? 'column' : 'row'; dBtn.textContent = `Dirección: ${dir === 'row' ? 'Horizontal' : 'Vertical'}`; sync(); };
+        const tBtn = document.createElement('button'); tBtn.textContent = 'Disparo: Hover';
+        tBtn.onclick = () => { trigger = trigger === 'hover' ? 'click' : 'hover'; tBtn.textContent = `Disparo: ${trigger === 'hover' ? 'Hover' : 'Clic'}`; };
+        extraControls.append(dBtn, tBtn);
+      }
+      return () => { wrap.remove(); };
+    },
+  },
+
+  // 4. Nav in Motion (Curved 3D Sheet WebGL Gallery — shader shape(q) + dent al hover)
+  {
+    id: 'nav-in-motion-webgl',
+    name: 'Nav in Motion (Curved Sheet WebGL)',
+    category: 'scroll',
+    catLabel: 'Galería · WebGL Curva 1:1',
+    desc: 'Cinta horizontal curva en WebGL con deformación parabólica/S (shape + roll + dent al hover) y desplazamiento suave con rueda o arrastre.',
+    mount({ stage }) {
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setClearColor(0x05070b, 1);
+      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+      stage.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(0, 0, 6.2);
+
+      const vs = `
+        uniform float uCurve, uVel, uHover;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          float q = wp.x * 0.28;
+          // Curva parabólica + torsión dinámica por velocidad (inspirada en Nav in Motion)
+          wp.z += -uCurve * (1.0 - q * q) * exp(-q * q * 0.6) + uVel * q * 0.35;
+          vec2 d = uv * 2.0 - 1.0;
+          wp.z -= uHover * 0.22 * (1.0 - d.x * d.x) * (1.0 - d.y * d.y);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `;
+      const fs = `
+        uniform sampler2D uMap;
+        varying vec2 vUv;
+        void main() { gl_FragColor = texture2D(uMap, vUv); }
+      `;
+
+      const geo = new THREE.PlaneGeometry(1.7, 2.2, 20, 24);
+      const group = new THREE.Group();
+      scene.add(group);
+      const spacing = 2.15;
+      const items = PROJECTS.map((p, i) => {
+        const tex = new THREE.CanvasTexture(createProjectCanvas(p, 512, 660));
+        const mat = new THREE.ShaderMaterial({
+          vertexShader: vs, fragmentShader: fs,
+          uniforms: { uMap: { value: tex }, uCurve: { value: 0.75 }, uVel: { value: 0 }, uHover: { value: 0 } },
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.x = (i - (PROJECTS.length - 1) / 2) * spacing;
+        group.add(mesh);
+        return { mesh, mat, tex };
+      });
+
+      let scrollT = 0, scrollC = 0;
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        scrollT = Math.max(-5.5, Math.min(5.5, scrollT - e.deltaY * 0.004));
+      };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+      const onResize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+      addEventListener('resize', onResize);
+
+      let raf = 0;
+      const loop = () => {
+        const prev = scrollC;
+        scrollC += (scrollT - scrollC) * 0.09;
+        const vel = (scrollC - prev) * 8;
+        group.position.x = scrollC;
+        items.forEach(({ mesh, mat }) => {
+          const dist = Math.abs(mesh.position.x + scrollC);
+          mat.uniforms.uVel.value = vel;
+          mat.uniforms.uHover.value = Math.max(0, 1 - dist * 0.65);
+        });
+        renderer.render(scene, camera);
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => {
+        cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); removeEventListener('resize', onResize);
+        items.forEach(({ tex, mat }) => { tex.dispose(); mat.dispose(); });
+        geo.dispose(); renderer.dispose(); renderer.domElement.remove();
+      };
+    },
+  },
+
+  // 5. Exhibit Gallery (KOJA Studios — fila arquitectónica con modo Open lightbox)
+  {
+    id: 'exhibit-gallery',
+    name: 'Exhibit Gallery (KOJA)',
+    category: 'scroll',
+    catLabel: 'Galería · Exhibición 1:1',
+    author: 'KOJA Studios',
+    desc: 'Galería arquitectónica horizontal con desplazamiento por inercia y expansión limpia en modo exhibición al hacer clic en cualquier obra.',
+    mount({ stage }) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#0a0b0e;display:flex;align-items:center;overflow-x:auto;gap:22px;padding:0 10vw;scrollbar-width:none;';
+      const modal = document.createElement('div');
+      modal.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(5,7,11,0.9);backdrop-filter:blur(16px);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;';
+      modal.onclick = () => { modal.style.display = 'none'; };
+
+      PROJECTS.forEach((p) => {
+        const card = document.createElement('div');
+        card.style.cssText = `flex:0 0 280px;height:380px;border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);${cardStyle(p)}`;
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-family:monospace;color:rgba(255,255,255,0.68);"><span>${p.id}</span><span>${p.year}</span></div><div><div style="font-size:24px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:12px;color:${p.accent};margin-top:4px;">${p.cat}</div></div>`;
+        card.onmouseenter = () => { card.style.transform = 'translateY(-10px) scale(1.02)'; };
+        card.onmouseleave = () => { card.style.transform = 'none'; };
+        card.onclick = () => {
+          modal.innerHTML = `<div style="width:min(88vw,520px);height:min(74vh,600px);border-radius:20px;padding:30px;display:flex;flex-direction:column;justify-content:space-between;${cardStyle(p)}"><div style="font-size:12px;font-family:monospace;color:${p.accent};">EXHIBIT // ${p.id} · ${p.year}</div><div><h2 style="font-size:42px;font-weight:900;color:#fff;">${p.title}</h2><p style="font-size:14px;color:rgba(255,255,255,0.8);margin-top:8px;">${p.cat} — Clic en cualquier parte para volver</p></div></div>`;
+          modal.style.display = 'flex';
+        };
+        wrap.appendChild(card);
+      });
+
+      const onWheel = (e) => { if (e.target.closest('aside')) return; wrap.scrollLeft += e.deltaY; };
+      wrap.addEventListener('wheel', onWheel, { passive: true });
+      stage.append(wrap, modal);
+      return () => { wrap.removeEventListener('wheel', onWheel); wrap.remove(); modal.remove(); };
+    },
+  },
+
+  // 6. Infinite 3D Exhibition (1:1 Pasillo Infinito de Museo en Three.js — mx.bear)
+  {
+    id: 'infinite-exhibition-3d',
+    name: 'Infinite 3D Exhibition Hall',
+    category: 'scroll',
+    catLabel: 'Galería · Museo 3D Three.js 1:1',
+    author: 'mx.bear',
+    desc: 'Pasillo infinito de museo 3D en Three.js con suelo de mármol reflectante, reflejos invertidos, 5 focos SpotLight, lienzos que ondean al hover y zoom cinematográfico de cámara al hacer clic.',
+    mount({ stage }) {
+      const W = 5, H = 3.6, STEP = 4.5, PW = 1.7, PH = 2.2, EYE = 1.6;
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+      stage.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#27292c');
+      scene.fog = new THREE.Fog('#27292c', 6, 26);
+
+      const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 80);
+      camera.position.set(0, EYE, 0);
+      camera.rotation.order = 'YXZ';
+
+      const count = PROJECTS.length;
+      const loopLen = count * STEP;
+      const hallLen = loopLen * 3;
+      const zOf = (i) => hallLen / 2 - STEP / 2 - i * STEP;
+      const sideOf = (i) => (i % 2 === 0 ? -1 : 1);
+
+      // Suelo de mármol procedimental + reflejo semitransparente
+      const fCan = document.createElement('canvas'); fCan.width = fCan.height = 512;
+      const fCtx = fCan.getContext('2d'); fCtx.fillStyle = '#e6e7e9'; fCtx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 16; i++) {
+        fCtx.strokeStyle = 'rgba(120,120,124,0.08)'; fCtx.lineWidth = 1.2;
+        fCtx.beginPath(); fCtx.moveTo(Math.random() * 512, Math.random() * 512);
+        fCtx.quadraticCurveTo(Math.random() * 512, Math.random() * 512, Math.random() * 512, Math.random() * 512);
+        fCtx.stroke();
+      }
+      const floorTex = new THREE.CanvasTexture(fCan);
+      floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(2, hallLen / 4);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, hallLen), new THREE.MeshStandardMaterial({ map: floorTex, transparent: true, opacity: 0.88 }));
+      floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, hallLen), new THREE.MeshStandardMaterial({ color: '#d8dade' }));
+      ceil.rotation.x = Math.PI / 2; ceil.position.y = H; scene.add(ceil);
+
+      const wallGeo = new THREE.PlaneGeometry(hallLen, H);
+      const wallMat = new THREE.MeshStandardMaterial({ color: '#ededef' });
+      [-1, 1].forEach((s) => {
+        const w = new THREE.Mesh(wallGeo, wallMat);
+        w.position.set(s * W / 2, H / 2, 0); w.rotation.y = -s * Math.PI / 2; scene.add(w);
+      });
+      scene.add(new THREE.AmbientLight('#ffffff', 0.45));
+
+      const spots = Array.from({ length: 5 }, () => {
+        const sp = new THREE.SpotLight('#fff1dd', 55, 11, 0.5, 0.8, 1.4);
+        scene.add(sp); scene.add(sp.target); return sp;
+      });
+
+      const textures = PROJECTS.map((p) => {
+        const t = new THREE.CanvasTexture(createProjectCanvas(p, 512, 660));
+        t.colorSpace = THREE.SRGBColorSpace; return t;
+      });
+      const frameGeo = new THREE.BoxGeometry(PW + 0.14, PH + 0.14, 0.07);
+      const frameMat = new THREE.MeshStandardMaterial({ color: '#1b1c1e' });
+      const works = [];
+
+      for (let i = 0; i < count * 3; i++) {
+        const z = zOf(i), s = sideOf(i), x = s * W / 2, rotY = -s * Math.PI / 2;
+        const fr = new THREE.Mesh(frameGeo, frameMat);
+        fr.position.set(x - s * 0.05, EYE, z); fr.rotation.y = rotY; scene.add(fr);
+
+        const pGeo = new THREE.PlaneGeometry(PW, PH, 8, 10);
+        const tex = textures[i % count];
+        const pMat = new THREE.MeshStandardMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.15 });
+        const mesh = new THREE.Mesh(pGeo, pMat);
+        mesh.position.set(x - s * 0.09, EYE, z); mesh.rotation.y = rotY; scene.add(mesh);
+
+        // Reflejo invertido en el suelo
+        const refl = mesh.clone(); refl.position.y = -mesh.position.y; refl.scale.y = -1; scene.add(refl);
+        works.push({ mesh, base: pGeo.attributes.position.array.slice(), hover: 0, phase: i * 1.5 });
+      }
+
+      let walkZ = 0, mode = 'walk', animT = 0;
+      const fromP = new THREE.Vector3(), toP = new THREE.Vector3();
+      const fromQ = new THREE.Quaternion(), toQ = new THREE.Quaternion();
+      const ndc = new THREE.Vector2(-2, -2);
+      const ray = new THREE.Raycaster();
+      let hovered = null;
+
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        if (mode !== 'walk') {
+          fromP.copy(camera.position); fromQ.copy(camera.quaternion);
+          toP.set(0, EYE, walkZ); toQ.set(0, 0, 0, 1); animT = 0; mode = 'back';
+        }
+        walkZ -= e.deltaY * 0.008;
+      };
+      const onMove = (e) => {
+        ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+      };
+      const onClick = (e) => {
+        if (e.target.closest('aside, header, section')) return;
+        if (mode === 'in') {
+          fromP.copy(camera.position); fromQ.copy(camera.quaternion);
+          toP.set(0, EYE, walkZ); toQ.set(0, 0, 0, 1); animT = 0; mode = 'back';
+        } else if (mode === 'walk' && hovered) {
+          const n = new THREE.Vector3(0, 0, 1).applyEuler(hovered.mesh.rotation);
+          toP.copy(hovered.mesh.position).addScaledVector(n, 2.55);
+          toQ.setFromRotationMatrix(new THREE.Matrix4().lookAt(toP, hovered.mesh.position, new THREE.Vector3(0, 1, 0)));
+          fromP.copy(camera.position); fromQ.copy(camera.quaternion); animT = 0; mode = 'to';
+        }
+      };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+      addEventListener('mousemove', onMove);
+      stage.addEventListener('click', onClick);
+      const onResize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+      addEventListener('resize', onResize);
+
+      const clock = new THREE.Clock();
+      let raf = 0;
+      const loop = () => {
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.elapsedTime;
+        if (walkZ > loopLen / 2) { walkZ -= loopLen; camera.position.z -= loopLen; fromP.z -= loopLen; toP.z -= loopLen; }
+        if (walkZ < -loopLen / 2) { walkZ += loopLen; camera.position.z += loopLen; fromP.z += loopLen; toP.z += loopLen; }
+
+        if (mode === 'walk') {
+          camera.position.z += (walkZ - camera.position.z) * (1 - Math.exp(-dt * 7));
+        } else if (mode === 'to' || mode === 'back') {
+          animT = Math.min(1, animT + dt / 0.85);
+          const e = 1 - (1 - animT) ** 3;
+          camera.position.lerpVectors(fromP, toP, e);
+          camera.quaternion.slerpQuaternions(fromQ, toQ, e);
+          if (animT === 1) { if (mode === 'back') camera.rotation.set(0, 0, 0); mode = mode === 'to' ? 'in' : 'walk'; }
+        }
+
+        const idx = Math.round((hallLen / 2 - STEP / 2 - camera.position.z) / STEP);
+        spots.forEach((sp, k) => {
+          const n = idx + k - 2, z = zOf(n), s = sideOf(n);
+          sp.position.set(s * 1.9, 3.35, z); sp.target.position.set(s * W / 2, EYE, z);
+        });
+
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(works.map((w) => w.mesh), false)[0];
+        hovered = hit && hit.distance < 13 ? works.find((w) => w.mesh === hit.object) || null : null;
+        renderer.domElement.style.cursor = mode === 'in' ? 'zoom-out' : hovered ? 'pointer' : 'default';
+
+        for (const w of works) {
+          if (Math.abs(w.mesh.position.z - camera.position.z) > 18) continue;
+          w.hover += ((hovered === w ? 1 : 0) - w.hover) * Math.min(1, dt * 6);
+          const pos = w.mesh.geometry.attributes.position;
+          const amp = 0.012 + w.hover * 0.05;
+          for (let i = 0; i < pos.count; i++) {
+            const x = w.base[i * 3], y = w.base[i * 3 + 1];
+            const c = (PH / 2 - y) / PH;
+            pos.setZ(i, c * c * amp * (Math.sin(x * 4.5 + elapsed * 2.1 + w.phase) + 1));
+          }
+          pos.needsUpdate = true;
+        }
+        renderer.render(scene, camera);
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => {
+        cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); removeEventListener('mousemove', onMove);
+        stage.removeEventListener('click', onClick); removeEventListener('resize', onResize);
+        textures.forEach((t) => t.dispose()); floorTex.dispose(); renderer.dispose(); renderer.domElement.remove();
+      };
+    },
+  },
+
+  // 7. CMS Spin Gallery (anillo 3D giratorio con dirección L->R / R->L)
+  {
+    id: 'cms-spin-gallery',
+    name: 'CMS Spin Gallery (3D Ring)',
+    category: 'scroll',
+    catLabel: 'Galería · Anillo 3D',
+    desc: 'Galería circular 3D giratoria en órbita continua con cambio de sentido (L→R / R→L) y pausa al pasar el cursor sobre cualquier tarjeta.',
+    mount({ stage, extraControls }) {
+      let angle = 0, dir = 1, paused = false;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;perspective:1200px;overflow:hidden;';
+      const ring = document.createElement('div');
+      ring.style.cssText = 'position:relative;width:200px;height:260px;transform-style:preserve-3d;';
+      wrap.appendChild(ring);
+      stage.appendChild(wrap);
+
+      const radius = Math.min(innerWidth * 0.32, 340);
+      PROJECTS.forEach((p, i) => {
+        const card = document.createElement('div');
+        const a = (i / PROJECTS.length) * 360;
+        card.style.cssText = `position:absolute;inset:0;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;backface-visibility:visible;transform:rotateY(${a}deg) translateZ(${radius}px);cursor:pointer;${cardStyle(p)}`;
+        card.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">${p.id}</span><div><div style="font-size:19px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:11px;color:rgba(255,255,255,0.72);">${p.cat}</div></div>`;
+        card.onmouseenter = () => { paused = true; };
+        card.onmouseleave = () => { paused = false; };
+        ring.appendChild(card);
+      });
+
+      if (extraControls) {
+        const b = document.createElement('button'); b.textContent = '⇄ Sentido: L → R';
+        b.onclick = () => { dir *= -1; b.textContent = dir > 0 ? '⇄ Sentido: L → R' : '⇄ Sentido: R → L'; };
+        extraControls.appendChild(b);
+      }
+
+      let raf = 0;
+      const loop = () => {
+        if (!paused) angle += 0.35 * dir;
+        ring.style.transform = `rotateX(-8deg) rotateY(${angle}deg)`;
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); wrap.remove(); };
+    },
+  },
+
+  // 8. Before / After Comparison Slider (Horizontal & Vertical)
+  {
+    id: 'before-after-slider',
+    name: 'Before / After Comparison Slider',
+    category: 'scroll',
+    catLabel: 'Galería · Comparador Antes/Después',
+    desc: 'Comparador interactivo Antes/Después (Wireframe vs Render 3D) con arrastre táctil/ratón y modo Horizontal o Vertical.',
+    mount({ stage, extraControls }) {
+      let vertical = false, pos = 50;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;padding:24px;';
+      const box = document.createElement('div');
+      box.style.cssText = 'position:relative;width:min(90vw,780px);aspect-ratio:16/10;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,0.18);cursor:ew-resize;user-select:none;';
+      box.innerHTML = `
+        <div style="position:absolute;inset:0;background:linear-gradient(135deg,#064e3b,#0f172a 55%,#1e1b4b);display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <span style="font-size:11px;letter-spacing:0.25em;color:#34d399;text-transform:uppercase;">DESPUÉS · PRODUCCIÓN 3D</span>
+          <h2 style="font-size:clamp(30px,5vw,60px);font-weight:900;color:#fff;text-shadow:0 0 36px rgba(52,211,153,0.6);">FRANXU STUDIO</h2>
+        </div>
+        <div id="baBefore" style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(148,163,184,0.14) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,rgba(148,163,184,0.14) 0 1px,transparent 1px 28px),#090d14;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <span style="font-size:11px;letter-spacing:0.25em;color:#94a3b8;text-transform:uppercase;">ANTES · WIREFRAME BASE</span>
+          <h2 style="font-size:clamp(30px,5vw,60px);font-weight:900;color:transparent;-webkit-text-stroke:1.5px #94a3b8;">FRANXU STUDIO</h2>
+        </div>
+        <div id="baLine" style="position:absolute;background:#34d399;box-shadow:0 0 16px rgba(52,211,153,0.85);pointer-events:none;"></div>
+      `;
+      wrap.appendChild(box);
+      stage.appendChild(wrap);
+
+      const beforeEl = box.querySelector('#baBefore');
+      const lineEl = box.querySelector('#baLine');
+      function sync() {
+        box.style.cursor = vertical ? 'ns-resize' : 'ew-resize';
+        if (vertical) {
+          beforeEl.style.clipPath = `inset(0 0 ${100 - pos}% 0)`;
+          lineEl.style.cssText = `position:absolute;left:0;right:0;top:${pos}%;height:2px;background:#34d399;box-shadow:0 0 16px #34d399;pointer-events:none;`;
+        } else {
+          beforeEl.style.clipPath = `inset(0 ${100 - pos}% 0 0)`;
+          lineEl.style.cssText = `position:absolute;top:0;bottom:0;left:${pos}%;width:2px;background:#34d399;box-shadow:0 0 16px #34d399;pointer-events:none;`;
+        }
+      }
+      sync();
+
+      const update = (clientX, clientY) => {
+        const r = box.getBoundingClientRect();
+        pos = vertical
+          ? Math.max(2, Math.min(98, ((clientY - r.top) / r.height) * 100))
+          : Math.max(2, Math.min(98, ((clientX - r.left) / r.width) * 100));
+        sync();
+      };
+      const onMove = (e) => { if (e.buttons || e.pointerType === 'touch') update(e.clientX, e.clientY); };
+      const onDown = (e) => update(e.clientX, e.clientY);
+      box.addEventListener('pointerdown', onDown);
+      box.addEventListener('pointermove', onMove);
+
+      if (extraControls) {
+        const b = document.createElement('button'); b.textContent = 'Modo: Horizontal';
+        b.onclick = () => { vertical = !vertical; b.textContent = `Modo: ${vertical ? 'Vertical' : 'Horizontal'}`; sync(); };
+        extraControls.appendChild(b);
+      }
+      return () => { box.removeEventListener('pointerdown', onDown); box.removeEventListener('pointermove', onMove); wrap.remove(); };
+    },
+  },
+
+  // 9. Testimonial Reveal Slider (stagger cinético)
+  {
+    id: 'testimonial-reveal-slider',
+    name: 'Testimonial Reveal Slider',
+    category: 'scroll',
+    catLabel: 'Slider · Testimonios Cinéticos',
+    desc: 'Slider editorial de testimonios con transiciones escalonadas (Lift / Blur / 3D Wave), avatar y navegación táctil.',
+    mount({ stage }) {
+      const QUOTES = [
+        { name: 'Elena Morales', role: 'Directora Creativa · Estudio Norte', text: 'Pasamos de una web genérica a una experiencia 3D que multiplica por 3 las solicitudes de presupuesto.' },
+        { name: 'Carlos Vega', role: 'CEO · Homiot Smart Systems', text: 'El shader fluido y la fluidez en móvil dejaron sin palabras a nuestros inversores en la primera demo.' },
+        { name: 'Lucía Serrano', role: 'Fundadora · Atelier Lumière', text: 'Franxu entendió la estética editorial desde el primer minuto: rápido, elegante y sin sobrecargar el teléfono.' },
+      ];
+      let idx = 0;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0f172a,#05070b 75%);display:flex;align-items:center;justify-content:center;padding:24px;';
+      const card = document.createElement('div');
+      card.style.cssText = 'width:min(90vw,740px);padding:34px;border-radius:22px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.2);backdrop-filter:blur(16px);';
+      wrap.appendChild(card);
+      stage.appendChild(wrap);
+
+      function render() {
+        const q = QUOTES[idx];
+        card.innerHTML = `
+          <div style="font-size:11px;letter-spacing:0.22em;color:#34d399;text-transform:uppercase;margin-bottom:14px;">TESTIMONIO 0${idx + 1} / 0${QUOTES.length}</div>
+          <blockquote id="trQ" style="font-size:clamp(20px,3vw,30px);font-weight:700;line-height:1.35;color:#f8fafc;filter:blur(8px);opacity:0;transform:translateY(14px);transition:all 0.55s cubic-bezier(0.22,1,0.36,1);">“${q.text}”</blockquote>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:12px;">
+            <div><div style="font-size:15px;font-weight:800;color:#fff;">${q.name}</div><div style="font-size:12px;color:#94a3b8;">${q.role}</div></div>
+            <div style="display:flex;gap:8px;"><button id="trPrev" style="padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#fff;cursor:pointer;">←</button><button id="trNext" style="padding:8px 14px;border-radius:999px;border:1px solid rgba(52,211,153,0.45);background:rgba(16,185,129,0.18);color:#6ee7b7;cursor:pointer;">→</button></div>
+          </div>
+        `;
+        requestAnimationFrame(() => {
+          const bq = card.querySelector('#trQ');
+          bq.style.filter = 'blur(0px)'; bq.style.opacity = '1'; bq.style.transform = 'none';
+        });
+        card.querySelector('#trPrev').onclick = () => { idx = (idx - 1 + QUOTES.length) % QUOTES.length; render(); };
+        card.querySelector('#trNext').onclick = () => { idx = (idx + 1) % QUOTES.length; render(); };
+      }
+      render();
+      return () => { wrap.remove(); };
+    },
+  },
+
+  // 10. CMS Folder Gallery (Carpetas 3D interactivas de las que salen las obras en abanico)
+  {
+    id: 'cms-folder-gallery',
+    name: 'CMS Folder Gallery (3D Folders)',
+    category: 'scroll',
+    catLabel: 'Galería · Carpetas 3D',
+    author: 'Miguel Recio',
+    desc: 'Proyectos agrupados en carpetas 3D interactivas: al pasar el ratón o tocar una carpeta, la tapa se abre en perspectiva y las tarjetas emergen en abanico.',
+    mount({ stage }) {
+      const FOLDERS = [
+        { name: 'WebGL & Shaders', count: '12 obras', color: '#10b981', items: PROJECTS.slice(0, 3) },
+        { name: 'Brand & Editorial', count: '08 obras', color: '#38bdf8', items: PROJECTS.slice(2, 5) },
+        { name: '3D & Motion', count: '15 obras', color: '#f59e0b', items: PROJECTS.slice(3, 6) },
+      ];
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:48px;padding:32px;perspective:1000px;';
+
+      FOLDERS.forEach((f) => {
+        const folder = document.createElement('div');
+        folder.style.cssText = 'position:relative;width:220px;height:165px;cursor:pointer;transform-style:preserve-3d;';
+        folder.innerHTML = `
+          <div style="position:absolute;top:-16px;left:0;width:86px;height:22px;border-radius:10px 10px 0 0;background:${f.color};opacity:0.85;"></div>
+          <div style="position:absolute;inset:0;border-radius:0 14px 14px 14px;background:#111827;border:1px solid rgba(255,255,255,0.12);"></div>
+          ${f.items.map((it, k) => `<div class="fg-card" data-k="${k}" style="position:absolute;left:16px;right:16px;top:14px;height:118px;border-radius:10px;padding:10px;transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);${cardStyle(it)}"><div style="font-size:13px;font-weight:800;color:#fff;">${it.title}</div><div style="font-size:10px;color:${it.accent};">${it.cat}</div></div>`).join('')}
+          <div class="fg-lid" style="position:absolute;inset:0;border-radius:14px;background:linear-gradient(160deg,${f.color}dd,${f.color}88);border:1px solid rgba(255,255,255,0.28);transform-origin:bottom center;transition:transform 0.4s cubic-bezier(0.22,1,0.36,1);display:flex;flex-direction:column;justify-content:flex-end;padding:16px;box-shadow:0 20px 45px rgba(0,0,0,0.5);">
+            <div style="font-size:16px;font-weight:900;color:#05070b;">${f.name}</div>
+            <div style="font-size:11px;font-weight:700;color:rgba(5,7,11,0.72);">${f.count}</div>
+          </div>
+        `;
+        const open = (on) => {
+          folder.querySelector('.fg-lid').style.transform = on ? 'rotateX(-34deg)' : 'rotateX(0deg)';
+          folder.querySelectorAll('.fg-card').forEach((c, k) => {
+            c.style.transform = on ? `translateY(${-58 - k * 14}px) translateX(${(k - 1) * 28}px) rotate(${(k - 1) * 9}deg)` : 'none';
+          });
+        };
+        folder.onmouseenter = () => open(true);
+        folder.onmouseleave = () => open(false);
+        folder.onclick = () => open(folder.querySelector('.fg-lid').style.transform === 'rotateX(0deg)' || !folder.querySelector('.fg-lid').style.transform);
+        wrap.appendChild(folder);
+      });
+      stage.appendChild(wrap);
+      return () => { wrap.remove(); };
+    },
+  },
+
+  // 11. CMS Website Mockups (Browser / Laptop / Tablet / Phone switcher)
+  {
+    id: 'cms-website-mockups',
+    name: 'CMS Website Mockups (4 Devices)',
+    category: 'scroll',
+    catLabel: 'Showcase · Mockups 4 Dispositivos',
+    author: 'Miguel Recio',
+    desc: 'Presenta webs de tu portfolio dentro de marcos realistas conmutables al instante entre Browser, Laptop, Tablet y Phone.',
+    mount({ stage, extraControls }) {
+      let device = 'laptop', siteIdx = 0;
+      const SITES = [
+        { url: 'franxudiaz.es', title: 'FRANXU DIAZ · 3D PORTFOLIO', sub: 'WebGL Shaders · GPGPU · Interactive Motion', c1: '#064e3b', c2: '#05070b', accent: '#34d399' },
+        { url: 'homiot.es', title: 'HOMIOT · SMART IOT SYSTEMS', sub: 'Navier-Stokes Fluid · Constellation Grid', c1: '#1e3a8a', c2: '#05070b', accent: '#38bdf8' },
+        { url: 'web3d-studio.dev', title: 'WEB3D CREATIVE STUDIO', sub: '68 Live Effects · 4-Layer Agent Skill', c1: '#581c87', c2: '#05070b', accent: '#c084fc' },
+      ];
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0f172a,#05070b 75%);display:flex;align-items:center;justify-content:center;padding:24px;';
+      const frame = document.createElement('div');
+      wrap.appendChild(frame);
+      stage.appendChild(wrap);
+
+      function render() {
+        const s = SITES[siteIdx];
+        const dims = {
+          browser: 'width:min(88vw,780px);height:min(58vh,460px);border-radius:14px;',
+          laptop: 'width:min(84vw,720px);height:min(52vh,420px);border-radius:16px 16px 6px 6px;border-bottom:14px solid #334155;',
+          tablet: 'width:min(74vw,520px);height:min(62vh,540px);border-radius:26px;border-width:10px;',
+          phone: 'width:260px;height:500px;border-radius:36px;border-width:9px;',
+        }[device];
+        frame.style.cssText = `${dims}border:2px solid rgba(148,163,184,0.35);background:#090d16;overflow:hidden;box-shadow:0 36px 90px rgba(0,0,0,0.75);display:flex;flex-direction:column;transition:all 0.45s cubic-bezier(0.22,1,0.36,1);`;
+        frame.innerHTML = `
+          <div style="height:34px;background:rgba(15,23,42,0.95);border-bottom:1px solid rgba(148,163,184,0.18);display:flex;align-items:center;gap:6px;padding:0 12px;flex-shrink:0;">
+            <span style="width:9px;height:9px;border-radius:50%;background:#ef4444;"></span>
+            <span style="width:9px;height:9px;border-radius:50%;background:#f59e0b;"></span>
+            <span style="width:9px;height:9px;border-radius:50%;background:#10b981;"></span>
+            <span style="margin-left:8px;font-size:11px;font-family:monospace;color:#94a3b8;">https://${s.url}</span>
+          </div>
+          <div style="flex:1;background:linear-gradient(145deg,${s.c1},${s.c2});display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
+            <span style="font-size:10px;letter-spacing:0.25em;color:${s.accent};text-transform:uppercase;margin-bottom:8px;">LIVE PREVIEW · ${device.toUpperCase()}</span>
+            <h2 style="font-size:clamp(20px,3.2vw,36px);font-weight:900;color:#fff;">${s.title}</h2>
+            <p style="font-size:12.5px;color:rgba(226,232,240,0.75);margin-top:8px;">${s.sub}</p>
+          </div>
+        `;
+      }
+      render();
+
+      if (extraControls) {
+        const dBtns = [];
+        [['Browser', 'browser'], ['Laptop', 'laptop'], ['Tablet', 'tablet'], ['Phone', 'phone']].forEach(([lbl, d]) => {
+          const b = document.createElement('button'); b.textContent = lbl; if (d === device) b.classList.add('active');
+          b.onclick = () => { device = d; dBtns.forEach((x) => x.classList.remove('active')); b.classList.add('active'); render(); };
+          extraControls.appendChild(b); dBtns.push(b);
+        });
+        const nextSite = document.createElement('button'); nextSite.textContent = '↻ Cambiar Web';
+        nextSite.onclick = () => { siteIdx = (siteIdx + 1) % SITES.length; render(); };
+        extraControls.appendChild(nextSite);
+      }
+      return () => { wrap.remove(); };
+    },
+  },
+
+  // 12. Featured Works Gallery (Lista editorial con preview reactivo)
+  {
+    id: 'featured-works-gallery',
+    name: 'Featured Works Gallery',
+    category: 'scroll',
+    catLabel: 'Galería · Proyectos Destacados',
+    desc: 'Lista editorial de obras destacadas con cambio instantáneo de preview y transición de escala/color al pasar el cursor.',
+    mount({ stage }) {
+      let active = 0;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;padding:28px;';
+      const grid = document.createElement('div');
+      grid.style.cssText = 'width:min(92vw,960px);display:grid;grid-template-columns:1.1fr 0.9fr;gap:32px;align-items:center;';
+      const list = document.createElement('div');
+      const preview = document.createElement('div');
+      preview.style.cssText = 'height:min(54vh,420px);border-radius:20px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;transition:all 0.4s cubic-bezier(0.22,1,0.36,1);';
+      grid.append(list, preview);
+      wrap.appendChild(grid);
+      stage.appendChild(wrap);
+
+      const rows = PROJECTS.map((p, i) => {
+        const r = document.createElement('div');
+        r.style.cssText = 'padding:14px 10px;border-bottom:1px solid rgba(148,163,184,0.18);display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:padding-left 0.25s,color 0.25s;';
+        r.innerHTML = `<span style="font-size:clamp(18px,2.6vw,28px);font-weight:800;">${p.title}</span><span style="font-size:11px;font-family:monospace;color:#94a3b8;">${p.cat}</span>`;
+        r.onmouseenter = () => { active = i; sync(); };
+        r.onclick = () => { active = i; sync(); };
+        list.appendChild(r);
+        return r;
+      });
+      function sync() {
+        const p = PROJECTS[active];
+        rows.forEach((r, i) => {
+          r.style.color = i === active ? p.accent : 'rgba(248,250,252,0.45)';
+          r.style.paddingLeft = i === active ? '18px' : '10px';
+        });
+        preview.style.background = `linear-gradient(145deg,${p.c1},${p.c2})`;
+        preview.style.border = `1px solid ${p.accent}55`;
+        preview.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">FEATURED // ${p.id} · ${p.year}</span><div><div style="font-size:34px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:13px;color:rgba(255,255,255,0.75);margin-top:6px;">${p.cat}</div></div>`;
+      }
+      sync();
+      return () => { wrap.remove(); };
+    },
+  },
+
+  // 13. Parallax Gallery Pro (3 columnas con paralaje opuesto al scroll)
+  {
+    id: 'parallax-gallery-pro',
+    name: 'Parallax Gallery Pro',
+    category: 'scroll',
+    catLabel: 'Galería · Paralaje Multi-Columna',
+    desc: 'Galería de 3 columnas con velocidades de desplazamiento opuestas al usar la rueda del ratón (efecto editorial de agencia).',
+    mount({ stage }) {
+      let target = 0, cur = 0;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;justify-content:center;gap:18px;padding:0 24px;overflow:hidden;';
+      const cols = [0, 1, 2].map((ci) => {
+        const col = document.createElement('div');
+        col.style.cssText = 'width:min(28vw,270px);display:flex;flex-direction:column;gap:18px;will-change:transform;';
+        [...PROJECTS, ...PROJECTS].forEach((p, idx) => {
+          const item = PROJECTS[(idx + ci * 2) % PROJECTS.length];
+          const card = document.createElement('div');
+          card.style.cssText = `height:220px;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;flex-shrink:0;${cardStyle(item)}`;
+          card.innerHTML = `<span style="font-size:10px;font-family:monospace;color:${item.accent};">${item.year}</span><div style="font-size:18px;font-weight:900;color:#fff;">${item.title}</div>`;
+          col.appendChild(card);
+        });
+        wrap.appendChild(col);
+        return col;
+      });
+      stage.appendChild(wrap);
+
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        target = Math.max(-420, Math.min(420, target - e.deltaY * 0.45));
+      };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+
+      let raf = 0;
+      const loop = () => {
+        cur += (target - cur) * 0.08;
+        cols[0].style.transform = `translate3d(0, ${-260 + cur * 0.9}px, 0)`;
+        cols[1].style.transform = `translate3d(0, ${-360 - cur * 0.75}px, 0)`;
+        cols[2].style.transform = `translate3d(0, ${-220 + cur * 1.1}px, 0)`;
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+    },
+  },
+
+  // 14. Coverflow 3D Gallery (clásico Coverflow 3D con rotateY + perspectiva + clic/rueda)
+  {
+    id: 'coverflow-3d-gallery',
+    name: 'Coverflow 3D Gallery',
+    category: 'scroll',
+    catLabel: 'Galería · Coverflow 3D',
+    desc: 'Galería Coverflow 3D con perspectiva real, rotación lateral rotateY(±48deg), reflejo sutil y navegación por clic o rueda del ratón.',
+    mount({ stage }) {
+      let target = 2, cur = 2;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,#111827,#05070b 72%);display:flex;align-items:center;justify-content:center;perspective:1100px;overflow:hidden;';
+      const deck = document.createElement('div');
+      deck.style.cssText = 'position:relative;width:100%;height:340px;transform-style:preserve-3d;';
+      wrap.appendChild(deck);
+      stage.appendChild(wrap);
+
+      const cards = PROJECTS.map((p, i) => {
+        const el = document.createElement('div');
+        el.style.cssText = `position:absolute;left:50%;top:50%;width:240px;height:300px;margin:-150px 0 0 -120px;border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:0 30px 70px rgba(0,0,0,0.65);${cardStyle(p)}`;
+        el.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">SLIDE ${p.id}</span><div><div style="font-size:24px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:4px;">${p.cat}</div></div>`;
+        el.onclick = () => { target = i; };
+        deck.appendChild(el);
+        return el;
+      });
+
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        target = Math.max(0, Math.min(PROJECTS.length - 1, target + Math.sign(e.deltaY) * 0.5));
+      };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+
+      let raf = 0;
+      const loop = () => {
+        cur += (target - cur) * 0.11;
+        cards.forEach((el, i) => {
+          const d = i - cur;
+          const absD = Math.abs(d);
+          const x = d * 170;
+          const z = -absD * 130;
+          const rotY = Math.max(-52, Math.min(52, -d * 38));
+          el.style.transform = `translate3d(${x}px, 0, ${z}px) rotateY(${rotY}deg) scale(${Math.max(0.75, 1 - absD * 0.08)})`;
+          el.style.zIndex = String(50 - Math.round(absD * 10));
+          el.style.opacity = String(Math.max(0.25, 1 - absD * 0.25));
+        });
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+    },
+  },
+];

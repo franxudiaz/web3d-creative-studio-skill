@@ -2,6 +2,8 @@ import { CURSORS_EFFECTS } from './effects/cursors.js';
 import { BACKGROUNDS_EFFECTS } from './effects/backgrounds.js';
 import { TRANSITIONS_RINGS_EFFECTS } from './effects/transitions-rings.js';
 import { SCROLL_GALLERIES_TEXT_EFFECTS } from './effects/scroll-galleries-text.js';
+import { TEXT_FX_PRO_EFFECTS } from './effects/text-fx-pro.js';
+import { GALLERIES_PRO_EFFECTS } from './effects/galleries-pro.js';
 
 // Registro modular extensible: para añadir nuevos efectos en el futuro,
 // solo añade una entrada en su pack ./effects/*.js (o importa un pack nuevo aquí).
@@ -10,6 +12,8 @@ const ALL_EFFECTS = [
   ...BACKGROUNDS_EFFECTS,
   ...TRANSITIONS_RINGS_EFFECTS,
   ...SCROLL_GALLERIES_TEXT_EFFECTS,
+  ...TEXT_FX_PRO_EFFECTS,
+  ...GALLERIES_PRO_EFFECTS,
 ];
 
 const stage = document.getElementById('stage');
@@ -75,7 +79,7 @@ export const studioHelpers = {
 
 function getEffectRuntimeMeta(effect) {
   const lbl = (effect.catLabel || '').toLowerCase();
-  const isHoverCursor = effect.category === 'cursors' && effect.id !== 'water-refraction';
+  const isHoverCursor = effect.category === 'cursors' && effect.id !== 'water-refraction' && effect.id !== 'condensation-glass-webgl';
   let gpu = 'GPU: Bajo';
   if (lbl.includes('css') || lbl.includes('svg') || lbl.includes('widget') || lbl.includes('descifrado')) {
     gpu = 'GPU: Ultra-Bajo';

@@ -1,4 +1,4 @@
-# Live Showcase Catalog Index (42 Effects — Layer 1 Token-Safe Lookup)
+# Live Showcase Catalog Index (68 Effects — Layer 1 Token-Safe Lookup)
 
 > **Token-Saving Rule**: NEVER read full `showcase/effects/*.js` files (~220 KB total). Use this 4 KB index to pick 1–3 matching effects, then read **ONLY** the exact `Lstart-Lend` line range of the chosen effect(s).
 
@@ -80,6 +80,35 @@
 | `cinematic-intro-text` | Cinematic 3D Intro Text | Pure CSS 3D | Ultra-Low | Native | `L1077-L1135` |
 | `matrix-decrypt-text` | Matrix Decrypting Text | JS + CSS Glow | Ultra-Low | Native | `L1137-L1269` |
 | `titanium-glow-text` | Titanium Glow Text (SVG Filter) | SVG 8-Layer Filter | Ultra-Low | Native | `L1271-L1432` |
+
+## 6. Pro Text, Shaders & Galleries Packs (`text-fx-pro.js` & `galleries-pro.js`)
+
+| ID | Name | Category | GPU | Mobile | Source |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `text-motion-pack` | Text Motion Pack (10 Presets) | typography | Ultra-Low | Native | `showcase/effects/text-fx-pro.js#L25-L195` |
+| `text-reveal-scroll` | Text Reveal Scroll | typography | Ultra-Low | Native | `showcase/effects/text-fx-pro.js#L197-L279` |
+| `metaball-gooey-text` | Metaball Gooey Text (SVG) | typography | Ultra-Low | Native | `showcase/effects/text-fx-pro.js#L281-L340` |
+| `particle-dispersion-text` | Particle Dispersion Text | typography | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L342-L413` |
+| `interactive-particle-text` | Interactive Particle Text Pro | typography | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L415-L505` |
+| `animated-ascii-art` | Animated ASCII Art | typography | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L507-L592` |
+| `hyperspace-starfield-2d` | Hyperspace Starfield 2D | backgrounds | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L594-L645` |
+| `bg-pattern-studio` | Background Pattern Studio | backgrounds | Ultra-Low | Native | `showcase/effects/text-fx-pro.js#L647-L685` |
+| `condensation-glass-webgl` | Condensation Glass (Wipe & Drops) | cursors | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L687-L819` |
+| `depthfx-parallax` | DepthFX 3D Parallax | backgrounds | Ultra-Low | Native | `showcase/effects/text-fx-pro.js#L821-L862` |
+| `alloy-accordion` | Alloy Accordion (Editorial) | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L43-L96` |
+| `arc-project-showcase` | Arc Project Showcase | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L98-L152` |
+| `accordion-gallery-pro` | Accordion Gallery Pro | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L154-L198` |
+| `nav-in-motion-webgl` | Nav in Motion (Curved Sheet WebGL) | scroll | Med | Touch Ready (Lite) | `showcase/effects/galleries-pro.js#L200-L287` |
+| `exhibit-gallery` | Exhibit Gallery (KOJA) | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L289-L322` |
+| `infinite-exhibition-3d` | Infinite 3D Exhibition Hall | scroll | Med | Touch Ready (Lite) | `showcase/effects/galleries-pro.js#L324-L498` |
+| `cms-spin-gallery` | CMS Spin Gallery (3D Ring) | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L500-L542` |
+| `before-after-slider` | Before / After Comparison Slider | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L544-L604` |
+| `testimonial-reveal-slider` | Testimonial Reveal Slider | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L606-L647` |
+| `cms-folder-gallery` | CMS Folder Gallery (3D Folders) | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L649-L692` |
+| `cms-website-mockups` | CMS Website Mockups (4 Devices) | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L694-L753` |
+| `featured-works-gallery` | Featured Works Gallery | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L755-L797` |
+| `parallax-gallery-pro` | Parallax Gallery Pro | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L799-L843` |
+| `coverflow-3d-gallery` | Coverflow 3D Gallery | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L845-L895` |
 
 ---
 

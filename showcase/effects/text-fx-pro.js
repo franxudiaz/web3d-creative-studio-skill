@@ -1,0 +1,861 @@
+// Pack modular: Text Motion, Particle Text, Gooey SVG, ASCII, Condensation WebGL, Patterns & DepthFX
+
+function makeEditorialThumb(title, sub, c1, c2, c3) {
+  const c = document.createElement('canvas');
+  c.width = 960; c.height = 600;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+  g.addColorStop(0, c1); g.addColorStop(0.55, c2); g.addColorStop(1, c3);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.5;
+  for (let x = 80; x < c.width; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke(); }
+  for (let y = 80; y < c.height; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(c.width * 0.5, c.height * 0.5, 190, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '800 84px "Inter", system-ui, sans-serif'; ctx.fillText(title, c.width * 0.5, c.height * 0.46);
+  ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.font = '600 22px "JetBrains Mono", monospace';
+  ctx.fillText(sub, c.width * 0.5, c.height * 0.58);
+  return c;
+}
+
+export const TEXT_FX_PRO_EFFECTS = [
+  // 1. Text Motion Pack (10 presets cinéticos: Transform, Scramble, Type, Liquid, Dissolve, Melt, Chroma, Shine, Neon, Wipe)
+  {
+    id: 'text-motion-pack',
+    name: 'Text Motion Pack (10 Presets)',
+    category: 'typography',
+    catLabel: 'Tipografía · 10 Presets Cinéticos',
+    desc: 'Pack de 10 animaciones tipográficas listas para producción: Transform, Scramble, Type, Liquid, Dissolve, Melt, Chroma, Shine, Neon y Wipe. Incluye Auto-Play y texto editable.',
+    mount({ stage, extraControls }) {
+      const PRESETS = ['Transform', 'Scramble', 'Type', 'Liquid', 'Dissolve', 'Melt', 'Chroma', 'Shine', 'Neon', 'Wipe'];
+      let current = 'Transform';
+      let phrase = 'FRANXU · MAKE IT EASY';
+      let autoPlay = true;
+      let timer = 0, raf = 0;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'center-demo';
+      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0f172a 0%,#05070b 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;';
+      wrap.innerHTML = `
+        <svg width="0" height="0" style="position:absolute"><defs>
+          <filter id="tmpGoo"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="g"/><feBlend in="SourceGraphic" in2="g"/></filter>
+        </defs></svg>
+        <div id="tmpBadge" style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#34d399;padding:4px 12px;border:1px solid rgba(52,211,153,0.35);border-radius:999px;">PRESET: TRANSFORM</div>
+        <div id="tmpText" style="font-size:clamp(32px,6.5vw,84px);font-weight:900;letter-spacing:-0.02em;color:#f8fafc;text-align:center;line-height:1.1;min-height:1.2em;position:relative;"></div>
+        <p class="demo-sub">Cambia de preset abajo o escribe tu propia frase</p>
+      `;
+      stage.appendChild(wrap);
+      const out = wrap.querySelector('#tmpText');
+      const badge = wrap.querySelector('#tmpBadge');
+      const GLYPHS = '!<>-_\\/[]{}—=+*^?#0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+      function runPreset(name) {
+        current = name;
+        cancelAnimationFrame(raf);
+        badge.textContent = `PRESET: ${name.toUpperCase()}`;
+        out.style.cssText = 'font-size:clamp(32px,6.5vw,84px);font-weight:900;letter-spacing:-0.02em;color:#f8fafc;text-align:center;line-height:1.1;min-height:1.2em;position:relative;';
+        out.innerHTML = '';
+
+        const chars = [...phrase];
+        if (name === 'Scramble') {
+          let frame = 0;
+          const step = () => {
+            frame++;
+            const revealed = Math.floor(frame / 2.2);
+            out.textContent = chars.map((c, i) => (c === ' ' ? ' ' : i < revealed ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join('');
+            if (revealed <= chars.length) raf = requestAnimationFrame(step);
+          };
+          step();
+          return;
+        }
+        if (name === 'Type') {
+          let i = 0;
+          const step = () => {
+            i++;
+            out.textContent = phrase.slice(0, i) + (i <= phrase.length ? '▌' : '');
+            if (i <= phrase.length) timer = setTimeout(step, 55);
+          };
+          clearTimeout(timer);
+          step();
+          return;
+        }
+        if (name === 'Shine') {
+          out.textContent = phrase;
+          out.style.background = 'linear-gradient(110deg,#475569 32%,#ffffff 50%,#475569 68%)';
+          out.style.backgroundSize = '240% 100%';
+          out.style.webkitBackgroundClip = 'text';
+          out.style.webkitTextFillColor = 'transparent';
+          let pos = 120;
+          const step = () => {
+            pos -= 2.2; if (pos < -120) pos = 120;
+            out.style.backgroundPosition = `${pos}% 0`;
+            raf = requestAnimationFrame(step);
+          };
+          step();
+          return;
+        }
+        if (name === 'Chroma') {
+          out.textContent = phrase;
+          let t = 0;
+          const step = () => {
+            t += 0.08;
+            const dx = Math.sin(t) * 4.5, dy = Math.cos(t * 1.4) * 2;
+            out.style.textShadow = `${dx}px ${dy}px 0 rgba(255,40,90,0.85), ${-dx}px ${-dy}px 0 rgba(34,211,238,0.85)`;
+            raf = requestAnimationFrame(step);
+          };
+          step();
+          return;
+        }
+        if (name === 'Neon') {
+          out.textContent = phrase;
+          out.style.color = '#ecfdf5';
+          out.style.textShadow = '0 0 8px #34d399, 0 0 24px #10b981, 0 0 56px rgba(16,185,129,0.7)';
+          let t = 0;
+          const step = () => {
+            t += 0.1;
+            const flicker = Math.sin(t * 7) > -0.82 ? 1 : 0.42;
+            out.style.opacity = String(flicker);
+            raf = requestAnimationFrame(step);
+          };
+          step();
+          return;
+        }
+        if (name === 'Wipe') {
+          out.textContent = phrase;
+          out.style.clipPath = 'inset(0 100% 0 0)';
+          out.style.transition = 'clip-path 0.85s cubic-bezier(0.22,1,0.36,1)';
+          requestAnimationFrame(() => { out.style.clipPath = 'inset(0 0% 0 0)'; });
+          return;
+        }
+        if (name === 'Liquid') out.style.filter = 'url(#tmpGoo)';
+
+        // Character staggered animations: Transform, Liquid, Dissolve, Melt
+        chars.forEach((ch, idx) => {
+          const s = document.createElement('span');
+          s.textContent = ch === ' ' ? '\u00A0' : ch;
+          s.style.display = 'inline-block';
+          s.style.transition = 'transform 0.65s cubic-bezier(0.22,1,0.36,1), opacity 0.55s ease, filter 0.65s ease';
+          s.style.transitionDelay = `${idx * 28}ms`;
+          if (name === 'Transform') { s.style.transform = 'translateY(42px) rotateX(-70deg)'; s.style.opacity = '0'; }
+          else if (name === 'Liquid') { s.style.transform = 'scale(0.35) translateY(18px)'; s.style.opacity = '0'; }
+          else if (name === 'Dissolve') { s.style.filter = 'blur(16px)'; s.style.opacity = '0'; s.style.transform = 'scale(1.18)'; }
+          else if (name === 'Melt') { s.style.transform = 'scaleY(2.2) translateY(-28px)'; s.style.filter = 'blur(8px)'; s.style.opacity = '0'; }
+          out.appendChild(s);
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            s.style.transform = 'none'; s.style.opacity = '1'; s.style.filter = 'blur(0px)';
+          }));
+        });
+      }
+
+      const btns = [];
+      let autoId = 0;
+      const startAuto = () => {
+        clearInterval(autoId);
+        if (!autoPlay) return;
+        autoId = setInterval(() => {
+          const next = PRESETS[(PRESETS.indexOf(current) + 1) % PRESETS.length];
+          btns.forEach((b) => b.classList.toggle('active', b.textContent === next));
+          runPreset(next);
+        }, 2800);
+      };
+
+      if (extraControls) {
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.value = phrase; inp.maxLength = 34;
+        inp.style.cssText = 'width:100%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
+        inp.addEventListener('input', () => { phrase = inp.value || 'FRANXU · MAKE IT EASY'; runPreset(current); });
+        extraControls.appendChild(inp);
+
+        const autoBtn = document.createElement('button');
+        autoBtn.textContent = '▶ Auto-Play: ON';
+        autoBtn.onclick = () => { autoPlay = !autoPlay; autoBtn.textContent = autoPlay ? '▶ Auto-Play: ON' : '⏸ Auto-Play: OFF'; startAuto(); };
+        extraControls.appendChild(autoBtn);
+
+        PRESETS.forEach((p, idx) => {
+          const b = document.createElement('button');
+          b.textContent = p;
+          if (idx === 0) b.classList.add('active');
+          b.onclick = () => {
+            autoPlay = false; autoBtn.textContent = '⏸ Auto-Play: OFF'; clearInterval(autoId);
+            btns.forEach((x) => x.classList.remove('active')); b.classList.add('active');
+            runPreset(p);
+          };
+          extraControls.appendChild(b);
+          btns.push(b);
+        });
+      }
+
+      runPreset('Transform');
+      startAuto();
+      return () => { clearInterval(autoId); clearTimeout(timer); cancelAnimationFrame(raf); wrap.remove(); };
+    },
+  },
+
+  // 2. Text Reveal Scroll (revelado palabra/carácter ligado al scroll)
+  {
+    id: 'text-reveal-scroll',
+    name: 'Text Reveal Scroll',
+    category: 'typography',
+    catLabel: 'Tipografía · Scroll Reveal 1:1',
+    desc: 'Revelado progresivo de texto palabra por palabra o carácter por carácter sincronizado con el scroll/rueda del ratón, con suavizado elástico.',
+    mount({ stage, extraControls }) {
+      let mode = 'words'; // 'words' | 'chars'
+      let targetP = 0.25, curP = 0.25;
+      const copy = 'FRANXU DIAZ DISEÑA EXPERIENCIAS WEB 3D, SHADERS A MEDIDA Y INTERFACES RÁPIDAS QUE CONVIERTEN VISITAS EN CLIENTES.';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'center-demo';
+      wrap.style.cssText = 'position:absolute;inset:0;background:#06080d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;';
+      const pEl = document.createElement('p');
+      pEl.style.cssText = 'max-width:860px;font-size:clamp(24px,4.2vw,54px);font-weight:800;line-height:1.22;letter-spacing:-0.02em;text-align:left;';
+      const sub = document.createElement('p');
+      sub.className = 'demo-sub';
+      sub.style.marginTop = '28px';
+      sub.textContent = 'Usa la rueda del ratón o el deslizador para revelar el texto progresivamente';
+      wrap.append(pEl, sub);
+      stage.appendChild(wrap);
+
+      let spans = [];
+      function build() {
+        pEl.innerHTML = '';
+        spans = [];
+        const tokens = mode === 'words' ? copy.split(' ') : [...copy];
+        tokens.forEach((tk, i) => {
+          const sp = document.createElement('span');
+          sp.textContent = mode === 'words' ? tk + (i < tokens.length - 1 ? ' ' : '') : tk;
+          sp.style.transition = 'color 0.15s ease';
+          pEl.appendChild(sp);
+          spans.push(sp);
+        });
+      }
+      build();
+
+      let slider = null;
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        targetP = Math.max(0, Math.min(1, targetP + e.deltaY * 0.0008));
+        if (slider) slider.value = targetP.toFixed(2);
+      };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+
+      if (extraControls) {
+        slider = document.createElement('input');
+        slider.type = 'range'; slider.min = '0'; slider.max = '1'; slider.step = '0.01'; slider.value = String(targetP);
+        slider.oninput = () => { targetP = parseFloat(slider.value); };
+        extraControls.appendChild(slider);
+
+        [['Palabras', 'words'], ['Caracteres', 'chars']].forEach(([lbl, m], idx) => {
+          const b = document.createElement('button');
+          b.textContent = lbl; if (idx === 0) b.classList.add('active');
+          b.onclick = () => {
+            mode = m; build();
+            extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+      }
+
+      let raf = 0;
+      const loop = () => {
+        curP += (targetP - curP) * 0.12;
+        const n = spans.length;
+        for (let i = 0; i < n; i++) {
+          const start = i / n;
+          const local = Math.max(0, Math.min(1, (curP - start * 0.85) / 0.15));
+          const op = 0.14 + local * 0.86;
+          spans[i].style.color = `rgba(248, 250, 252, ${op.toFixed(3)})`;
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+
+      return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+    },
+  },
+
+  // 3. Metaball Gooey Text (SVG feGaussianBlur + feColorMatrix exacto)
+  {
+    id: 'metaball-gooey-text',
+    name: 'Metaball Gooey Text (SVG)',
+    category: 'typography',
+    catLabel: 'Tipografía · SVG Gooey 1:1',
+    desc: 'Texto metaball líquido con filtro SVG feGaussianBlur + feColorMatrix de umbral alfa: las letras se funden orgánicamente al escalar al pasar el cursor.',
+    mount({ stage, extraControls }) {
+      let text = 'FRANXU';
+      let blur = 10, sharp = 22;
+      const wrap = document.createElement('div');
+      wrap.className = 'center-demo';
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';
+      wrap.innerHTML = `
+        <svg width="0" height="0" style="position:absolute"><defs>
+          <filter id="mbGooFilter">
+            <feGaussianBlur id="mbBlur" in="SourceGraphic" stdDeviation="${blur}" result="blur"/>
+            <feColorMatrix id="mbMat" in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${sharp} -${Math.round(sharp * 0.42)}" result="goo"/>
+            <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+          </filter>
+        </defs></svg>
+        <div id="mbRow" style="display:flex;gap:0.04em;filter:url(#mbGooFilter);padding:40px;cursor:pointer;"></div>
+        <p class="demo-sub">Pasa el ratón por cada letra para ver la fusión líquida metaball</p>
+      `;
+      stage.appendChild(wrap);
+      const row = wrap.querySelector('#mbRow');
+      const blurNode = wrap.querySelector('#mbBlur');
+      const matNode = wrap.querySelector('#mbMat');
+
+      function renderLetters() {
+        row.innerHTML = '';
+        [...text].forEach((ch) => {
+          const sp = document.createElement('span');
+          sp.textContent = ch === ' ' ? '\u00A0' : ch;
+          sp.style.cssText = 'font-size:clamp(54px,11vw,148px);font-weight:900;color:#f8fafc;display:inline-block;transition:transform 0.35s cubic-bezier(0.22,1,0.36,1),color 0.25s ease;user-select:none;line-height:1;';
+          sp.onmouseenter = () => { sp.style.transform = 'scale(1.38) translateY(-10px)'; sp.style.color = '#34d399'; };
+          sp.onmouseleave = () => { sp.style.transform = 'scale(1)'; sp.style.color = '#f8fafc'; };
+          row.appendChild(sp);
+        });
+      }
+      renderLetters();
+
+      if (extraControls) {
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.value = text; inp.maxLength = 14;
+        inp.style.cssText = 'width:100%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
+        inp.oninput = () => { text = (inp.value || 'FRANXU').toUpperCase(); renderLetters(); };
+        const lbl = document.createElement('label'); lbl.innerHTML = '<span>Gooey Blur</span><span id="mbBVal">10</span>';
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = '3'; sl.max = '18'; sl.value = String(blur);
+        sl.oninput = () => {
+          blur = Number(sl.value);
+          blurNode.setAttribute('stdDeviation', String(blur));
+          const v = lbl.querySelector('#mbBVal'); if (v) v.textContent = String(blur);
+        };
+        extraControls.append(inp, lbl, sl);
+      }
+
+      return () => { wrap.remove(); };
+    },
+  },
+
+  // 4. Particle Dispersion Text (Canvas 2D dispersión suave al pasar cursor)
+  {
+    id: 'particle-dispersion-text',
+    name: 'Particle Dispersion Text',
+    category: 'typography',
+    catLabel: 'Tipografía · Partículas 2D',
+    desc: 'Texto renderizado en miles de micropartículas Canvas 2D con dispersión orgánica, fuerza de hover y retorno elástico suave. Editable en vivo.',
+    mount({ createFullCanvas, extraControls }) {
+      const canvas = createFullCanvas();
+      const ctx = canvas.getContext('2d');
+      let text = 'FRANXU';
+      let force = 12, pSize = 2.2, density = 5;
+      let pts = [];
+      const mouse = { x: -9999, y: -9999 };
+
+      function sample() {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const off = document.createElement('canvas');
+        off.width = innerWidth; off.height = innerHeight;
+        const octx = off.getContext('2d');
+        const fs = Math.min(innerWidth * 0.17, 175);
+        octx.fillStyle = '#fff'; octx.font = `900 ${fs}px Inter, system-ui, sans-serif`;
+        octx.textAlign = 'center'; octx.textBaseline = 'middle';
+        octx.fillText(text, innerWidth * 0.5, innerHeight * 0.48);
+        const data = octx.getImageData(0, 0, off.width, off.height).data;
+        pts = [];
+        const step = innerWidth < 640 ? density + 2 : density;
+        for (let y = 0; y < off.height; y += step) {
+          for (let x = 0; x < off.width; x += step) {
+            if (data[(y * off.width + x) * 4 + 3] > 128) {
+              pts.push({ ox: x, oy: y, x: x + (Math.random() - 0.5) * 60, y: y + (Math.random() - 0.5) * 60, vx: 0, vy: 0, hue: 155 + (x / innerWidth) * 55 });
+            }
+          }
+        }
+      }
+      sample();
+      const onMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; };
+      const onLeave = () => { mouse.x = -9999; mouse.y = -9999; };
+      addEventListener('mousemove', onMove); document.addEventListener('mouseleave', onLeave); addEventListener('resize', sample);
+
+      if (extraControls) {
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.value = text; inp.maxLength = 14;
+        inp.style.cssText = 'width:100%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
+        inp.oninput = () => { text = (inp.value || 'FRANXU').toUpperCase(); sample(); };
+        extraControls.appendChild(inp);
+      }
+
+      let raf = 0;
+      const loop = () => {
+        ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
+          if (d < 115 && d > 0.1) {
+            const f = ((115 - d) / 115) * force;
+            p.vx += (dx / d) * f; p.vy += (dy / d) * f;
+          }
+          p.vx += (p.ox - p.x) * 0.06; p.vy += (p.oy - p.y) * 0.06;
+          p.vx *= 0.84; p.vy *= 0.84;
+          p.x += p.vx; p.y += p.vy;
+          ctx.fillStyle = `hsl(${p.hue}, 85%, 72%)`;
+          ctx.fillRect(p.x, p.y, pSize, pSize);
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); removeEventListener('mousemove', onMove); document.removeEventListener('mouseleave', onLeave); removeEventListener('resize', sample); };
+    },
+  },
+
+  // 5. Interactive Particle Text (Repulsión / Atracción + Formas + Fricción)
+  {
+    id: 'interactive-particle-text',
+    name: 'Interactive Particle Text Pro',
+    category: 'typography',
+    catLabel: 'Tipografía · Física Partículas',
+    desc: 'Texto interactivo de partículas con selección de modo (Repulsión / Atracción / Vórtice), forma de partícula (Círculo / Cuadrado / Cruz) y texto editable.',
+    mount({ createFullCanvas, extraControls }) {
+      const canvas = createFullCanvas();
+      const ctx = canvas.getContext('2d');
+      let text = 'MAKE IT EASY';
+      let mode = 'repel'; // 'repel' | 'attract' | 'vortex'
+      let shape = 'circle'; // 'circle' | 'square' | 'cross'
+      let pts = [];
+      const mouse = { x: -9999, y: -9999 };
+
+      function sample() {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const off = document.createElement('canvas');
+        off.width = innerWidth; off.height = innerHeight;
+        const octx = off.getContext('2d');
+        const fs = Math.min(innerWidth * 0.11, 130);
+        octx.fillStyle = '#fff'; octx.font = `900 ${fs}px Inter, system-ui, sans-serif`;
+        octx.textAlign = 'center'; octx.textBaseline = 'middle';
+        octx.fillText(text, innerWidth * 0.5, innerHeight * 0.48);
+        const data = octx.getImageData(0, 0, off.width, off.height).data;
+        pts = [];
+        const step = innerWidth < 640 ? 7 : 5;
+        for (let y = 0; y < off.height; y += step) {
+          for (let x = 0; x < off.width; x += step) {
+            if (data[(y * off.width + x) * 4 + 3] > 128) {
+              pts.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, s: 1.6 + Math.random() * 1.4 });
+            }
+          }
+        }
+      }
+      sample();
+      const onMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; };
+      const onLeave = () => { mouse.x = -9999; mouse.y = -9999; };
+      addEventListener('mousemove', onMove); document.addEventListener('mouseleave', onLeave); addEventListener('resize', sample);
+
+      if (extraControls) {
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.value = text; inp.maxLength = 18;
+        inp.style.cssText = 'width:100%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
+        inp.oninput = () => { text = (inp.value || 'MAKE IT EASY').toUpperCase(); sample(); };
+        extraControls.appendChild(inp);
+
+        const mBtns = [];
+        [['Repulsión', 'repel'], ['Atracción', 'attract'], ['Vórtice', 'vortex']].forEach(([lbl, m], i) => {
+          const b = document.createElement('button'); b.textContent = lbl; if (i === 0) b.classList.add('active');
+          b.onclick = () => { mode = m; mBtns.forEach((x) => x.classList.remove('active')); b.classList.add('active'); };
+          extraControls.appendChild(b); mBtns.push(b);
+        });
+        const sBtns = [];
+        [['●', 'circle'], ['■', 'square'], ['✚', 'cross']].forEach(([lbl, s], i) => {
+          const b = document.createElement('button'); b.textContent = lbl; if (i === 0) b.classList.add('active');
+          b.onclick = () => { shape = s; sBtns.forEach((x) => x.classList.remove('active')); b.classList.add('active'); };
+          extraControls.appendChild(b); sBtns.push(b);
+        });
+      }
+
+      let raf = 0;
+      const loop = () => {
+        ctx.fillStyle = '#06080f'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
+          if (d < 130 && d > 0.5) {
+            const k = (130 - d) / 130;
+            if (mode === 'repel') { p.vx += (dx / d) * k * 9; p.vy += (dy / d) * k * 9; }
+            else if (mode === 'attract') { p.vx -= (dx / d) * k * 5; p.vy -= (dy / d) * k * 5; }
+            else { p.vx += (-dy / d) * k * 7; p.vy += (dx / d) * k * 7; }
+          }
+          p.vx += (p.ox - p.x) * 0.08; p.vy += (p.oy - p.y) * 0.08;
+          p.vx *= 0.86; p.vy *= 0.86;
+          p.x += p.vx; p.y += p.vy;
+          const speed = Math.min(1, Math.hypot(p.vx, p.vy) * 0.12);
+          ctx.fillStyle = speed > 0.25 ? '#34d399' : '#f8fafc';
+          if (shape === 'circle') { ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill(); }
+          else if (shape === 'square') { ctx.fillRect(p.x - p.s, p.y - p.s, p.s * 2, p.s * 2); }
+          else { ctx.fillRect(p.x - p.s * 1.4, p.y - 0.7, p.s * 2.8, 1.4); ctx.fillRect(p.x - 0.7, p.y - p.s * 1.4, 1.4, p.s * 2.8); }
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); removeEventListener('mousemove', onMove); document.removeEventListener('mouseleave', onLeave); removeEventListener('resize', sample); };
+    },
+  },
+
+  // 6. Animated ASCII Art (matriz ASCII reactiva con flicker + subida de imagen)
+  {
+    id: 'animated-ascii-art',
+    name: 'Animated ASCII Art',
+    category: 'typography',
+    catLabel: 'Tipografía · ASCII Vivo',
+    desc: 'Convierte cualquier imagen o escena animada en arte ASCII de alto contraste en tiempo real con flicker configurable y subida de foto propia.',
+    mount({ stage, createFullCanvas, extraControls }) {
+      const canvas = createFullCanvas();
+      const ctx = canvas.getContext('2d');
+      const CHARS = ' .:-=+*#%@';
+      let cell = 11, flicker = 0.22;
+      let userImg = null;
+      const off = document.createElement('canvas');
+      const octx = off.getContext('2d');
+
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
+      stage.appendChild(fileInput);
+      fileInput.onchange = (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const url = URL.createObjectURL(f);
+        const im = new Image();
+        im.onload = () => { userImg = im; URL.revokeObjectURL(url); };
+        im.src = url;
+      };
+
+      const resize = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize(); addEventListener('resize', resize);
+
+      if (extraControls) {
+        const up = document.createElement('button'); up.textContent = '🖼 Subir imagen'; up.onclick = () => fileInput.click();
+        const rst = document.createElement('button'); rst.textContent = '↺ Esfera 3D'; rst.onclick = () => { userImg = null; };
+        extraControls.append(up, rst);
+      }
+
+      let raf = 0, t = 0;
+      const loop = () => {
+        t += 0.03;
+        const cols = Math.max(24, Math.floor(innerWidth / cell));
+        const rows = Math.max(16, Math.floor(innerHeight / cell));
+        if (off.width !== cols || off.height !== rows) { off.width = cols; off.height = rows; }
+
+        octx.fillStyle = '#000'; octx.fillRect(0, 0, cols, rows);
+        if (userImg) {
+          const s = Math.max(cols / userImg.naturalWidth, rows / userImg.naturalHeight);
+          const w = userImg.naturalWidth * s, h = userImg.naturalHeight * s;
+          octx.drawImage(userImg, (cols - w) / 2, (rows - h) / 2, w, h);
+        } else {
+          // Esfera iluminada animada + texto FRANXU
+          const cx = cols * 0.5 + Math.cos(t) * cols * 0.08;
+          const cy = rows * 0.5 + Math.sin(t * 0.8) * rows * 0.08;
+          const r = Math.min(cols, rows) * 0.36;
+          const g = octx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.08, cx, cy, r);
+          g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#64748b'); g.addColorStop(1, '#000000');
+          octx.fillStyle = g; octx.beginPath(); octx.arc(cx, cy, r, 0, Math.PI * 2); octx.fill();
+        }
+        const data = octx.getImageData(0, 0, cols, rows).data;
+
+        ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+        ctx.font = `700 ${cell}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const idx = (y * cols + x) * 4;
+            let lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+            if (lum < 0.04) continue;
+            if (Math.random() < flicker * 0.12) lum = Math.min(1, lum + (Math.random() - 0.5) * 0.35);
+            const ch = CHARS[Math.min(CHARS.length - 1, Math.floor(lum * CHARS.length))];
+            ctx.fillStyle = userImg
+              ? `rgb(${data[idx]},${data[idx + 1]},${data[idx + 2]})`
+              : `rgba(${Math.round(52 + lum * 200)}, ${Math.round(211 + lum * 44)}, ${Math.round(153 + lum * 90)}, ${0.35 + lum * 0.65})`;
+            ctx.fillText(ch, (x + 0.5) * cell, (y + 0.5) * cell);
+          }
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); fileInput.remove(); };
+    },
+  },
+
+  // 7. Hyperspace Starfield 2D (Densidad + Velocidad)
+  {
+    id: 'hyperspace-starfield-2d',
+    name: 'Hyperspace Starfield 2D',
+    category: 'backgrounds',
+    catLabel: 'Fondo · Estrellas 2D',
+    desc: 'Campo estelar en perspectiva con control en vivo de densidad y velocidad de viaje espacial (Canvas 2D ligero).',
+    mount({ createFullCanvas, extraControls }) {
+      const canvas = createFullCanvas();
+      const ctx = canvas.getContext('2d');
+      let speed = 10, count = 420;
+      let stars = [];
+      const init = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        stars = Array.from({ length: count }, () => ({
+          x: (Math.random() - 0.5) * innerWidth * 1.8,
+          y: (Math.random() - 0.5) * innerHeight * 1.8,
+          z: Math.random() * innerWidth,
+        }));
+      };
+      init(); addEventListener('resize', init);
+
+      if (extraControls) {
+        const l1 = document.createElement('label'); l1.innerHTML = '<span>Velocidad</span><span id="hsSpd">10</span>';
+        const s1 = document.createElement('input'); s1.type = 'range'; s1.min = '2'; s1.max = '32'; s1.value = String(speed);
+        s1.oninput = () => { speed = Number(s1.value); l1.querySelector('#hsSpd').textContent = String(speed); };
+        extraControls.append(l1, s1);
+      }
+
+      let raf = 0;
+      const loop = () => {
+        ctx.fillStyle = 'rgba(4, 6, 12, 0.32)'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+        const cx = innerWidth * 0.5, cy = innerHeight * 0.5;
+        for (const s of stars) {
+          const pz = s.z;
+          s.z -= speed;
+          if (s.z <= 1) { s.z = innerWidth; s.x = (Math.random() - 0.5) * innerWidth * 1.8; s.y = (Math.random() - 0.5) * innerHeight * 1.8; continue; }
+          const x1 = cx + (s.x / pz) * cx, y1 = cy + (s.y / pz) * cy;
+          const x2 = cx + (s.x / s.z) * cx, y2 = cy + (s.y / s.z) * cy;
+          const a = Math.min(1, (1 - s.z / innerWidth) * 1.4);
+          ctx.strokeStyle = `rgba(226, 240, 255, ${a})`;
+          ctx.lineWidth = Math.max(0.8, (1 - s.z / innerWidth) * 2.6);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); removeEventListener('resize', init); };
+    },
+  },
+
+  // 8. Background Pattern Studio (Patrones geométricos con máscara radial)
+  {
+    id: 'bg-pattern-studio',
+    name: 'Background Pattern Studio',
+    category: 'backgrounds',
+    catLabel: 'Fondo · Patrones CSS/SVG',
+    desc: 'Generador de fondos arquitectónicos ultraligeros (Grid, Dots, Cross, Diagonal, Hexagons, Architect, Checkerboard) con máscara radial suave y 0% GPU.',
+    mount({ stage, extraControls }) {
+      const PATTERNS = [
+        { n: 'Grid', css: 'linear-gradient(rgba(148,163,184,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.22) 1px, transparent 1px)', size: '36px 36px' },
+        { n: 'Dots', css: 'radial-gradient(rgba(52,211,153,0.45) 1.5px, transparent 1.5px)', size: '24px 24px' },
+        { n: 'Cross', css: 'radial-gradient(circle, rgba(248,250,252,0.35) 1.2px, transparent 1.2px), linear-gradient(90deg, transparent 49%, rgba(148,163,184,0.16) 50%, transparent 51%), linear-gradient(transparent 49%, rgba(148,163,184,0.16) 50%, transparent 51%)', size: '32px 32px' },
+        { n: 'Diagonal', css: 'repeating-linear-gradient(45deg, rgba(148,163,184,0.16) 0 1px, transparent 1px 18px)', size: 'auto' },
+        { n: 'Architect', css: 'linear-gradient(rgba(56,189,248,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.22) 1px, transparent 1px), linear-gradient(rgba(56,189,248,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.08) 1px, transparent 1px)', size: '100px 100px, 100px 100px, 20px 20px, 20px 20px' },
+        { n: 'Checker', css: 'conic-gradient(rgba(255,255,255,0.08) 90deg, transparent 90deg 180deg, rgba(255,255,255,0.08) 180deg 270deg, transparent 270deg)', size: '44px 44px' },
+      ];
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;';
+      const layer = document.createElement('div');
+      layer.style.cssText = 'position:absolute;inset:0;mask-image:radial-gradient(ellipse 68% 64% at 50% 50%, #000 35%, transparent 100%);-webkit-mask-image:radial-gradient(ellipse 68% 64% at 50% 50%, #000 35%, transparent 100%);transition:all 0.25s ease;';
+      const center = document.createElement('div');
+      center.className = 'center-demo no-pointer';
+      center.innerHTML = `<h1 class="demo-h1">PATTERN STUDIO</h1><p class="demo-sub">Patrones arquitectónicos 0% GPU con máscara radial</p>`;
+      wrap.append(layer, center);
+      stage.appendChild(wrap);
+
+      const apply = (p) => { layer.style.backgroundImage = p.css; layer.style.backgroundSize = p.size; };
+      apply(PATTERNS[0]);
+
+      if (extraControls) {
+        PATTERNS.forEach((p, idx) => {
+          const b = document.createElement('button'); b.textContent = p.n; if (idx === 0) b.classList.add('active');
+          b.onclick = () => { apply(p); extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active')); b.classList.add('active'); };
+          extraControls.appendChild(b);
+        });
+      }
+      return () => { wrap.remove(); };
+    },
+  },
+
+  // 9. Condensation Glass (Cristal empañado con gotas que limpias con el dedo/ratón + subir imagen)
+  {
+    id: 'condensation-glass-webgl',
+    name: 'Condensation Glass (Wipe & Drops)',
+    category: 'cursors',
+    catLabel: 'Post-Proceso · Cristal Empañado',
+    author: 'KOJA Studios',
+    desc: 'Cristal empañado por condensación con gotas de agua refractivas y vaho que se regenera suavemente. Pasa el cursor/dedo para limpiar el cristal o sube tu propia imagen.',
+    mount({ stage, createFullCanvas, extraControls }) {
+      const canvas = createFullCanvas();
+      const ctx = canvas.getContext('2d');
+      let bgSource = makeEditorialThumb('FRANXU', 'CONDENSATION GLASS · WIPE TO REVEAL', '#0f172a', '#1e293b', '#0b1120');
+
+      const fogCanvas = document.createElement('canvas');
+      const fogCtx = fogCanvas.getContext('2d');
+      const blurCanvas = document.createElement('canvas');
+      const blurCtx = blurCanvas.getContext('2d');
+
+      const drops = Array.from({ length: 130 }, () => ({
+        x: Math.random(), y: Math.random(),
+        r: 2 + Math.random() * 6.5,
+        vy: 0.00015 + Math.random() * 0.0005,
+        sliding: Math.random() < 0.22,
+      }));
+
+      function rebuildBlur() {
+        blurCanvas.width = Math.max(1, innerWidth);
+        blurCanvas.height = Math.max(1, innerHeight);
+        blurCtx.filter = 'blur(18px) brightness(1.08)';
+        const s = Math.max(blurCanvas.width / bgSource.width, blurCanvas.height / bgSource.height);
+        const w = bgSource.width * s, h = bgSource.height * s;
+        blurCtx.drawImage(bgSource, (blurCanvas.width - w) / 2, (blurCanvas.height - h) / 2, w, h);
+        blurCtx.filter = 'none';
+      }
+
+      const resize = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fogCanvas.width = Math.max(1, Math.floor(innerWidth * 0.5));
+        fogCanvas.height = Math.max(1, Math.floor(innerHeight * 0.5));
+        fogCtx.fillStyle = 'rgba(215, 228, 238, 0.92)';
+        fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
+        rebuildBlur();
+      };
+      resize(); addEventListener('resize', resize);
+
+      let lastX = null, lastY = null;
+      const wipe = (x, y) => {
+        const fx = (x / innerWidth) * fogCanvas.width;
+        const fy = (y / innerHeight) * fogCanvas.height;
+        fogCtx.save();
+        fogCtx.globalCompositeOperation = 'destination-out';
+        const rad = Math.min(fogCanvas.width, fogCanvas.height) * 0.095;
+        const g = fogCtx.createRadialGradient(fx, fy, rad * 0.15, fx, fy, rad);
+        g.addColorStop(0, 'rgba(0,0,0,0.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        fogCtx.fillStyle = g;
+        fogCtx.beginPath(); fogCtx.arc(fx, fy, rad, 0, Math.PI * 2); fogCtx.fill();
+        if (lastX !== null) {
+          fogCtx.strokeStyle = 'rgba(0,0,0,0.65)';
+          fogCtx.lineWidth = rad * 1.15; fogCtx.lineCap = 'round';
+          fogCtx.beginPath(); fogCtx.moveTo(lastX, lastY); fogCtx.lineTo(fx, fy); fogCtx.stroke();
+        }
+        fogCtx.restore();
+        lastX = fx; lastY = fy;
+      };
+      const onMove = (e) => wipe(e.clientX, e.clientY);
+      const onLeave = () => { lastX = null; lastY = null; };
+      addEventListener('mousemove', onMove); document.addEventListener('mouseleave', onLeave);
+
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
+      stage.appendChild(fileInput);
+      fileInput.onchange = (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const url = URL.createObjectURL(f);
+        const im = new Image();
+        im.onload = () => { bgSource = im; rebuildBlur(); URL.revokeObjectURL(url); };
+        im.src = url;
+      };
+
+      if (extraControls) {
+        const reFog = document.createElement('button'); reFog.textContent = '🌫 Empañar todo';
+        reFog.onclick = () => { fogCtx.globalCompositeOperation = 'source-over'; fogCtx.fillStyle = 'rgba(215,228,238,0.94)'; fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height); };
+        const up = document.createElement('button'); up.textContent = '🖼 Subir imagen'; up.onclick = () => fileInput.click();
+        extraControls.append(reFog, up);
+      }
+
+      let raf = 0;
+      const loop = () => {
+        // Regeneración sutil del vaho
+        fogCtx.globalCompositeOperation = 'source-over';
+        fogCtx.fillStyle = 'rgba(210, 224, 236, 0.004)';
+        fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
+
+        // 1. Fondo nítido
+        const s = Math.max(innerWidth / bgSource.width, innerHeight / bgSource.height);
+        const w = bgSource.width * s, h = bgSource.height * s;
+        ctx.drawImage(bgSource, (innerWidth - w) / 2, (innerHeight - h) / 2, w, h);
+
+        // 2. Capa empañada enmascarada por fogCanvas
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        ctx.drawImage(fogCanvas, 0, 0, innerWidth, innerHeight);
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.globalAlpha = 0.52;
+        ctx.drawImage(blurCanvas, 0, 0, innerWidth, innerHeight);
+        ctx.restore();
+
+        // 3. Gotas de condensación con reflejo especular
+        for (const d of drops) {
+          if (d.sliding) {
+            d.y += d.vy;
+            if (d.y > 1.05) { d.y = -0.02; d.x = Math.random(); }
+            // Deja un micro-rastro limpio al resbalar
+            fogCtx.save(); fogCtx.globalCompositeOperation = 'destination-out';
+            fogCtx.fillStyle = 'rgba(0,0,0,0.45)';
+            fogCtx.beginPath(); fogCtx.arc(d.x * fogCanvas.width, d.y * fogCanvas.height, d.r * 0.55, 0, Math.PI * 2); fogCtx.fill();
+            fogCtx.restore();
+          }
+          const px = d.x * innerWidth, py = d.y * innerHeight;
+          ctx.beginPath(); ctx.arc(px, py, d.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 0.8; ctx.stroke();
+          ctx.beginPath(); ctx.arc(px - d.r * 0.32, py - d.r * 0.32, d.r * 0.28, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.68)'; ctx.fill();
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('mousemove', onMove); document.removeEventListener('mouseleave', onLeave); fileInput.remove(); };
+    },
+  },
+
+  // 10. DepthFX 3D Parallax (capas de profundidad 3D al cursor)
+  {
+    id: 'depthfx-parallax',
+    name: 'DepthFX 3D Parallax',
+    category: 'backgrounds',
+    catLabel: 'Fondo · Profundidad 3D',
+    desc: 'Efecto DepthFX multicapa con paralaje de profundidad 3D, brillo especular dinámico y rotación de cámara suave reactiva al cursor o tacto.',
+    mount({ stage }) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;perspective:1100px;overflow:hidden;';
+      wrap.innerHTML = `
+        <div id="dfxCard" style="position:relative;width:min(82vw,680px);aspect-ratio:16/10;border-radius:22px;transform-style:preserve-3d;box-shadow:0 40px 90px rgba(0,0,0,0.75);border:1px solid rgba(255,255,255,0.14);background:radial-gradient(circle at 30% 25%,#1e293b,#090d16 70%);overflow:visible;">
+          <div style="position:absolute;inset:0;border-radius:22px;background:radial-gradient(circle at 75% 30%,rgba(52,211,153,0.34),transparent 55%),radial-gradient(circle at 20% 80%,rgba(99,102,241,0.34),transparent 55%);transform:translateZ(10px);"></div>
+          <div style="position:absolute;inset:24px;border-radius:16px;border:1px solid rgba(255,255,255,0.12);transform:translateZ(35px);pointer-events:none;"></div>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translateZ(75px);pointer-events:none;">
+            <span style="font-size:11px;letter-spacing:0.28em;color:#6ee7b7;text-transform:uppercase;margin-bottom:8px;">FRANXU CREATIVE STUDIO</span>
+            <h2 style="font-size:clamp(30px,5vw,64px);font-weight:900;letter-spacing:-0.03em;color:#fff;text-shadow:0 18px 40px rgba(0,0,0,0.65);">DEPTH FX 3D</h2>
+            <span style="font-size:12px;color:rgba(226,232,240,0.72);margin-top:6px;">Capas Z reales con paralaje reactivo</span>
+          </div>
+          <div id="dfxGlare" style="position:absolute;inset:0;border-radius:22px;pointer-events:none;transform:translateZ(90px);"></div>
+        </div>
+      `;
+      stage.appendChild(wrap);
+      const card = wrap.querySelector('#dfxCard');
+      const glare = wrap.querySelector('#dfxGlare');
+      let tx = 0, ty = 0, cx = 0, cy = 0;
+      const onMove = (e) => {
+        tx = (e.clientX / innerWidth - 0.5) * 2;
+        ty = (e.clientY / innerHeight - 0.5) * 2;
+      };
+      addEventListener('mousemove', onMove);
+      let raf = 0;
+      const loop = () => {
+        cx += (tx - cx) * 0.1; cy += (ty - cy) * 0.1;
+        card.style.transform = `rotateY(${cx * 16}deg) rotateX(${-cy * 14}deg)`;
+        glare.style.background = `radial-gradient(circle at ${50 + cx * 40}% ${50 + cy * 40}%, rgba(255,255,255,0.18), transparent 55%)`;
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); removeEventListener('mousemove', onMove); wrap.remove(); };
+    },
+  },
+];

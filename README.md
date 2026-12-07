@@ -3,9 +3,9 @@
 # Web 3D Creative Studio — Agent Skill
 
 **Turn any AI coding agent into a Senior Creative Web & 3D Studio.**
-**44 live WebGL / GLSL / Three.js / CSS 3D effects** · **4-Layer Token-Safe Architecture (>95% fewer tokens)** · **Built-in PC vs Mobile GPU & RAM Guard** · **Zero-dependency Local Showcase**
+**68 live WebGL / GLSL / Three.js / CSS 3D effects** · **4-Layer Token-Safe Architecture (>95% fewer tokens)** · **Built-in PC vs Mobile GPU & RAM Guard** · **Zero-dependency Local Showcase**
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Try_44_Effects-ec4899?style=for-the-badge)](https://franxudiaz.github.io/web3d-creative-studio-skill/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Try_68_Effects-ec4899?style=for-the-badge)](https://franxudiaz.github.io/web3d-creative-studio-skill/)
 [![Agent Skill Standard](https://img.shields.io/badge/Agent_Skill-SKILL.md-10b981?style=for-the-badge)](./SKILL.md)
 [![Zero Dependencies](https://img.shields.io/badge/Showcase_Deps-0_npm_packages-f59e0b?style=for-the-badge)](#live-interactive-showcase-0-dependencies)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0ea5e9?style=for-the-badge)](./LICENSE)
@@ -124,17 +124,17 @@ node scripts/search-effects.mjs --list-presets
 
 ---
 
-## 42 Live Effects Overview
+## 68 Live Effects Overview
 
 See the full table with exact line numbers, GPU ratings, mobile modes, and curated site combos in [`references/catalog-index.md`](./references/catalog-index.md).
 
 | Category | Count | Highlights |
 | :--- | :---: | :--- |
-| **Cursors & Interactive Surfaces** | 10 | `Spirit Smoke FBO` (GPGPU 1:1), `Liquid Water Refraction` *(2 modes: RGB concentric + Editorya 2D Wave FBO w/ custom image upload)*, `Plasma Ribbon GPGPU`, `Tubes 3D Iridescent`, `Legendary Cursor`, `Curly Ribbon (3 KB)`, `Ember Bokeh`, `Gravitation 3D Rings` |
-| **Backgrounds & Atmospheres** | 12 | `Spectral Wraith Volumetric`, `Marble Noise 19-Octave`, `Storm Rain WebGL` + `Neon Ripples`, `Homiot Constellation Grid`, `Quantum Nodes`, `Omega Centauri 3D Cluster`, `Neon Hex Cyber Grid`, `Luxury Neuro Silk`, `Halcyon Flow Gradient` |
+| **Cursors & Interactive Surfaces** | 11 | `Condensation Glass (Wipe & Drops)`, `Spirit Smoke FBO` (GPGPU 1:1), `Liquid Water Refraction` *(2 modes + Editorya Wave FBO)*, `Plasma Ribbon GPGPU`, `Tubes 3D Iridescent`, `Legendary Cursor`, `Curly Ribbon (3 KB)`, `Ember Bokeh`, `Gravitation 3D Rings` |
+| **Backgrounds & Atmospheres** | 15 | `DepthFX 3D Parallax`, `Background Pattern Studio`, `Hyperspace Starfield 2D`, `Spectral Wraith Volumetric`, `Marble Noise 19-Octave`, `Storm Rain WebGL` + `Neon Ripples`, `Homiot Constellation Grid`, `Quantum Nodes`, `Omega Centauri 3D Cluster`, `Neon Hex Cyber Grid`, `Luxury Neuro Silk` |
 | **Transitions, Reveals & Preloaders** | 8 | `3D Bevel Particle Logo (PNG)` *(upload any transparent PNG)*, `Polar fBm Ring Preloader` (seamless 8-octave smoke), `Ink-Smoke Dissolve` (scroll-scrubbable), `Liquid Ink-Blot Wordmark` (2D Navier-Stokes fluid), `Skateboard Hop Preloader`, `3D Rotating Text Ring`, `Fracture Ring`, `Dots Orbit` |
-| **Scroll Worlds & Galleries** | 5 | `Hyper Z-Depth Scroll Tunnel`, `Void Velocity & Warp Starfield`, `3D Wheel Image Transition`, `Accordion Zoom Gallery` (pure CSS), `Focus-Blur :has() Gallery` (pure CSS) |
-| **Typography & Widgets** | 9 | `Titanium Glow Text (SVG Filter)` *(Apple 8-layer SVG glow)*, `Hand-Drawing SVG Signature` (dry-brush calligraphy), `Elastic Strings Interactive` (Verlet cloth), `Matrix Decrypting Text`, `Cinematic 3D Intro Text`, `3D Spherical Tagcloud` (pure CSS), `Spotlight Text`, `Neon Letter Ignition`, `Tracking Eyes` |
+| **Scroll Worlds & Galleries** | 19 | `Infinite 3D Exhibition Hall` *(Three.js museum)*, `Nav in Motion (Curved Sheet WebGL)`, `CMS Folder Gallery (3D Folders)`, `CMS Website Mockups (4 Devices)`, `Coverflow 3D Gallery`, `Parallax Gallery Pro`, `Before / After Slider`, `CMS Spin Gallery`, `Arc Project Showcase`, `Exhibit Gallery`, `Alloy Accordion`, `Accordion Gallery Pro`, `Testimonial Reveal Slider`, `Featured Works Gallery`, `Hyper Z-Depth Scroll Tunnel` |
+| **Typography & Widgets** | 15 | `Text Motion Pack (10 Presets)`, `Text Reveal Scroll`, `Metaball Gooey Text (SVG)`, `Particle Dispersion Text`, `Interactive Particle Text Pro`, `Animated ASCII Art`, `Titanium Glow Text (SVG Filter)`, `Hand-Drawing SVG Signature`, `Elastic Strings Interactive`, `Matrix Decrypting Text`, `Cinematic 3D Intro Text`, `3D Spherical Tagcloud` |
 
 ---
 

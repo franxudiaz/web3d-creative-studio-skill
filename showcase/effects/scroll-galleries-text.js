@@ -1,4 +1,4 @@
-import { LANDSCAPE_PHOTOS } from './gallery-media.js';
+import { LANDSCAPE_PHOTOS, PORTRAIT_PHOTOS } from './gallery-media.js';
 
 export const SCROLL_GALLERIES_TEXT_EFFECTS = [
   // 1. 3D Image Transition on Wheel (soju22 / zYqNEKp — 24 teselas 3D formando fotos reales completas)
@@ -130,14 +130,14 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
 
       const ITEMS = [
         { type: 'word', text: 'FUTURE' },
-        { type: 'card', id: 'ID-74', title: 'DESIGN', num: '05', grid: '3x1', size: '88.6MB', ox: -220, oy: -40, rot: -3 },
-        { type: 'card', id: 'ID-123', title: 'PIXEL', num: '06', grid: '4x2', size: '42.3MB', ox: 250, oy: 55, rot: 3 },
+        { type: 'card', id: 'ID-74', title: 'DESIGN', num: '05', grid: '3x1', size: '88.6MB', ox: -220, oy: -40, rot: -3, img: PORTRAIT_PHOTOS[0] },
+        { type: 'card', id: 'ID-123', title: 'PIXEL', num: '06', grid: '4x2', size: '42.3MB', ox: 250, oy: 55, rot: 3, img: PORTRAIT_PHOTOS[3] },
         { type: 'word', text: 'NEON' },
-        { type: 'card', id: 'ID-144', title: 'HYPER', num: '07', grid: '4x8', size: '64.1MB', ox: 210, oy: -65, rot: 2 },
-        { type: 'card', id: 'ID-512', title: 'IMPACT', num: '09', grid: '2x4', size: '91.4MB', ox: -250, oy: 65, rot: -2.5 },
+        { type: 'card', id: 'ID-144', title: 'HYPER', num: '07', grid: '4x8', size: '64.1MB', ox: 210, oy: -65, rot: 2, img: PORTRAIT_PHOTOS[6] },
+        { type: 'card', id: 'ID-512', title: 'IMPACT', num: '09', grid: '2x4', size: '91.4MB', ox: -250, oy: 65, rot: -2.5, img: PORTRAIT_PHOTOS[10] },
         { type: 'word', text: 'BRUTAL' },
-        { type: 'card', id: 'ID-7879', title: 'VELOCITY', num: '011', grid: '8x7', size: '25.2MB', ox: -210, oy: -55, rot: -2 },
-        { type: 'card', id: 'ID-902', title: 'SYSTEM', num: '012', grid: '6x3', size: '51.8MB', ox: 230, oy: 35, rot: 2.5 },
+        { type: 'card', id: 'ID-7879', title: 'VELOCITY', num: '011', grid: '8x7', size: '25.2MB', ox: -210, oy: -55, rot: -2, img: PORTRAIT_PHOTOS[15] },
+        { type: 'card', id: 'ID-902', title: 'SYSTEM', num: '012', grid: '6x3', size: '51.8MB', ox: 230, oy: 35, rot: 2.5, img: PORTRAIT_PHOTOS[21] },
         { type: 'word', text: 'VOID' },
       ];
 
@@ -153,7 +153,7 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
           el.textContent = it.text;
         } else {
           el.style.cssText =
-            'position:absolute;left:50%;top:50%;width:270px;height:350px;padding:18px 20px;box-sizing:border-box;border:1px solid rgba(255,255,255,0.14);background:rgba(12,12,15,0.78);backdrop-filter:blur(6px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;will-change:transform,opacity,filter;box-shadow:0 24px 60px rgba(0,0,0,0.65);';
+            `position:absolute;left:50%;top:50%;width:270px;height:350px;padding:18px 20px;box-sizing:border-box;border:1px solid rgba(255,255,255,0.14);background:linear-gradient(to bottom,rgba(10,10,14,0.68) 0%,rgba(10,10,14,0.22) 48%,rgba(10,10,14,0.78) 100%),url("${it.img}") center/cover no-repeat;backdrop-filter:blur(6px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;will-change:transform,opacity,filter;box-shadow:0 24px 60px rgba(0,0,0,0.65);`;
           el.innerHTML = `
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">

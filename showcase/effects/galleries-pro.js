@@ -360,7 +360,7 @@ export const GALLERIES_PRO_EFFECTS = [
       // Marcos 3D de cada obra colgada en la pared
       const frameEls = items.map((item) => {
         const frame = document.createElement('div');
-        frame.style.cssText = `position:absolute;left:${item.cx - item.w / 2}px;top:${-item.h / 2 - 14}px;width:${item.w}px;height:${item.h}px;background:#151515;border:5px solid #151515;box-shadow:-10px 18px 34px rgba(0,0,0,0.22),-2px 5px 10px rgba(0,0,0,0.16);transform:translateZ(10px);transform-style:preserve-3d;cursor:pointer;transition:box-shadow 0.4s ease;`;
+        frame.style.cssText = `position:absolute;left:${item.cx - item.w / 2}px;top:${-item.h / 2 - 14}px;width:${item.w}px;height:${item.h}px;background:#151515;border:5px solid #151515;box-shadow:-10px 18px 34px rgba(0,0,0,0.22),-2px 5px 10px rgba(0,0,0,0.16);transform:translateZ(10px);transform-style:preserve-3d;cursor:pointer;transition:opacity 0.45s ease,box-shadow 0.4s ease;will-change:transform,opacity;`;
 
         // Grosor lateral 3D izquierdo del marco negro
         const leftEdge = document.createElement('div');
@@ -378,8 +378,12 @@ export const GALLERIES_PRO_EFFECTS = [
 
         frame.append(leftEdge, img, haze);
         frame.onmouseenter = () => {
+          pointerHoverIdx = item.idx;
           hoveredIdx = item.idx;
           updateWalkCaption();
+        };
+        frame.onmouseleave = () => {
+          if (pointerHoverIdx === item.idx) pointerHoverIdx = null;
         };
         frame.onclick = (e) => {
           e.stopPropagation();
@@ -392,7 +396,7 @@ export const GALLERIES_PRO_EFFECTS = [
           updateUI();
         };
         pivot.appendChild(frame);
-        return { frame, haze, item };
+        return { frame, haze, item, hoverT: 0, selT: 0 };
       });
 
       scene3d.appendChild(pivot);
@@ -408,19 +412,27 @@ export const GALLERIES_PRO_EFFECTS = [
       walkCap.append(walkTitle, walkSub);
       wrap.appendChild(walkCap);
 
-      // Ficha de museo lateral izquierda (modo inspección frontal)
+      // Ficha de museo lateral izquierda (modo inspección a pantalla completa)
       const placard = document.createElement('div');
-      placard.style.cssText = 'position:absolute;left:clamp(22px,4.5vw,58px);bottom:clamp(28px,8vh,74px);max-width:240px;z-index:25;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity 0.5s ease,transform 0.5s cubic-bezier(0.22,1,0.36,1);';
+      placard.style.cssText = 'position:absolute;left:clamp(24px,6vw,88px);bottom:clamp(28px,7vh,68px);max-width:240px;z-index:25;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity 0.5s ease,transform 0.5s cubic-bezier(0.22,1,0.36,1);';
       const pCount = document.createElement('div');
-      pCount.style.cssText = 'font-family:"JetBrains Mono",monospace;font-size:11px;color:#7e786f;letter-spacing:0.06em;margin-bottom:8px;';
+      pCount.style.cssText = 'font-family:"JetBrains Mono",monospace;font-size:11px;color:#6c665d;letter-spacing:0.06em;margin-bottom:8px;';
       const pTitle = document.createElement('div');
-      pTitle.style.cssText = 'font-size:26px;color:#1d1b18;line-height:1.1;letter-spacing:-0.01em;';
+      pTitle.style.cssText = 'font-size:28px;color:#1d1b18;line-height:1.1;letter-spacing:-0.01em;';
       const pSub = document.createElement('div');
-      pSub.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:11.5px;color:#6e6860;margin-top:6px;';
+      pSub.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:11.5px;color:#635d55;margin-top:7px;';
       const pNote = document.createElement('div');
-      pNote.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:11.5px;color:#857f76;margin-top:10px;line-height:1.5;';
+      pNote.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:11.5px;color:#756f66;margin-top:10px;line-height:1.5;';
+      const pCta = document.createElement('button');
+      pCta.type = 'button';
+      pCta.textContent = 'View project';
+      pCta.style.cssText = 'margin-top:18px;padding:9px 18px;border-radius:999px;border:none;background:#1d1b18;color:#f5f2ed;font-family:Inter,system-ui,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:0.01em;cursor:pointer;transition:background 0.2s,transform 0.2s;';
+      pCta.onmouseenter = () => { pCta.style.background = '#33302b'; pCta.style.transform = 'translateY(-1px)'; };
+      pCta.onmouseleave = () => { pCta.style.background = '#1d1b18'; pCta.style.transform = 'none'; };
+      pCta.onclick = (e) => { e.stopPropagation(); selectedIdx = null; updateUI(); };
+
       const pNav = document.createElement('div');
-      pNav.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:18px;';
+      pNav.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:14px;';
 
       const mkNavBtn = (pathD) => {
         const b = document.createElement('button');
@@ -446,12 +458,13 @@ export const GALLERIES_PRO_EFFECTS = [
         updateUI();
       };
       pNav.append(prevBtn, nextBtn);
-      placard.append(pCount, pTitle, pSub, pNote, pNav);
+      placard.append(pCount, pTitle, pSub, pNote, pCta, pNav);
       wrap.appendChild(placard);
 
       // Estado de cámara y desplazamiento
       let selectedIdx = null;
       let hoveredIdx = 1;
+      let pointerHoverIdx = null;
       let targetX = items[1].cx;
       let curX = targetX;
       let curAngle = 31;
@@ -551,35 +564,59 @@ export const GALLERIES_PRO_EFFECTS = [
       let raf = 0;
       const tick = () => {
         const isInspect = selectedIdx !== null;
-        const desiredAngle = isInspect ? 0 : 31;
+        // En inspección mantenemos un ángulo sutil de sala (~10°) para el rodapié diagonal de fondo, mientras el cuadro gira a 0° plano frente al espectador
+        const desiredAngle = isInspect ? 10 : 31;
         let desiredZ = 185;
         let desiredShiftX = -30;
         if (isInspect) {
           const it = items[selectedIdx];
-          const availW = Math.max(320, innerWidth - (innerWidth > 760 ? 320 : 60));
-          const availH = Math.max(280, innerHeight - 130);
-          const fitScale = Math.min((availW * 0.72) / it.w, (availH * 0.76) / it.h, 1.55);
+          const availW = innerWidth > 820 ? innerWidth * 0.63 : innerWidth * 0.88;
+          const availH = Math.max(280, innerHeight - 92);
+          const fitScale = Math.min(availW / it.w, (availH * 0.84) / it.h, 2.45);
           // En perspective: 1280px, scale = 1280 / (1280 - Z) => Z = 1280 * (1 - 1 / scale)
-          desiredZ = Math.max(-320, Math.min(540, 1280 * (1 - 1 / fitScale)));
-          desiredShiftX = innerWidth > 760 ? Math.min(innerWidth * 0.11, 130) : 0;
+          desiredZ = Math.max(-240, Math.min(760, 1280 * (1 - 1 / fitScale)));
+          desiredShiftX = innerWidth > 820 ? innerWidth * 0.145 : 0;
         }
 
         curX += (targetX - curX) * 0.085;
-        curAngle += (desiredAngle - curAngle) * 0.08;
-        curZ += (desiredZ - curZ) * 0.08;
-        curShiftX += (desiredShiftX - curShiftX) * 0.08;
+        curAngle += (desiredAngle - curAngle) * 0.085;
+        curZ += (desiredZ - curZ) * 0.085;
+        curShiftX += (desiredShiftX - curShiftX) * 0.085;
 
         pivot.style.transform = `translate3d(${curShiftX.toFixed(2)}px, 0px, ${curZ.toFixed(2)}px) rotateY(${curAngle.toFixed(3)}deg) translate3d(${(-curX).toFixed(2)}px, 0px, 0px)`;
 
-        // Actualizar velo atmosférico y obra más cercana en modo paseo
+        // Actualizar giro sutil al hover, elevación frontal al seleccionar y velo atmosférico
         let bestIdx = hoveredIdx, bestDist = Infinity;
-        frameEls.forEach(({ haze, item }) => {
+        frameEls.forEach((f) => {
+          const { frame, haze, item } = f;
           const dx = item.cx - curX;
           if (!isInspect && Math.abs(dx) < bestDist) { bestDist = Math.abs(dx); bestIdx = item.idx; }
+
+          const isSel = isInspect && item.idx === selectedIdx;
+          const isHov = !isInspect && pointerHoverIdx === item.idx;
+          f.hoverT += ((isHov ? 1 : 0) - f.hoverT) * 0.12;
+          f.selT += ((isSel ? 1 : 0) - f.selT) * 0.1;
+
+          // Giro suave al pasar el ratón (-9°) + contrarrotación exacta en inspección para quedar 100% frontal
+          const rotY = -f.hoverT * 9 * (1 - f.selT) - curAngle * f.selT;
+          const tz = 10 + f.hoverT * 26 * (1 - f.selT) + f.selT * 28;
+          frame.style.transform = `translateZ(${tz.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg)`;
+
           if (isInspect) {
-            haze.style.opacity = item.idx === selectedIdx ? '0' : '0.45';
+            frame.style.opacity = isSel ? '1' : '0';
+            frame.style.pointerEvents = isSel ? 'auto' : 'none';
+            frame.style.cursor = isSel ? 'zoom-out' : 'default';
+            frame.style.boxShadow = isSel
+              ? '0 24px 64px rgba(0,0,0,0.28), 0 6px 18px rgba(0,0,0,0.14)'
+              : 'none';
+            haze.style.opacity = '0';
           } else {
-            // Las obras que se alejan hacia la derecha (+dx) se difuminan suavemente en la luz de la sala
+            frame.style.opacity = '1';
+            frame.style.pointerEvents = 'auto';
+            frame.style.cursor = 'pointer';
+            frame.style.boxShadow = f.hoverT > 0.05
+              ? '-18px 26px 46px rgba(0,0,0,0.28), -4px 8px 14px rgba(0,0,0,0.18)'
+              : '-10px 18px 34px rgba(0,0,0,0.22), -2px 5px 10px rgba(0,0,0,0.16)';
             const far = Math.max(0, (dx - 520) / 1700);
             haze.style.opacity = Math.min(0.68, far).toFixed(3);
           }

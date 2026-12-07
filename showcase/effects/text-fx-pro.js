@@ -202,8 +202,8 @@ export const TEXT_FX_PRO_EFFECTS = [
     desc: 'Revelado progresivo de texto palabra por palabra o carácter por carácter sincronizado con el scroll/rueda del ratón, con suavizado elástico.',
     mount({ stage, extraControls }) {
       let mode = 'words'; // 'words' | 'chars'
-      let targetP = 0.25, curP = 0.25;
-      const copy = 'FRANXU DIAZ DISEÑA EXPERIENCIAS WEB 3D, SHADERS A MEDIDA Y INTERFACES RÁPIDAS QUE CONVIERTEN VISITAS EN CLIENTES.';
+      let targetP = 0.22, curP = 0.22;
+      const copy = 'FRANXU DIAZ DISEÑA EXPERIENCIAS WEB 3D, SHADERS A MEDIDA E INTERFACES RÁPIDAS QUE CONVIERTEN VISITAS EN CLIENTES.';
 
       const wrap = document.createElement('div');
       wrap.className = 'center-demo';
@@ -236,8 +236,8 @@ export const TEXT_FX_PRO_EFFECTS = [
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
-        targetP = Math.max(0, Math.min(1, targetP + e.deltaY * 0.0008));
-        if (slider) slider.value = targetP.toFixed(2);
+        targetP = Math.max(0, Math.min(1, targetP + e.deltaY * 0.00055));
+        if (slider) slider.value = targetP.toFixed(3);
       };
       stage.addEventListener('wheel', onWheel, { passive: false });
 
@@ -261,11 +261,14 @@ export const TEXT_FX_PRO_EFFECTS = [
 
       let raf = 0;
       const loop = () => {
-        curP += (targetP - curP) * 0.12;
+        curP += (targetP - curP) * 0.14;
         const n = spans.length;
+        const head = curP * n;
         for (let i = 0; i < n; i++) {
-          const start = i / n;
-          const local = Math.max(0, Math.min(1, (curP - start * 0.85) / 0.15));
+          // Por caracteres: encendido nítido carácter a carácter (ventana de 1.5 chars);
+          // por palabras: transición suave palabra a palabra (ventana de 1.8 palabras).
+          const win = mode === 'chars' ? 1.5 : 1.8;
+          const local = Math.max(0, Math.min(1, (head - i) / win));
           const op = 0.14 + local * 0.86;
           spans[i].style.color = `rgba(248, 250, 252, ${op.toFixed(3)})`;
         }
@@ -277,64 +280,107 @@ export const TEXT_FX_PRO_EFFECTS = [
     },
   },
 
-  // 3. Metaball Gooey Text (SVG feGaussianBlur + feColorMatrix exacto)
+  // 3. Metaball Gooey Text (1:1 SVG feGaussianBlur sutil + ola de proximidad amarilla legible)
   {
     id: 'metaball-gooey-text',
     name: 'Metaball Gooey Text (SVG)',
     category: 'typography',
     catLabel: 'Tipografía · SVG Gooey 1:1',
-    desc: 'Texto metaball líquido con filtro SVG feGaussianBlur + feColorMatrix de umbral alfa: las letras se funden orgánicamente al escalar al pasar el cursor.',
+    desc: 'Texto metaball líquido 1:1: nítido en reposo y al pasar el cursor las letras cercanas se agrandan en ola amarilla fundiendo suavemente solo los bordes que se tocan, manteniéndose 100% legible.',
     mount({ stage, extraControls }) {
-      let text = 'FRANXU';
-      let blur = 10, sharp = 22;
+      let text = 'FRANXU STUDIO';
+      let maxBlur = 4.2, sharp = 22;
+      let hovering = false, hoverX = -9999;
+
       const wrap = document.createElement('div');
       wrap.className = 'center-demo';
-      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';
+      wrap.style.cssText = 'position:absolute;inset:0;background:#000000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';
       wrap.innerHTML = `
         <svg width="0" height="0" style="position:absolute"><defs>
           <filter id="mbGooFilter">
-            <feGaussianBlur id="mbBlur" in="SourceGraphic" stdDeviation="${blur}" result="blur"/>
-            <feColorMatrix id="mbMat" in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${sharp} -${Math.round(sharp * 0.42)}" result="goo"/>
+            <feGaussianBlur id="mbBlur" in="SourceGraphic" stdDeviation="0" result="blur"/>
+            <feColorMatrix id="mbMat" in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${sharp} -${Math.round(sharp * 0.45)}" result="goo"/>
             <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
           </filter>
         </defs></svg>
-        <div id="mbRow" style="display:flex;gap:0.04em;filter:url(#mbGooFilter);padding:40px;cursor:pointer;"></div>
-        <p class="demo-sub">Pasa el ratón por cada letra para ver la fusión líquida metaball</p>
+        <div id="mbRow" style="display:flex;align-items:baseline;gap:0.06em;filter:url(#mbGooFilter);padding:48px 32px;cursor:pointer;"></div>
+        <p class="demo-sub">Pasa el ratón por las letras para ver la ola metaball amarilla</p>
       `;
       stage.appendChild(wrap);
       const row = wrap.querySelector('#mbRow');
       const blurNode = wrap.querySelector('#mbBlur');
-      const matNode = wrap.querySelector('#mbMat');
 
+      let letterEls = [];
       function renderLetters() {
         row.innerHTML = '';
-        [...text].forEach((ch) => {
+        letterEls = [...text].map((ch) => {
           const sp = document.createElement('span');
           sp.textContent = ch === ' ' ? '\u00A0' : ch;
-          sp.style.cssText = 'font-size:clamp(54px,11vw,148px);font-weight:900;color:#f8fafc;display:inline-block;transition:transform 0.35s cubic-bezier(0.22,1,0.36,1),color 0.25s ease;user-select:none;line-height:1;';
-          sp.onmouseenter = () => { sp.style.transform = 'scale(1.38) translateY(-10px)'; sp.style.color = '#34d399'; };
-          sp.onmouseleave = () => { sp.style.transform = 'scale(1)'; sp.style.color = '#f8fafc'; };
+          sp.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:clamp(42px,8.5vw,116px);font-weight:900;color:#ffffff;display:inline-block;transform-origin:bottom center;user-select:none;line-height:1;will-change:transform,color;';
           row.appendChild(sp);
+          return sp;
         });
       }
       renderLetters();
 
+      const onMove = (e) => {
+        const r = row.getBoundingClientRect();
+        if (e.clientY >= r.top - 40 && e.clientY <= r.bottom + 40 && e.clientX >= r.left - 40 && e.clientX <= r.right + 40) {
+          hovering = true;
+          hoverX = e.clientX;
+        } else {
+          hovering = false;
+        }
+      };
+      const onLeave = () => { hovering = false; };
+      addEventListener('mousemove', onMove);
+      document.addEventListener('mouseleave', onLeave);
+
       if (extraControls) {
         const inp = document.createElement('input');
-        inp.type = 'text'; inp.value = text; inp.maxLength = 14;
+        inp.type = 'text'; inp.value = text; inp.maxLength = 18;
         inp.style.cssText = 'width:100%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
-        inp.oninput = () => { text = (inp.value || 'FRANXU').toUpperCase(); renderLetters(); };
-        const lbl = document.createElement('label'); lbl.innerHTML = '<span>Gooey Blur</span><span id="mbBVal">10</span>';
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = '3'; sl.max = '18'; sl.value = String(blur);
+        inp.oninput = () => { text = (inp.value || 'FRANXU STUDIO').toUpperCase(); renderLetters(); };
+        const lbl = document.createElement('label'); lbl.innerHTML = `<span>Gooey Blur</span><span id="mbBVal">${maxBlur}</span>`;
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = '1.5'; sl.max = '7'; sl.step = '0.1'; sl.value = String(maxBlur);
         sl.oninput = () => {
-          blur = Number(sl.value);
-          blurNode.setAttribute('stdDeviation', String(blur));
-          const v = lbl.querySelector('#mbBVal'); if (v) v.textContent = String(blur);
+          maxBlur = Number(sl.value);
+          const v = lbl.querySelector('#mbBVal'); if (v) v.textContent = maxBlur.toFixed(1);
         };
         extraControls.append(inp, lbl, sl);
       }
 
-      return () => { wrap.remove(); };
+      let curBlur = 0, raf = 0;
+      const scales = new Float32Array(32).fill(1);
+      const loop = () => {
+        const targetBlur = hovering ? maxBlur : 0;
+        curBlur += (targetBlur - curBlur) * 0.14;
+        blurNode.setAttribute('stdDeviation', curBlur < 0.05 ? '0' : curBlur.toFixed(2));
+
+        letterEls.forEach((sp, i) => {
+          let tScale = 1;
+          let glow = 0;
+          if (hovering) {
+            const rect = sp.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const dist = Math.abs(hoverX - cx);
+            const radius = Math.max(110, rect.width * 2.4);
+            glow = Math.max(0, Math.cos(Math.min(1, dist / radius) * Math.PI * 0.5));
+            tScale = 1 + glow * 0.34;
+          }
+          scales[i] += (tScale - scales[i]) * 0.16;
+          sp.style.transform = `scale(${scales[i].toFixed(3)})`;
+          if (glow > 0.15) {
+            sp.style.color = '#f8ff7a';
+          } else {
+            sp.style.color = '#ffffff';
+          }
+        });
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+
+      return () => { cancelAnimationFrame(raf); removeEventListener('mousemove', onMove); document.removeEventListener('mouseleave', onLeave); wrap.remove(); };
     },
   },
 

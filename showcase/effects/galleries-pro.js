@@ -1024,11 +1024,35 @@ export const GALLERIES_PRO_EFFECTS = [
           <h1 style="margin:0 0 10px;font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:clamp(34px,6vw,74px);line-height:0.96;letter-spacing:-0.03em;color:#ffffff;">${f.title}</h1>
           <div style="font-size:13px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">${f.meta}</div>
           <p style="font-size:13.5px;color:#94a3b8;margin:0 0 28px;max-width:560px;">${f.desc}</p>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
-            ${shots.map((src, i) => `<div style="border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);aspect-ratio:4/3;"><img src="${src}" alt="${f.title} ${i + 1}" style="width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.4s ease;" onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'"/></div>`).join('')}
+          <div id="fgShotsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+            ${shots.map((src, i) => `<div class="fg-shot" data-src="${src}" style="border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);aspect-ratio:4/3;cursor:zoom-in;"><img src="${src}" alt="${f.title} ${i + 1}" style="width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.4s ease;" onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'"/></div>`).join('')}
           </div>
         `;
         inner.querySelector('#fgBack').onclick = renderGrid;
+
+        // Lightbox: clic en una foto la trae al frente; clic de nuevo vuelve a su sitio
+        const lb = document.createElement('div');
+        lb.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(5,7,11,0.86);backdrop-filter:blur(14px);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out;opacity:0;transition:opacity 0.25s ease;';
+        lb.innerHTML = '<img id="fgLbImg" alt="" style="max-width:min(88vw,960px);max-height:82vh;border-radius:16px;box-shadow:0 36px 100px rgba(0,0,0,0.85);transform:scale(0.92);transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);object-fit:contain;" />';
+        const closeLb = () => {
+          lb.style.opacity = '0';
+          lb.querySelector('#fgLbImg').style.transform = 'scale(0.92)';
+          setTimeout(() => { lb.style.display = 'none'; }, 240);
+        };
+        lb.onclick = closeLb;
+        inner.appendChild(lb);
+
+        inner.querySelectorAll('.fg-shot').forEach((card) => {
+          card.onclick = () => {
+            const img = lb.querySelector('#fgLbImg');
+            img.src = card.dataset.src;
+            lb.style.display = 'flex';
+            requestAnimationFrame(() => {
+              lb.style.opacity = '1';
+              img.style.transform = 'scale(1)';
+            });
+          };
+        });
       }
 
       renderGrid();
@@ -1485,7 +1509,7 @@ export const GALLERIES_PRO_EFFECTS = [
     catLabel: 'Galería · Coverflow 3D',
     desc: 'Galería Coverflow 3D con perspectiva real, rotación lateral rotateY(±48deg), reflejo sutil y navegación por clic o rueda del ratón.',
     mount({ stage }) {
-      let target = 2, cur = 2;
+      let target = 2, cur = 2, zoomedIdx = -1;
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,#111827,#05070b 72%);display:flex;align-items:center;justify-content:center;perspective:1100px;overflow:hidden;';
       const deck = document.createElement('div');
@@ -1495,9 +1519,18 @@ export const GALLERIES_PRO_EFFECTS = [
 
       const cards = PROJECTS.map((p, i) => {
         const el = document.createElement('div');
-        el.style.cssText = `position:absolute;left:50%;top:50%;width:240px;height:300px;margin:-150px 0 0 -120px;border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:0 30px 70px rgba(0,0,0,0.65);${cardStyle(p)}`;
+        el.style.cssText = `position:absolute;left:50%;top:50%;width:240px;height:300px;margin:-150px 0 0 -120px;border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:0 30px 70px rgba(0,0,0,0.65);transition:box-shadow 0.35s ease;${cardStyle(p)}`;
         el.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">SLIDE ${p.id}</span><div><div style="font-size:24px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:4px;">${p.cat}</div></div>`;
-        el.onclick = () => { target = i; };
+        el.onclick = () => {
+          if (zoomedIdx === i) {
+            zoomedIdx = -1;
+          } else if (Math.abs(target - i) < 0.35) {
+            zoomedIdx = i;
+          } else {
+            zoomedIdx = -1;
+            target = i;
+          }
+        };
         deck.appendChild(el);
         return el;
       });
@@ -1505,6 +1538,7 @@ export const GALLERIES_PRO_EFFECTS = [
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
+        zoomedIdx = -1;
         target = Math.max(0, Math.min(PROJECTS.length - 1, target + Math.sign(e.deltaY) * 0.5));
       };
       stage.addEventListener('wheel', onWheel, { passive: false });
@@ -1513,6 +1547,13 @@ export const GALLERIES_PRO_EFFECTS = [
       const loop = () => {
         cur += (target - cur) * 0.11;
         cards.forEach((el, i) => {
+          if (zoomedIdx === i) {
+            el.style.transform = 'translate3d(0, 0, 260px) rotateY(0deg) scale(1.38)';
+            el.style.zIndex = '90';
+            el.style.opacity = '1';
+            el.style.cursor = 'zoom-out';
+            return;
+          }
           const d = i - cur;
           const absD = Math.abs(d);
           const x = d * 170;
@@ -1520,7 +1561,8 @@ export const GALLERIES_PRO_EFFECTS = [
           const rotY = Math.max(-52, Math.min(52, -d * 38));
           el.style.transform = `translate3d(${x}px, 0, ${z}px) rotateY(${rotY}deg) scale(${Math.max(0.75, 1 - absD * 0.08)})`;
           el.style.zIndex = String(50 - Math.round(absD * 10));
-          el.style.opacity = String(Math.max(0.25, 1 - absD * 0.25));
+          el.style.opacity = String(zoomedIdx !== -1 ? 0.18 : Math.max(0.25, 1 - absD * 0.25));
+          el.style.cursor = Math.abs(d) < 0.35 ? 'zoom-in' : 'pointer';
         });
         raf = requestAnimationFrame(loop);
       };

@@ -750,47 +750,136 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 12. Featured Works Gallery (Lista editorial con preview reactivo)
+  // 12. Featured Works Gallery (1:1 3D Diagonal Flip-Scroll Cards: rotateX 40° + tiltZ 14° + Works heading)
   {
     id: 'featured-works-gallery',
-    name: 'Featured Works Gallery',
+    name: 'Featured Works Gallery (3D Flip Scroll)',
     category: 'scroll',
-    catLabel: 'Galería · Proyectos Destacados',
-    desc: 'Lista editorial de obras destacadas con cambio instantáneo de preview y transición de escala/color al pasar el cursor.',
-    mount({ stage }) {
-      let active = 0;
+    catLabel: 'Galería · Scroll 3D Diagonal 1:1',
+    desc: 'Port 1:1 de Featured Works Gallery: tarjetas fullscreen con bordes redondeados (40px) que entran y salen con inclinación 3D diagonal (rotateX 40°, tiltZ 14°, travel 112%, parallax interno 9%) al hacer scroll con la rueda o táctil.',
+    mount({ stage, extraControls }) {
+      const SLIDES = [
+        { num: '01', name: 'Franxu 3D Studio', c1: '#042f2e', c2: '#0f766e', c3: '#22d3ee', accent: '#67e8f9' },
+        { num: '02', name: 'Homiot Smart IoT', c1: '#172554', c2: '#1d4ed8', c3: '#38bdf8', accent: '#bae6fd' },
+        { num: '03', name: 'Golden Dunes', c1: '#451a03', c2: '#b45309', c3: '#fbbf24', accent: '#fef08a' },
+        { num: '04', name: 'Ocean Velocity', c1: '#082f49', c2: '#0369a1', c3: '#38bdf8', accent: '#e0f2fe' },
+        { num: '05', name: 'Obsidian Peak', c1: '#09090b', c2: '#3f3f46', c3: '#d4d4d8', accent: '#f4f4f5' },
+        { num: '06', name: 'Crimson Motion', c1: '#450a0a', c2: '#991b1b', c3: '#f87171', accent: '#fecaca' },
+      ];
+
+      // Genera arte panorámico limpio para cada slide (sin dependencias externas)
+      const makeSlideBg = (s, i) => {
+        const c = document.createElement('canvas'); c.width = 1280; c.height = 760;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+        g.addColorStop(0, s.c1); g.addColorStop(0.55, s.c2); g.addColorStop(1, s.c3);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+        // Horizontes / ondas arquitectónicas de alto contraste
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          const y0 = c.height * (0.42 + k * 0.14);
+          ctx.moveTo(0, y0);
+          ctx.bezierCurveTo(c.width * 0.3, y0 - 90 + i * 18, c.width * 0.7, y0 + 95 - k * 25, c.width, y0 - 20);
+          ctx.lineTo(c.width, c.height); ctx.lineTo(0, c.height); ctx.closePath();
+          ctx.fillStyle = k % 2 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.08)';
+          ctx.fill();
+        }
+        const rg = ctx.createRadialGradient(c.width * 0.5, c.height * 0.35, 10, c.width * 0.5, c.height * 0.35, 420);
+        rg.addColorStop(0, s.accent + '66'); rg.addColorStop(1, 'transparent');
+        ctx.fillStyle = rg; ctx.fillRect(0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.88);
+      };
+
+      let targetP = 0.6, curP = 0.6;
+      const maxP = SLIDES.length;
+
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;padding:28px;';
-      const grid = document.createElement('div');
-      grid.style.cssText = 'width:min(92vw,960px);display:grid;grid-template-columns:1.1fr 0.9fr;gap:32px;align-items:center;';
-      const list = document.createElement('div');
-      const preview = document.createElement('div');
-      preview.style.cssText = 'height:min(54vh,420px);border-radius:20px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;transition:all 0.4s cubic-bezier(0.22,1,0.36,1);';
-      grid.append(list, preview);
-      wrap.appendChild(grid);
+      wrap.style.cssText = 'position:absolute;inset:0;background:#000;overflow:hidden;perspective:1000px;perspective-origin:50% 50%;';
+
+      const heading = document.createElement('div');
+      heading.style.cssText = 'position:absolute;top:10%;left:6%;z-index:5;font-family:Inter,system-ui,sans-serif;font-weight:800;font-size:clamp(58px,13vw,156px);letter-spacing:-0.04em;color:#ffffff;line-height:0.95;pointer-events:none;will-change:transform,opacity;';
+      heading.textContent = 'Works';
+      wrap.appendChild(heading);
+
+      const cardEls = SLIDES.map((s, i) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'position:absolute;inset:0;border-radius:40px;overflow:hidden;transform-style:preserve-3d;will-change:transform,opacity;box-shadow:0 30px 90px rgba(0,0,0,0.85);';
+        const img = document.createElement('img');
+        img.src = makeSlideBg(s, i);
+        img.alt = s.name;
+        img.style.cssText = 'position:absolute;inset:-9% 0;width:100%;height:118%;object-fit:cover;display:block;will-change:transform;';
+        const vig = document.createElement('div');
+        vig.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,0.42) 100%),linear-gradient(to top,rgba(0,0,0,0.68) 0%,transparent 35%);pointer-events:none;';
+        const cap = document.createElement('div');
+        cap.style.cssText = 'position:absolute;left:50%;bottom:8%;transform:translateX(-50%);display:flex;align-items:baseline;gap:10px;white-space:nowrap;pointer-events:none;';
+        cap.innerHTML = `<span style="font-size:clamp(13px,1.4vw,17px);font-weight:600;color:rgba(255,255,255,0.58);font-family:monospace;">©${s.num}</span><span style="font-size:clamp(22px,3vw,36px);font-weight:600;color:rgba(255,255,255,0.9);letter-spacing:-0.02em;">${s.name}</span>`;
+        card.append(img, vig, cap);
+        wrap.appendChild(card);
+        return { card, img };
+      });
+
+      const hint = document.createElement('div');
+      hint.className = 'no-pointer';
+      hint.style.cssText = 'position:absolute;top:24px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(255,255,255,0.5);z-index:20;';
+      hint.textContent = 'HAZ SCROLL CON LA RUEDA PARA DESPLAZAR LAS OBRAS';
+      wrap.appendChild(hint);
       stage.appendChild(wrap);
 
-      const rows = PROJECTS.map((p, i) => {
-        const r = document.createElement('div');
-        r.style.cssText = 'padding:14px 10px;border-bottom:1px solid rgba(148,163,184,0.18);display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:padding-left 0.25s,color 0.25s;';
-        r.innerHTML = `<span style="font-size:clamp(18px,2.6vw,28px);font-weight:800;">${p.title}</span><span style="font-size:11px;font-family:monospace;color:#94a3b8;">${p.cat}</span>`;
-        r.onmouseenter = () => { active = i; sync(); };
-        r.onclick = () => { active = i; sync(); };
-        list.appendChild(r);
-        return r;
-      });
-      function sync() {
-        const p = PROJECTS[active];
-        rows.forEach((r, i) => {
-          r.style.color = i === active ? p.accent : 'rgba(248,250,252,0.45)';
-          r.style.paddingLeft = i === active ? '18px' : '10px';
-        });
-        preview.style.background = `linear-gradient(145deg,${p.c1},${p.c2})`;
-        preview.style.border = `1px solid ${p.accent}55`;
-        preview.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">FEATURED // ${p.id} · ${p.year}</span><div><div style="font-size:34px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:13px;color:rgba(255,255,255,0.75);margin-top:6px;">${p.cat}</div></div>`;
+      let slider = null;
+      let auto = false;
+      const onWheel = (e) => {
+        if (e.target.closest('aside')) return;
+        e.preventDefault();
+        auto = false;
+        targetP = Math.max(0, Math.min(maxP, targetP + e.deltaY * 0.0014));
+        if (slider) slider.value = targetP.toFixed(2);
+      };
+      stage.addEventListener('wheel', onWheel, { passive: false });
+
+      if (extraControls) {
+        slider = document.createElement('input');
+        slider.type = 'range'; slider.min = '0'; slider.max = String(maxP); slider.step = '0.01'; slider.value = String(targetP);
+        slider.oninput = () => { auto = false; targetP = parseFloat(slider.value); };
+        const aBtn = document.createElement('button'); aBtn.textContent = '▶ Auto-Scroll';
+        aBtn.onclick = () => { auto = !auto; aBtn.classList.toggle('active', auto); aBtn.textContent = auto ? '⏸ Pausar' : '▶ Auto-Scroll'; };
+        extraControls.append(slider, aBtn);
       }
-      sync();
-      return () => { wrap.remove(); };
+
+      let raf = 0;
+      const loop = () => {
+        if (auto) {
+          targetP += 0.008;
+          if (targetP > maxP) targetP = 0;
+          if (slider) slider.value = targetP.toFixed(2);
+        }
+        curP += (targetP - curP) * 0.1;
+
+        // Titular "Works" sube y se desvanece cuando entra la primera tarjeta
+        const hOp = Math.max(0, 1 - curP * 1.45);
+        heading.style.opacity = String(hOp);
+        heading.style.transform = `translate3d(0, ${-curP * 160}px, 0)`;
+
+        // Parámetros exactos: rotateX 40°, tiltZ 14°, travel 112%, edgeScale 0.14, revealParallax 9%
+        cardEls.forEach(({ card, img }, i) => {
+          const d = (i + 1) - curP; // 0 = centrada en pantalla, +1 = abajo entrando, -1 = arriba saliendo
+          const absD = Math.abs(d);
+          if (absD > 1.65) { card.style.opacity = '0'; card.style.pointerEvents = 'none'; return; }
+          const clamped = Math.max(-1.3, Math.min(1.3, d));
+          const yPct = clamped * 112;
+          const rotX = -clamped * 40;
+          const tiltZ = clamped * 14;
+          const sc = 1 - Math.min(1, absD) * 0.14;
+          const op = Math.max(0, 1 - Math.max(0, absD - 0.95) * 1.6);
+          card.style.opacity = String(op);
+          card.style.zIndex = String(20 - Math.round(absD * 10));
+          card.style.transform = `translate3d(0, ${yPct}%, 0) rotateX(${rotX}deg) rotateZ(${tiltZ}deg) scale(${sc})`;
+          img.style.transform = `translate3d(0, ${-clamped * 9}%, 0)`;
+        });
+
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+      return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
     },
   },
 

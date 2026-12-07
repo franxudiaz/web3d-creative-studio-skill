@@ -451,43 +451,37 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
         { t: 'Neon', img: PORTRAIT_PHOTOS[19] },
         { t: 'Vortex', img: PORTRAIT_PHOTOS[24] },
       ];
-      stage.innerHTML = `<div class="center-demo"><div class="blur-gallery">${cards.map((c) => `<div class="blur-card" style="background:linear-gradient(to top,rgba(0,0,0,0.72) 0%,transparent 52%),url('${c.img}') center/cover no-repeat">${c.t}</div>`).join('')}</div><p class="demo-sub">Selector CSS :has() · Centrado automático al frente (2×)</p></div>`;
+      stage.innerHTML = `<div class="center-demo"><div class="blur-gallery">${cards.map((c) => `<div class="blur-slot"><div class="blur-card" style="background:linear-gradient(to top,rgba(0,0,0,0.72) 0%,transparent 52%),url('${c.img}') center/cover no-repeat">${c.t}</div></div>`).join('')}</div><p class="demo-sub">Selector CSS :has() · Centrado automático al frente (2×)</p></div>`;
 
       const gal = stage.querySelector('.blur-gallery');
-      const cardEls = [...gal.querySelectorAll('.blur-card')];
+      const slots = [...gal.querySelectorAll('.blur-slot')];
 
-      // Calcula el desplazamiento exacto de cada tarjeta hacia el centro de la galería (desktop y móvil vertical)
+      // Calcula el desplazamiento exacto de cada slot fijo hacia el centro de la galería (desktop y móvil vertical)
       const computeCenters = () => {
         const gr = gal.getBoundingClientRect();
         const gcx = gr.left + gr.width * 0.5;
         const gcy = gr.top + gr.height * 0.5;
-        cardEls.forEach((el) => {
-          const prev = el.style.transform;
-          el.style.transition = 'none';
-          el.style.transform = 'none';
-          const cr = el.getBoundingClientRect();
-          const tx = gcx - (cr.left + cr.width * 0.5);
-          const ty = gcy - (cr.top + cr.height * 0.5);
-          el.style.setProperty('--tx', `${tx.toFixed(1)}px`);
-          el.style.setProperty('--ty', `${ty.toFixed(1)}px`);
-          el.style.transform = prev;
-          void el.offsetWidth;
-          el.style.transition = '';
+        slots.forEach((slot) => {
+          const sr = slot.getBoundingClientRect();
+          const tx = gcx - (sr.left + sr.width * 0.5);
+          const ty = gcy - (sr.top + sr.height * 0.5);
+          slot.style.setProperty('--tx', `${tx.toFixed(1)}px`);
+          slot.style.setProperty('--ty', `${ty.toFixed(1)}px`);
         });
       };
       requestAnimationFrame(computeCenters);
       addEventListener('resize', computeCenters);
 
       // Soporte táctil/clic para fijar y soltar en pantallas verticales
-      cardEls.forEach((el) => {
-        el.onclick = (e) => {
+      slots.forEach((slot) => {
+        slot.onclick = (e) => {
           e.stopPropagation();
-          const was = el.classList.contains('is-focus');
-          cardEls.forEach((c) => c.classList.remove('is-focus'));
-          if (!was) el.classList.add('is-focus');
+          const was = slot.classList.contains('is-focus');
+          slots.forEach((s) => s.classList.remove('is-focus'));
+          if (!was) slot.classList.add('is-focus');
         };
       });
-      const onStageClick = () => cardEls.forEach((c) => c.classList.remove('is-focus'));
+      const onStageClick = () => slots.forEach((s) => s.classList.remove('is-focus'));
       stage.addEventListener('click', onStageClick);
 
       return () => {

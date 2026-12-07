@@ -167,17 +167,29 @@ export const GALLERIES_PRO_EFFECTS = [
         return slot;
       });
 
-      // Semicírculo óptico rotatorio en la costura central: mientras la imagen sube/baja, el semicírculo gira la imagen
-      const lensMask = document.createElement('div');
-      lensMask.style.cssText = 'position:absolute;top:50%;right:0;z-index:6;border-radius:50%;overflow:hidden;pointer-events:none;border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 0 40px rgba(0,0,0,0.32);transition:opacity 0.35s ease;will-change:transform,opacity;';
+      // Semicírculo óptico rotatorio en la costura central:
+      // Usa la MISMA geometría (inset: 0) y el MISMO translateY que leftPane con clip-path: circle(R at 100% 50%)
+      // y transform-origin: 100% 50%, así al terminar de girar (0°) cada píxel encaja al 100% sin salto ni costura.
+      const lensWrap = document.createElement('div');
+      lensWrap.style.cssText = 'position:absolute;inset:0;z-index:6;pointer-events:none;transition:opacity 0.25s ease;will-change:opacity;';
       const lensRotor = document.createElement('div');
-      lensRotor.style.cssText = 'position:absolute;inset:-12%;transform-origin:50% 50%;will-change:transform;';
-      const lensImg = document.createElement('img');
-      lensImg.draggable = false;
-      lensImg.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
-      lensRotor.appendChild(lensImg);
-      lensMask.appendChild(lensRotor);
-      leftPane.appendChild(lensMask);
+      lensRotor.style.cssText = 'position:absolute;inset:0;transform-origin:100% 50%;will-change:transform;';
+      const lensSlots = ITEMS.map((item) => {
+        const s = document.createElement('div');
+        s.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:hidden;will-change:transform;';
+        const im = document.createElement('img');
+        im.src = item.type === 'web' ? item.fallbackImg : item.img;
+        im.alt = '';
+        im.draggable = false;
+        im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
+        const sc = document.createElement('div');
+        sc.style.cssText = 'position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.62) 0%,rgba(0,0,0,0.08) 38%,transparent 65%);pointer-events:none;';
+        s.append(im, sc);
+        lensRotor.appendChild(s);
+        return s;
+      });
+      lensWrap.appendChild(lensRotor);
+      leftPane.appendChild(lensWrap);
 
       const leftHeading = document.createElement('div');
       leftHeading.textContent = 'Projects.';
@@ -392,26 +404,22 @@ export const GALLERIES_PRO_EFFECTS = [
         botArrow.setAttribute('d', `M ${(x2 + 8).toFixed(1)} ${(y2 + 2).toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${(x2 - 1).toFixed(1)} ${(y2 - 9).toFixed(1)}`);
 
         // Semicírculo rotatorio en el panel izquierdo sincronizado al centro (50vw, 50vh)
-        const lensDiam = R * 2;
-        lensMask.style.width = `${lensDiam.toFixed(1)}px`;
-        lensMask.style.height = `${lensDiam.toFixed(1)}px`;
-        lensMask.style.transform = `translate(50%, -50%)`;
+        lensWrap.style.clipPath = `circle(${R.toFixed(1)}px at 100% 50%)`;
 
-        // Rotación del semicírculo al deslizar (vuelve a alinearse limpiamente en reposo)
+        // Rotación del semicírculo en el sentido correcto; al llegar a 0° coincide al píxel con la imagen de fondo
         const frac = cur - Math.round(cur);
         const motion = Math.min(1, Math.abs(frac) * 2.4 + Math.abs(vel) * 14);
-        const lensAngle = -(frac * 78 + vel * 240);
-        lensRotor.style.transform = `rotate(${lensAngle.toFixed(2)}deg) scale(${(1.06 + motion * 0.08).toFixed(3)})`;
+        const lensAngle = frac * 75 + vel * 220;
+        lensRotor.style.transform = `rotate(${lensAngle.toFixed(2)}deg)`;
 
         const actIdx = getActiveIndex();
         const actItem = ITEMS[actIdx];
         if (actIdx !== lastActive) {
           lastActive = actIdx;
           centerBtn.querySelector('.arc-btn-lbl').textContent = actItem.type === 'web' ? 'Visit site' : 'View project';
-          lensImg.src = actItem.type === 'web' ? actItem.fallbackImg : actItem.img;
         }
-        // En webs en vivo ocultamos la lente en reposo para leer la web nítida, pero aparece girando al hacer scroll
-        lensMask.style.opacity = actItem.type === 'web' ? (motion * 0.85).toFixed(3) : (0.18 + motion * 0.82).toFixed(3);
+        // En webs en vivo ocultamos la lente en reposo para leer la web nítida; en imágenes encaja al 100% al frenar
+        lensWrap.style.opacity = actItem.type === 'web' ? (motion * 0.9).toFixed(3) : (motion > 0.008 ? '1' : '0');
 
         const stepAng = 0.27; // radianes entre proyectos en el arco
         ITEMS.forEach((_, i) => {
@@ -419,13 +427,18 @@ export const GALLERIES_PRO_EFFECTS = [
           let d = ((i - cur) % N + N) % N;
           if (d > N / 2) d -= N;
 
-          // 1) Posición vertical del visor izquierdo (cinta continua)
+          // 1) Posición vertical del visor izquierdo y de la copia dentro del semicírculo rotatorio (1:1 idénticas)
           const slot = mediaSlots[i];
+          const lSlot = lensSlots[i];
           if (Math.abs(d) < 1.65) {
+            const tf = `translate3d(0, ${(d * 100).toFixed(2)}%, 0)`;
             slot.style.display = 'block';
-            slot.style.transform = `translate3d(0, ${(d * 100).toFixed(2)}%, 0)`;
+            slot.style.transform = tf;
+            lSlot.style.display = 'block';
+            lSlot.style.transform = tf;
           } else {
             slot.style.display = 'none';
+            lSlot.style.display = 'none';
           }
 
           // 2) Posición en arco de cada etiqueta a la derecha

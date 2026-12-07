@@ -436,42 +436,22 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     },
   },
 
-  // 4. Accordion Zoom Gallery (yudizsolutions / RNbXKNe)
-  {
-    id: 'accordion-gallery',
-    name: 'Accordion Zoom Gallery',
-    category: 'scroll',
-    catLabel: 'Galería · 100% CSS',
-    author: 'Yudiz Solutions',
-    desc: 'Galería horizontal en acordeón donde la tarjeta activa se expande suavemente (flex: 3.4) mientras las demás se recogen.',
-    mount({ stage }) {
-      const cards = [
-        { t: '01 · Arquitectura', g: 'linear-gradient(160deg,#064e3b,#0f172a)' },
-        { t: '02 · WebGL 3D', g: 'linear-gradient(160deg,#1e3a8a,#0f172a)' },
-        { t: '03 · Shaders GLSL', g: 'linear-gradient(160deg,#581c87,#0f172a)' },
-        { t: '04 · Motion UI', g: 'linear-gradient(160deg,#9a3412,#0f172a)' },
-        { t: '05 · Audio FX', g: 'linear-gradient(160deg,#0f766e,#0f172a)' },
-      ];
-      stage.innerHTML = `<div class="center-demo"><div class="accordion-gallery">${cards.map((c)=>`<div class="acc-card" style="background:${c.g}">${c.t}</div>`).join('')}</div><p class="demo-sub">Pasa el ratón por las tarjetas (0 JavaScript)</p></div>`;
-      return () => {};
-    },
-  },
-
-  // 5. Focus-Blur :has() Gallery
+  // 4. Focus-Blur :has() Gallery (con fotos reales y zoom 2x al frente)
   {
     id: 'focus-blur-gallery',
     name: 'Focus-Blur :has() Gallery',
     category: 'scroll',
     catLabel: 'Galería · CSS :has()',
-    desc: 'Al pasar el ratón por una tarjeta, CSS :has() desenfoca y atenúa automáticamente todas las tarjetas vecinas sin JavaScript.',
+    desc: 'Al pasar el ratón por una tarjeta, CSS :has() la trae al frente al doble de tamaño (2×) mientras desenfoca y atenúa automáticamente todas las vecinas sin JavaScript.',
     mount({ stage }) {
       const cards = [
-        { t: 'Spirit', g: 'linear-gradient(145deg,#10b981,#064e3b)' },
-        { t: 'Halcyon', g: 'linear-gradient(145deg,#3b82f6,#1e1b4b)' },
-        { t: 'Storm', g: 'linear-gradient(145deg,#0ea5e9,#0f172a)' },
-        { t: 'Neon', g: 'linear-gradient(145deg,#ec4899,#3b0764)' },
+        { t: 'Spirit', img: PORTRAIT_PHOTOS[2] },
+        { t: 'Halcyon', img: PORTRAIT_PHOTOS[8] },
+        { t: 'Storm', img: PORTRAIT_PHOTOS[13] },
+        { t: 'Neon', img: PORTRAIT_PHOTOS[19] },
+        { t: 'Vortex', img: PORTRAIT_PHOTOS[24] },
       ];
-      stage.innerHTML = `<div class="center-demo"><div class="blur-gallery">${cards.map((c)=>`<div class="blur-card" style="background:${c.g}">${c.t}</div>`).join('')}</div><p class="demo-sub">Selector CSS moderno :has(.blur-card:hover)</p></div>`;
+      stage.innerHTML = `<div class="center-demo"><div class="blur-gallery">${cards.map((c) => `<div class="blur-card" style="background:linear-gradient(to top,rgba(0,0,0,0.72) 0%,transparent 52%),url('${c.img}') center/cover no-repeat">${c.t}</div>`).join('')}</div><p class="demo-sub">Selector CSS moderno :has(.blur-card:hover) · 0 JavaScript</p></div>`;
       return () => {};
     },
   },

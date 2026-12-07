@@ -64,8 +64,7 @@
 | `wheel-3d-image` | 3D Wheel Image Transition | CSS 3D + Wheel | Low | Touch Ready | `L4-L46` |
 | `hyper-z-scroll` | Hyper Z-Depth Scroll Tunnel | CSS 3D + Wheel | Med | Touch Ready (Lite) | `L48-L261` |
 | `stars-scroll-velocity` | Void Velocity & Warp Starfield *(2 modes)* | Canvas 2D | Low | Touch Ready (Lite) | `L263-L392` |
-| `accordion-gallery` | Accordion Zoom Gallery | Pure CSS | Ultra-Low | Native (Tap) | `L394-L413` |
-| `focus-blur-gallery` | Focus-Blur `:has()` Gallery | Pure CSS `:has()` | Ultra-Low | Native (Tap) | `L415-L432` |
+| `focus-blur-gallery` | Focus-Blur `:has()` Gallery | Pure CSS `:has()` | Ultra-Low | Native (Tap) | `L439-L458` |
 
 ## 5. Typography & Interactive Widgets (`showcase/effects/scroll-galleries-text.js`)
 
@@ -116,7 +115,7 @@
 
 - **Luxury / Editorial / Architecture / Agency**:
   - Hero: `water-refraction` (Editorya Wave FBO) or `luxury-neuro-silk`
-  - Gallery: `focus-blur-gallery` or `accordion-gallery` (Ultra-Low CSS)
+  - Gallery: `focus-blur-gallery` or `alloy-accordion` (Ultra-Low CSS)
   - Signature / Accent: `svg-hand-draw` + `spotlight-text`
 - **Tech / SaaS / IoT / Cybersecurity**:
   - Hero: `homiot-constellation` or `quantum-nodes` or `neuro-noise-space`

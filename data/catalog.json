@@ -791,24 +791,6 @@
       ]
     },
     {
-      "id": "accordion-gallery",
-      "name": "Accordion Zoom Gallery",
-      "category": "scroll",
-      "tech": "Pure CSS",
-      "gpu": "ultra-low",
-      "mobile": "native",
-      "file": "showcase/effects/scroll-galleries-text.js",
-      "lines": "L394-L413",
-      "tags": [
-        "gallery",
-        "css",
-        "clean",
-        "ecommerce",
-        "local",
-        "saas"
-      ]
-    },
-    {
       "id": "focus-blur-gallery",
       "name": "Focus-Blur :has() Gallery",
       "category": "scroll",

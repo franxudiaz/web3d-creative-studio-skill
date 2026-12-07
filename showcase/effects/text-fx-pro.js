@@ -894,21 +894,57 @@ export const TEXT_FX_PRO_EFFECTS = [
       const stage3d = document.createElement('div');
       stage3d.style.cssText = 'position:relative;width:min(92vw,680px);height:min(62vh,440px);perspective:1100px;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center;';
 
-      const cardEls = SLIDES.map((s, i) => {
+      const cardObjs = SLIDES.map((s, i) => {
         const card = document.createElement('div');
-        card.style.cssText = 'position:absolute;width:min(68vw,285px);height:min(58vh,415px);border-radius:14px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,0.12);box-shadow:0 32px 80px rgba(0,0,0,0.85);transition:transform 0.72s cubic-bezier(0.22,1,0.36,1),filter 0.55s ease,opacity 0.55s ease;';
-        card.innerHTML = `
-          <img src="${posters[i]}" alt="${s.title}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;" />
-          <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.2) 40%,transparent 70%);pointer-events:none;"></div>
-          <div style="position:absolute;left:18px;right:18px;bottom:18px;pointer-events:none;">
-            <div style="font-size:17px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">${s.title}</div>
-            <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:3px;">${s.sub}</div>
-          </div>
+        card.style.cssText = 'position:absolute;width:min(68vw,285px);height:min(58vh,415px);cursor:pointer;transform-style:preserve-3d;transition:transform 0.72s cubic-bezier(0.22,1,0.36,1),filter 0.55s ease,opacity 0.55s ease;';
+
+        const inner = document.createElement('div');
+        inner.style.cssText = 'position:relative;width:100%;height:100%;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.14);box-shadow:0 32px 80px rgba(0,0,0,0.85);will-change:transform;';
+
+        const img = document.createElement('img');
+        img.src = posters[i];
+        img.alt = s.title;
+        img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;transform:scale(1.06);will-change:transform;';
+
+        const shade = document.createElement('div');
+        shade.style.cssText = 'position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.86) 0%,rgba(0,0,0,0.18) 42%,transparent 72%);pointer-events:none;';
+
+        // Brillo especular dinámico que sigue al cursor
+        const glare = document.createElement('div');
+        glare.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 0.35s ease;mix-blend-mode:screen;';
+
+        // Destello diagonal único (sheen) que recorre la tarjeta una vez al activarse
+        const sheen = document.createElement('div');
+        sheen.style.cssText = 'position:absolute;inset:-40%;pointer-events:none;background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,0.06) 44%,rgba(255,255,255,0.28) 50%,rgba(255,255,255,0.06) 56%,transparent 64%);transform:translateX(-120%);opacity:0;mix-blend-mode:screen;';
+
+        const caption = document.createElement('div');
+        caption.style.cssText = 'position:absolute;left:18px;right:18px;bottom:18px;pointer-events:none;will-change:transform;';
+        caption.innerHTML = `
+          <div style="font-size:17px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">${s.title}</div>
+          <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:3px;">${s.sub}</div>
         `;
-        card.onclick = () => { if (active !== i) { active = i; sync(); } };
+
+        inner.append(img, shade, glare, sheen, caption);
+        card.appendChild(inner);
+        card.onclick = () => { if (active !== i) { active = i; sync(true); } };
         stage3d.appendChild(card);
-        return card;
+        return { card, inner, img, glare, sheen, caption };
       });
+
+      const triggerSheen = (idx, delay = 140) => {
+        const obj = cardObjs[idx];
+        if (!obj) return;
+        const { sheen } = obj;
+        sheen.style.transition = 'none';
+        sheen.style.transform = 'translateX(-125%)';
+        sheen.style.opacity = '0';
+        void sheen.offsetWidth;
+        setTimeout(() => {
+          sheen.style.transition = 'transform 0.9s cubic-bezier(0.22,1,0.36,1), opacity 0.25s ease';
+          sheen.style.opacity = '1';
+          sheen.style.transform = 'translateX(125%)';
+        }, delay);
+      };
 
       const mkArrow = (side, pathD) => {
         const b = document.createElement('button');
@@ -921,8 +957,8 @@ export const TEXT_FX_PRO_EFFECTS = [
       };
       const prevBtn = mkArrow('left', '15 18 9 12 15 6');
       const nextBtn = mkArrow('right', '9 18 15 12 9 6');
-      prevBtn.onclick = () => { active = (active - 1 + SLIDES.length) % SLIDES.length; sync(); };
-      nextBtn.onclick = () => { active = (active + 1) % SLIDES.length; sync(); };
+      prevBtn.onclick = () => { active = (active - 1 + SLIDES.length) % SLIDES.length; sync(true); };
+      nextBtn.onclick = () => { active = (active + 1) % SLIDES.length; sync(true); };
       stage3d.append(prevBtn, nextBtn);
 
       const footer = document.createElement('div');
@@ -935,7 +971,7 @@ export const TEXT_FX_PRO_EFFECTS = [
         const d = document.createElement('button');
         d.type = 'button';
         d.style.cssText = 'height:6px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:width 0.3s ease,background 0.3s ease;';
-        d.onclick = () => { active = i; sync(); };
+        d.onclick = () => { if (active !== i) { active = i; sync(true); } };
         dotsWrap.appendChild(d);
         return d;
       });
@@ -944,10 +980,13 @@ export const TEXT_FX_PRO_EFFECTS = [
       wrap.append(stage3d, footer);
       stage.appendChild(wrap);
 
-      function sync() {
+      // Estado de inclinación 3D al cursor
+      let tx = 0, ty = 0, cx = 0, cy = 0, hovering = false;
+
+      function sync(withSheen = false) {
         const n = SLIDES.length;
         const spreadX = innerWidth < 640 ? 118 : 178;
-        cardEls.forEach((card, i) => {
+        cardObjs.forEach(({ card, inner, img, glare, caption }, i) => {
           // Posición relativa circular: 0 = centro, 1 = derecha, -1 = izquierda
           let rel = (i - active + n) % n;
           if (rel > n / 2) rel -= n;
@@ -963,6 +1002,10 @@ export const TEXT_FX_PRO_EFFECTS = [
             card.style.zIndex = '10';
             card.style.filter = 'blur(2.5px) brightness(0.55)';
             card.style.opacity = '0.92';
+            inner.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            img.style.transform = 'scale(1.06) translate3d(0,0,0)';
+            caption.style.transform = 'translate3d(0,0,0)';
+            glare.style.opacity = '0';
           }
         });
         counter.textContent = `0${active + 1} / 0${n}`;
@@ -971,20 +1014,59 @@ export const TEXT_FX_PRO_EFFECTS = [
           d.style.width = isAct ? '22px' : '6px';
           d.style.background = isAct ? '#ffffff' : 'rgba(255,255,255,0.28)';
         });
+        if (withSheen) triggerSheen(active, 160);
       }
-      sync();
+      sync(true);
+
+      const onMove = (e) => {
+        const rect = cardObjs[active].card.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+        if (Math.abs(nx) <= 1.35 && Math.abs(ny) <= 1.35) {
+          tx = Math.max(-1, Math.min(1, nx));
+          ty = Math.max(-1, Math.min(1, ny));
+          hovering = true;
+        } else {
+          tx = 0; ty = 0; hovering = false;
+        }
+      };
+      const onLeave = () => { tx = 0; ty = 0; hovering = false; };
+      wrap.addEventListener('mousemove', onMove);
+      wrap.addEventListener('mouseleave', onLeave);
+
+      let raf = 0;
+      const tick = () => {
+        cx += (tx - cx) * 0.1;
+        cy += (ty - cy) * 0.1;
+        const act = cardObjs[active];
+        if (act) {
+          act.inner.style.transform = `rotateX(${(-cy * 11).toFixed(2)}deg) rotateY(${(cx * 13).toFixed(2)}deg)`;
+          act.img.style.transform = `scale(1.09) translate3d(${(-cx * 14).toFixed(2)}px, ${(-cy * 11).toFixed(2)}px, 0)`;
+          act.caption.style.transform = `translate3d(${(cx * 6).toFixed(2)}px, ${(cy * 5).toFixed(2)}px, 0)`;
+          act.glare.style.background = `radial-gradient(circle at ${(50 + cx * 35).toFixed(1)}% ${(50 + cy * 35).toFixed(1)}%, rgba(255,255,255,0.16), transparent 62%)`;
+          act.glare.style.opacity = hovering ? '1' : '0';
+        }
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
 
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
         if (Math.abs(e.deltaY) > 16) {
           active = (active + (e.deltaY > 0 ? 1 : -1) + SLIDES.length) % SLIDES.length;
-          sync();
+          sync(true);
         }
       };
       stage.addEventListener('wheel', onWheel, { passive: false });
 
-      return () => { stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+      return () => {
+        cancelAnimationFrame(raf);
+        wrap.removeEventListener('mousemove', onMove);
+        wrap.removeEventListener('mouseleave', onLeave);
+        stage.removeEventListener('wheel', onWheel);
+        wrap.remove();
+      };
     },
   },
 ];

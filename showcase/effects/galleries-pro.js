@@ -167,6 +167,18 @@ export const GALLERIES_PRO_EFFECTS = [
         return slot;
       });
 
+      // Semicírculo óptico rotatorio en la costura central: mientras la imagen sube/baja, el semicírculo gira la imagen
+      const lensMask = document.createElement('div');
+      lensMask.style.cssText = 'position:absolute;top:50%;right:0;z-index:6;border-radius:50%;overflow:hidden;pointer-events:none;border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 0 40px rgba(0,0,0,0.32);transition:opacity 0.35s ease;will-change:transform,opacity;';
+      const lensRotor = document.createElement('div');
+      lensRotor.style.cssText = 'position:absolute;inset:-12%;transform-origin:50% 50%;will-change:transform;';
+      const lensImg = document.createElement('img');
+      lensImg.draggable = false;
+      lensImg.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+      lensRotor.appendChild(lensImg);
+      lensMask.appendChild(lensRotor);
+      leftPane.appendChild(lensMask);
+
       const leftHeading = document.createElement('div');
       leftHeading.textContent = 'Projects.';
       leftHeading.style.cssText = 'position:absolute;left:clamp(20px,3vw,36px);bottom:clamp(18px,3vh,30px);z-index:10;font-size:clamp(42px,5.6vw,74px);font-weight:700;color:#ffffff;letter-spacing:-0.045em;line-height:0.95;pointer-events:none;text-shadow:0 6px 28px rgba(0,0,0,0.45);';
@@ -181,22 +193,39 @@ export const GALLERIES_PRO_EFFECTS = [
       arcSvg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
       const outerCircle = document.createElementNS(svgNS, 'circle');
       outerCircle.setAttribute('fill', 'none');
-      outerCircle.setAttribute('stroke', 'rgba(20,18,16,0.09)');
+      outerCircle.setAttribute('stroke', 'rgba(20,18,16,0.1)');
       outerCircle.setAttribute('stroke-width', '1');
-      const innerCircle = document.createElementNS(svgNS, 'circle');
-      innerCircle.setAttribute('fill', 'none');
-      innerCircle.setAttribute('stroke', 'rgba(20,18,16,0.065)');
-      innerCircle.setAttribute('stroke-width', '1');
+      const innerArc = document.createElementNS(svgNS, 'path');
+      innerArc.setAttribute('fill', 'none');
+      innerArc.setAttribute('stroke', 'rgba(20,18,16,0.12)');
+      innerArc.setAttribute('stroke-width', '1');
+      const topArrow = document.createElementNS(svgNS, 'path');
+      topArrow.setAttribute('fill', 'none');
+      topArrow.setAttribute('stroke', 'rgba(20,18,16,0.65)');
+      topArrow.setAttribute('stroke-width', '1.4');
+      topArrow.setAttribute('stroke-linecap', 'round');
+      topArrow.setAttribute('stroke-linejoin', 'round');
+      const botArrow = document.createElementNS(svgNS, 'path');
+      botArrow.setAttribute('fill', 'none');
+      botArrow.setAttribute('stroke', 'rgba(20,18,16,0.65)');
+      botArrow.setAttribute('stroke-width', '1.4');
+      botArrow.setAttribute('stroke-linecap', 'round');
+      botArrow.setAttribute('stroke-linejoin', 'round');
+      const activeHalo = document.createElementNS(svgNS, 'circle');
+      activeHalo.setAttribute('r', '7');
+      activeHalo.setAttribute('fill', '#f7f5f0');
+      activeHalo.setAttribute('stroke', 'rgba(180,120,75,0.45)');
+      activeHalo.setAttribute('stroke-width', '1');
       const activeDot = document.createElementNS(svgNS, 'circle');
-      activeDot.setAttribute('r', '3.6');
-      activeDot.setAttribute('fill', '#e5392e');
-      arcSvg.append(outerCircle, innerCircle, activeDot);
+      activeDot.setAttribute('r', '3.2');
+      activeDot.setAttribute('fill', '#b87442');
+      arcSvg.append(outerCircle, innerArc, topArrow, botArrow, activeHalo, activeDot);
       rightPane.appendChild(arcSvg);
 
       const labelEls = ITEMS.map((item, i) => {
         const el = document.createElement('button');
         el.type = 'button';
-        el.style.cssText = 'position:absolute;left:0;top:0;background:none;border:none;padding:6px 10px 6px 18px;text-align:left;cursor:pointer;transform-origin:0 50%;will-change:transform,opacity;';
+        el.style.cssText = 'position:absolute;left:0;top:0;background:none;border:none;padding:6px 10px 6px 22px;text-align:left;cursor:pointer;transform-origin:0 50%;will-change:transform,opacity;';
         el.innerHTML = `
           <div class="arc-t" style="font-size:clamp(16px,1.7vw,22px);font-weight:500;color:#171614;letter-spacing:-0.02em;line-height:1.15;white-space:nowrap;">${item.title}</div>
           <div class="arc-s" style="font-size:10.5px;color:#7a756d;margin-top:2px;white-space:nowrap;">${item.sub}</div>
@@ -212,19 +241,23 @@ export const GALLERIES_PRO_EFFECTS = [
         return el;
       });
 
-      // Botón central en la costura 50/50: "View project →" (abre web o abre imagen al frente)
+      // Botón circular fino en la costura 50/50: "View project →" (abre web o abre imagen al frente)
       const centerBtn = document.createElement('button');
       centerBtn.type = 'button';
-      centerBtn.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;padding:7px 14px;border-radius:999px;border:1px solid rgba(20,18,16,0.14);background:rgba(247,245,240,0.92);backdrop-filter:blur(10px);color:#171614;font-size:11.5px;font-weight:500;letter-spacing:0.01em;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,0.14);transition:transform 0.22s ease,background 0.22s ease,color 0.22s ease;';
-      centerBtn.innerHTML = `<span class="arc-btn-lbl">View project</span><span style="font-size:13px;line-height:1;">→</span>`;
+      centerBtn.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;width:116px;height:116px;border-radius:50%;border:1px solid rgba(128,124,116,0.28);background:radial-gradient(circle,rgba(247,245,240,0.08),transparent 70%);backdrop-filter:blur(2px);color:#171614;font-size:11px;font-weight:500;letter-spacing:0.01em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:transform 0.25s ease,background 0.25s ease,border-color 0.25s ease;';
+      centerBtn.innerHTML = `<span class="arc-btn-pill" style="padding:5px 10px;border-radius:999px;background:rgba(247,245,240,0.88);color:#171614;display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 16px rgba(0,0,0,0.12);transition:background 0.2s,color 0.2s;"><span class="arc-btn-lbl">View project</span><span style="font-size:12px;line-height:1;">→</span></span>`;
       centerBtn.onmouseenter = () => {
-        centerBtn.style.background = '#171614';
-        centerBtn.style.color = '#f7f5f0';
-        centerBtn.style.transform = 'translate(-50%,-50%) scale(1.05)';
+        const pill = centerBtn.querySelector('.arc-btn-pill');
+        pill.style.background = '#171614';
+        pill.style.color = '#f7f5f0';
+        centerBtn.style.borderColor = 'rgba(23,22,20,0.5)';
+        centerBtn.style.transform = 'translate(-50%,-50%) scale(1.06)';
       };
       centerBtn.onmouseleave = () => {
-        centerBtn.style.background = 'rgba(247,245,240,0.92)';
-        centerBtn.style.color = '#171614';
+        const pill = centerBtn.querySelector('.arc-btn-pill');
+        pill.style.background = 'rgba(247,245,240,0.88)';
+        pill.style.color = '#171614';
+        centerBtn.style.borderColor = 'rgba(128,124,116,0.28)';
         centerBtn.style.transform = 'translate(-50%,-50%) scale(1)';
       };
 
@@ -255,8 +288,9 @@ export const GALLERIES_PRO_EFFECTS = [
       };
       lightbox.onclick = closeLightbox;
 
-      let target = 0;
-      let cur = 0;
+      let target = 2; // Empezamos en Redshift para lucir el semicírculo rotatorio desde el primer segundo
+      let cur = 2;
+      let prevCur = 2;
       let snapTimer = 0;
 
       const getActiveIndex = () => ((Math.round(cur) % N) + N) % N;
@@ -330,22 +364,54 @@ export const GALLERIES_PRO_EFFECTS = [
       let lastActive = -1;
       let raf = 0;
       const loop = () => {
-        cur += (target - cur) * 0.1;
+        prevCur = cur;
+        cur += (target - cur) * 0.095;
+        const vel = cur - prevCur;
 
         const rw = rightPane.clientWidth || innerWidth * 0.5;
         const rh = rightPane.clientHeight || innerHeight;
         const cy = rh * 0.5;
-        const R = Math.min(rw * 0.46, rh * 0.42, 320);
-        const cx = -R * 0.18;
+        const R = Math.min(rw * 0.58, rh * 0.44, 340);
+        const cx = 0; // Centro exacto en la costura 50/50
 
         outerCircle.setAttribute('cx', String(cx));
         outerCircle.setAttribute('cy', String(cy));
         outerCircle.setAttribute('r', String(R));
-        innerCircle.setAttribute('cx', String(cx));
-        innerCircle.setAttribute('cy', String(cy));
-        innerCircle.setAttribute('r', String(R * 0.62));
+        activeHalo.setAttribute('cx', String(cx + R));
+        activeHalo.setAttribute('cy', String(cy));
         activeDot.setAttribute('cx', String(cx + R));
         activeDot.setAttribute('cy', String(cy));
+
+        // Arco interior con flechas ↖ y ↙ en sus extremos
+        const rIn = R * 0.72;
+        const aTop = -0.96, aBot = 0.96;
+        const x1 = cx + Math.cos(aTop) * rIn, y1 = cy + Math.sin(aTop) * rIn;
+        const x2 = cx + Math.cos(aBot) * rIn, y2 = cy + Math.sin(aBot) * rIn;
+        innerArc.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rIn.toFixed(1)} ${rIn.toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+        topArrow.setAttribute('d', `M ${(x1 + 8).toFixed(1)} ${(y1 - 2).toFixed(1)} L ${x1.toFixed(1)} ${y1.toFixed(1)} L ${(x1 - 1).toFixed(1)} ${(y1 + 9).toFixed(1)}`);
+        botArrow.setAttribute('d', `M ${(x2 + 8).toFixed(1)} ${(y2 + 2).toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${(x2 - 1).toFixed(1)} ${(y2 - 9).toFixed(1)}`);
+
+        // Semicírculo rotatorio en el panel izquierdo sincronizado al centro (50vw, 50vh)
+        const lensDiam = R * 2;
+        lensMask.style.width = `${lensDiam.toFixed(1)}px`;
+        lensMask.style.height = `${lensDiam.toFixed(1)}px`;
+        lensMask.style.transform = `translate(50%, -50%)`;
+
+        // Rotación del semicírculo al deslizar (vuelve a alinearse limpiamente en reposo)
+        const frac = cur - Math.round(cur);
+        const motion = Math.min(1, Math.abs(frac) * 2.4 + Math.abs(vel) * 14);
+        const lensAngle = -(frac * 78 + vel * 240);
+        lensRotor.style.transform = `rotate(${lensAngle.toFixed(2)}deg) scale(${(1.06 + motion * 0.08).toFixed(3)})`;
+
+        const actIdx = getActiveIndex();
+        const actItem = ITEMS[actIdx];
+        if (actIdx !== lastActive) {
+          lastActive = actIdx;
+          centerBtn.querySelector('.arc-btn-lbl').textContent = actItem.type === 'web' ? 'Visit site' : 'View project';
+          lensImg.src = actItem.type === 'web' ? actItem.fallbackImg : actItem.img;
+        }
+        // En webs en vivo ocultamos la lente en reposo para leer la web nítida, pero aparece girando al hacer scroll
+        lensMask.style.opacity = actItem.type === 'web' ? (motion * 0.85).toFixed(3) : (0.18 + motion * 0.82).toFixed(3);
 
         const stepAng = 0.27; // radianes entre proyectos en el arco
         ITEMS.forEach((_, i) => {
@@ -378,13 +444,6 @@ export const GALLERIES_PRO_EFFECTS = [
             lbl.style.display = 'none';
           }
         });
-
-        const actIdx = getActiveIndex();
-        if (actIdx !== lastActive) {
-          lastActive = actIdx;
-          const actItem = ITEMS[actIdx];
-          centerBtn.querySelector('.arc-btn-lbl').textContent = actItem.type === 'web' ? 'Visit site' : 'View project';
-        }
 
         raf = requestAnimationFrame(loop);
       };

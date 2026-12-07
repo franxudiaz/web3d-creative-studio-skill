@@ -740,7 +740,7 @@ export const TEXT_FX_PRO_EFFECTS = [
     mount({ stage, createFullCanvas, extraControls }) {
       const canvas = createFullCanvas();
       const ctx = canvas.getContext('2d');
-      let bgIdx = 0;
+      let bgIdx = 6;
       let bgSource = makeEditorialThumb('FRANXU', 'CONDENSATION GLASS · WIPE TO REVEAL', '#0f172a', '#1e293b', '#0b1120');
 
       const sharpCanvas = document.createElement('canvas');
@@ -825,7 +825,7 @@ export const TEXT_FX_PRO_EFFECTS = [
         im.onload = () => { bgSource = im; rebuildLayers(); };
         im.src = url;
       };
-      loadBgPhoto(LANDSCAPE_PHOTOS[0]);
+      loadBgPhoto(LANDSCAPE_PHOTOS[bgIdx]);
 
       const resize = () => {
         const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -843,7 +843,7 @@ export const TEXT_FX_PRO_EFFECTS = [
       resize();
       addEventListener('resize', resize);
 
-      let lastX = null, lastY = null, wipeAccum = 0;
+      let lastX = null, lastY = null, wipeAccum = 0, lastDripTime = 0;
       const stampClear = (fx, fy, rad) => {
         const g = maskCtx.createRadialGradient(fx, fy, rad * 0.28, fx, fy, rad);
         g.addColorStop(0, 'rgba(0,0,0,1)');
@@ -856,17 +856,17 @@ export const TEXT_FX_PRO_EFFECTS = [
       };
 
       const spawnDrip = (screenX, screenY, screenRad) => {
-        if (sliders.length > 55) sliders.shift();
-        const ox = (Math.random() - 0.5) * screenRad * 1.15;
-        const oy = screenRad * (0.45 + Math.random() * 0.45);
+        if (sliders.length >= 14) sliders.shift();
+        const ox = (Math.random() - 0.5) * screenRad * 0.9;
+        const oy = screenRad * (0.55 + Math.random() * 0.35);
         sliders.push({
           x: screenX + ox,
           y: screenY + oy,
-          r: 2.0 + Math.random() * 2.4,
-          vy: 0.28 + Math.random() * 0.55,
-          maxVy: 1.4 + Math.random() * 1.3,
+          r: 2.2 + Math.random() * 2.0,
+          vy: 0.14 + Math.random() * 0.22,
+          maxVy: 0.65 + Math.random() * 0.45,
           life: 1.0,
-          decay: 0.0028 + Math.random() * 0.0038,
+          decay: 0.0022 + Math.random() * 0.0024,
           wobble: Math.random() * Math.PI * 2,
         });
       };
@@ -886,8 +886,10 @@ export const TEXT_FX_PRO_EFFECTS = [
             stampClear(lastX + (fx - lastX) * t, lastY + (fy - lastY) * t, rad);
           }
           wipeAccum += dist;
-          if (wipeAccum > 22) {
+          const now = performance.now();
+          if (wipeAccum > 95 && now - lastDripTime > 480) {
             wipeAccum = 0;
+            lastDripTime = now;
             spawnDrip(x, y, screenRad);
           }
         } else {
@@ -926,24 +928,27 @@ export const TEXT_FX_PRO_EFFECTS = [
         extraControls.append(reFog, nextBg, up);
       }
 
-      let raf = 0;
+      let raf = 0, fogTick = 0;
       const loop = () => {
         const w = innerWidth, h = innerHeight;
 
-        // Re-condensación progresiva (~7 s para volver a empañarse suavemente)
-        maskCtx.globalCompositeOperation = 'source-over';
-        maskCtx.fillStyle = 'rgba(255, 255, 255, 0.0052)';
-        maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+        // Re-condensación progresiva garantizada (cada 4 frames evita redondeo a 0 en 8-bit y vuelve a empañar en ~5-6 s)
+        fogTick = (fogTick + 1) % 4;
+        if (fogTick === 0) {
+          maskCtx.globalCompositeOperation = 'source-over';
+          maskCtx.fillStyle = 'rgba(255, 255, 255, 0.032)';
+          maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+        }
 
-        // Gotas acumuladas al limpiar que escurren hacia abajo por gravedad dejando un hilo limpio
+        // Gotas acumuladas al limpiar que escurren despacio hacia abajo por gravedad dejando un hilo limpio
         if (sliders.length > 0) {
           maskCtx.save();
           maskCtx.globalCompositeOperation = 'destination-out';
           for (let i = sliders.length - 1; i >= 0; i--) {
             const d = sliders[i];
-            d.vy = Math.min(d.maxVy, d.vy + 0.025);
+            d.vy = Math.min(d.maxVy, d.vy + 0.008);
             d.y += d.vy;
-            d.x += Math.sin(d.y * 0.045 + d.wobble) * 0.22;
+            d.x += Math.sin(d.y * 0.04 + d.wobble) * 0.16;
             d.life -= d.decay;
             const curR = d.r * (0.45 + 0.55 * Math.max(0, d.life));
             if (d.life <= 0 || d.y > h + 12) {

@@ -94,59 +94,313 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 2. Arc Project Showcase (proyectos dispuestos en arco curvo interactivo)
+  // 2. Arc Project Showcase (split 50/50 con dial circular interactivo, webs en vivo franxudiaz.es / homiot.es e imágenes con apertura frontal)
   {
     id: 'arc-project-showcase',
     name: 'Arc Project Showcase',
     category: 'scroll',
-    catLabel: 'Galería · Arco Curvo',
-    desc: 'Carrusel de proyectos dispuestos sobre un arco geométrico suave que rota con la rueda del ratón o clic en cada obra.',
+    catLabel: 'Galería · Arco Curvo 1:1',
+    desc: 'Port 1:1 de Arc Project Showcase: split 50/50 con visor vertical fluido a la izquierda, dial circular concéntrico con punto rojo activo a la derecha y botón central View project → (abre la web en proyectos web o trae la imagen al frente).',
     mount({ stage }) {
-      let target = 2, cur = 2;
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 80%,#111827,#05070b 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;';
-      const title = document.createElement('div');
-      title.style.cssText = 'position:absolute;top:16%;text-align:center;pointer-events:none;';
-      const cardsWrap = document.createElement('div');
-      cardsWrap.style.cssText = 'position:relative;width:100%;height:360px;';
-      wrap.append(title, cardsWrap);
-      stage.appendChild(wrap);
+      const ITEMS = [
+        { title: 'Franxu Diaz', sub: '3D WebGL Portfolio · Live Web', type: 'web', url: 'https://franxudiaz.es/', fallbackImg: LANDSCAPE_PHOTOS[0] },
+        { title: 'Homiot IoT', sub: 'Smart Platform · Live Web', type: 'web', url: 'https://homiot.es/', fallbackImg: LANDSCAPE_PHOTOS[2] },
+        { title: 'Redshift', sub: 'Motion / Digital Experience', type: 'image', img: PORTRAIT_PHOTOS[0] },
+        { title: 'Forme', sub: 'Brand Identity / Packaging', type: 'image', img: PORTRAIT_PHOTOS[4] },
+        { title: 'Heatwave', sub: 'Culture / Campaign', type: 'image', img: PORTRAIT_PHOTOS[7] },
+        { title: 'Nocturne', sub: 'Editorial / Photography', type: 'image', img: PORTRAIT_PHOTOS[11] },
+        { title: 'Afterimage', sub: 'Campaign / Art Direction', type: 'image', img: PORTRAIT_PHOTOS[14] },
+        { title: 'Oblique', sub: 'Brand Identity / Design', type: 'image', img: PORTRAIT_PHOTOS[18] },
+      ];
+      const N = ITEMS.length;
 
-      const els = PROJECTS.map((p, i) => {
-        const el = document.createElement('div');
-        el.style.cssText = `position:absolute;left:50%;top:50%;width:210px;height:270px;margin:-135px 0 0 -105px;border-radius:18px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:0 24px 60px rgba(0,0,0,0.6);${cardStyle(p)}`;
-        el.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">${p.id} / ${p.year}</span><div><div style="font-size:20px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:4px;">${p.cat}</div></div>`;
-        el.onclick = () => { target = i; };
-        cardsWrap.appendChild(el);
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;display:flex;overflow:hidden;user-select:none;background:#f7f5f0;font-family:Inter,system-ui,-apple-system,sans-serif;';
+
+      // Mitad izquierda (50%): visor vertical continuo de imágenes y capturas web en vivo
+      const leftPane = document.createElement('div');
+      leftPane.style.cssText = 'position:relative;width:50%;height:100%;overflow:hidden;background:#0a0a0c;';
+
+      const mediaSlots = ITEMS.map((item) => {
+        const slot = document.createElement('div');
+        slot.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:hidden;will-change:transform;';
+
+        if (item.type === 'web') {
+          // Fondo de respaldo mientras carga la web real
+          const bg = document.createElement('img');
+          bg.src = item.fallbackImg;
+          bg.alt = item.title;
+          bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.45) blur(4px);pointer-events:none;';
+          slot.appendChild(bg);
+
+          // Captura viva escalada a tamaño escritorio completo (sin interceptar scroll)
+          const iframeWrap = document.createElement('div');
+          iframeWrap.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;';
+          const iframe = document.createElement('iframe');
+          iframe.src = item.url;
+          iframe.title = item.title;
+          iframe.loading = 'lazy';
+          iframe.style.cssText = 'position:absolute;top:0;left:0;width:1366px;height:1400px;border:none;transform-origin:0 0;background:#090b10;pointer-events:none;';
+          iframeWrap.appendChild(iframe);
+          slot.appendChild(iframeWrap);
+
+          // Badge sutil indicando web en vivo
+          const badge = document.createElement('div');
+          badge.style.cssText = 'position:absolute;top:22px;left:22px;z-index:4;padding:6px 12px;border-radius:999px;background:rgba(10,10,12,0.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.16);color:#ffffff;font-size:11px;font-family:"JetBrains Mono",monospace;letter-spacing:0.04em;display:flex;align-items:center;gap:7px;';
+          badge.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;"></span>${item.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}`;
+          slot.appendChild(badge);
+          slot._iframe = iframe;
+        } else {
+          const img = document.createElement('img');
+          img.src = item.img;
+          img.alt = item.title;
+          img.draggable = false;
+          img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
+          slot.appendChild(img);
+        }
+
+        // Degradado inferior para legibilidad de "Projects."
+        const scrim = document.createElement('div');
+        scrim.style.cssText = 'position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.62) 0%,rgba(0,0,0,0.08) 38%,transparent 65%);pointer-events:none;';
+        slot.appendChild(scrim);
+        leftPane.appendChild(slot);
+        return slot;
+      });
+
+      const leftHeading = document.createElement('div');
+      leftHeading.textContent = 'Projects.';
+      leftHeading.style.cssText = 'position:absolute;left:clamp(20px,3vw,36px);bottom:clamp(18px,3vh,30px);z-index:10;font-size:clamp(42px,5.6vw,74px);font-weight:700;color:#ffffff;letter-spacing:-0.045em;line-height:0.95;pointer-events:none;text-shadow:0 6px 28px rgba(0,0,0,0.45);';
+      leftPane.appendChild(leftHeading);
+
+      // Mitad derecha (50%): fondo crema con arcos concéntricos SVG y etiquetas en órbita
+      const rightPane = document.createElement('div');
+      rightPane.style.cssText = 'position:relative;width:50%;height:100%;overflow:hidden;background:#f7f5f0;';
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const arcSvg = document.createElementNS(svgNS, 'svg');
+      arcSvg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+      const outerCircle = document.createElementNS(svgNS, 'circle');
+      outerCircle.setAttribute('fill', 'none');
+      outerCircle.setAttribute('stroke', 'rgba(20,18,16,0.09)');
+      outerCircle.setAttribute('stroke-width', '1');
+      const innerCircle = document.createElementNS(svgNS, 'circle');
+      innerCircle.setAttribute('fill', 'none');
+      innerCircle.setAttribute('stroke', 'rgba(20,18,16,0.065)');
+      innerCircle.setAttribute('stroke-width', '1');
+      const activeDot = document.createElementNS(svgNS, 'circle');
+      activeDot.setAttribute('r', '3.6');
+      activeDot.setAttribute('fill', '#e5392e');
+      arcSvg.append(outerCircle, innerCircle, activeDot);
+      rightPane.appendChild(arcSvg);
+
+      const labelEls = ITEMS.map((item, i) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.style.cssText = 'position:absolute;left:0;top:0;background:none;border:none;padding:6px 10px 6px 18px;text-align:left;cursor:pointer;transform-origin:0 50%;will-change:transform,opacity;';
+        el.innerHTML = `
+          <div class="arc-t" style="font-size:clamp(16px,1.7vw,22px);font-weight:500;color:#171614;letter-spacing:-0.02em;line-height:1.15;white-space:nowrap;">${item.title}</div>
+          <div class="arc-s" style="font-size:10.5px;color:#7a756d;margin-top:2px;white-space:nowrap;">${item.sub}</div>
+        `;
+        el.onclick = () => {
+          // Ruta circular más corta hacia el índice clicado
+          let diff = i - (Math.round(target) % N + N) % N;
+          if (diff > N / 2) diff -= N;
+          if (diff < -N / 2) diff += N;
+          target = Math.round(target) + diff;
+        };
+        rightPane.appendChild(el);
         return el;
       });
+
+      // Botón central en la costura 50/50: "View project →" (abre web o abre imagen al frente)
+      const centerBtn = document.createElement('button');
+      centerBtn.type = 'button';
+      centerBtn.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;padding:7px 14px;border-radius:999px;border:1px solid rgba(20,18,16,0.14);background:rgba(247,245,240,0.92);backdrop-filter:blur(10px);color:#171614;font-size:11.5px;font-weight:500;letter-spacing:0.01em;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,0.14);transition:transform 0.22s ease,background 0.22s ease,color 0.22s ease;';
+      centerBtn.innerHTML = `<span class="arc-btn-lbl">View project</span><span style="font-size:13px;line-height:1;">→</span>`;
+      centerBtn.onmouseenter = () => {
+        centerBtn.style.background = '#171614';
+        centerBtn.style.color = '#f7f5f0';
+        centerBtn.style.transform = 'translate(-50%,-50%) scale(1.05)';
+      };
+      centerBtn.onmouseleave = () => {
+        centerBtn.style.background = 'rgba(247,245,240,0.92)';
+        centerBtn.style.color = '#171614';
+        centerBtn.style.transform = 'translate(-50%,-50%) scale(1)';
+      };
+
+      // Lightbox frontal para ítems de imagen
+      const lightbox = document.createElement('div');
+      lightbox.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(8,8,10,0.92);backdrop-filter:blur(18px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;opacity:0;pointer-events:none;transition:opacity 0.32s ease;cursor:zoom-out;';
+      const lbImg = document.createElement('img');
+      lbImg.style.cssText = 'max-width:min(88vw,920px);max-height:78vh;object-fit:contain;border-radius:12px;box-shadow:0 30px 90px rgba(0,0,0,0.75);transform:scale(0.94);transition:transform 0.4s cubic-bezier(0.22,1,0.36,1);';
+      const lbCap = document.createElement('div');
+      lbCap.style.cssText = 'margin-top:16px;text-align:center;color:#f5f3ef;';
+      lightbox.append(lbImg, lbCap);
+
+      let lbOpen = false;
+      const closeLightbox = () => {
+        lbOpen = false;
+        lightbox.style.opacity = '0';
+        lightbox.style.pointerEvents = 'none';
+        lbImg.style.transform = 'scale(0.94)';
+      };
+      const openLightbox = (item) => {
+        lbOpen = true;
+        lbImg.src = item.img;
+        lbImg.alt = item.title;
+        lbCap.innerHTML = `<div style="font-size:20px;font-weight:600;letter-spacing:-0.02em;">${item.title}</div><div style="font-size:12px;color:rgba(245,243,239,0.62);margin-top:4px;">${item.sub} · Clic o Esc para volver</div>`;
+        lightbox.style.opacity = '1';
+        lightbox.style.pointerEvents = 'auto';
+        requestAnimationFrame(() => { lbImg.style.transform = 'scale(1)'; });
+      };
+      lightbox.onclick = closeLightbox;
+
+      let target = 0;
+      let cur = 0;
+      let snapTimer = 0;
+
+      const getActiveIndex = () => ((Math.round(cur) % N) + N) % N;
+
+      centerBtn.onclick = () => {
+        const item = ITEMS[getActiveIndex()];
+        if (!item) return;
+        if (item.type === 'web') {
+          window.open(item.url, '_blank', 'noopener,noreferrer');
+        } else {
+          openLightbox(item);
+        }
+      };
+
+      wrap.append(leftPane, rightPane, centerBtn, lightbox);
+      stage.appendChild(wrap);
+
+      const scaleIframes = () => {
+        const lw = leftPane.clientWidth || innerWidth * 0.5;
+        const lh = leftPane.clientHeight || innerHeight;
+        const sc = Math.max(lw / 1366, lh / 900);
+        mediaSlots.forEach((slot) => {
+          if (slot._iframe) {
+            slot._iframe.style.width = `${Math.ceil(lw / sc)}px`;
+            slot._iframe.style.height = `${Math.ceil(lh / sc)}px`;
+            slot._iframe.style.transform = `scale(${sc})`;
+          }
+        });
+      };
+      scaleIframes();
 
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
-        target = Math.max(0, Math.min(PROJECTS.length - 1, target + Math.sign(e.deltaY) * 0.45));
+        if (lbOpen) { closeLightbox(); return; }
+        target += e.deltaY * 0.0028;
+        clearTimeout(snapTimer);
+        snapTimer = setTimeout(() => { target = Math.round(target); }, 180);
       };
-      stage.addEventListener('wheel', onWheel, { passive: false });
 
+      let dragging = false, downY = 0, startT = 0;
+      const onDown = (e) => {
+        if (e.target.closest('aside, button') || lbOpen) return;
+        dragging = true;
+        downY = e.clientY;
+        startT = target;
+        clearTimeout(snapTimer);
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        target = startT - (e.clientY - downY) * 0.008;
+      };
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        target = Math.round(target);
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape' && lbOpen) closeLightbox();
+        else if (!lbOpen && e.key === 'ArrowDown') target = Math.round(target) + 1;
+        else if (!lbOpen && e.key === 'ArrowUp') target = Math.round(target) - 1;
+      };
+
+      stage.addEventListener('wheel', onWheel, { passive: false });
+      wrap.addEventListener('pointerdown', onDown);
+      addEventListener('pointermove', onMove);
+      addEventListener('pointerup', onUp);
+      addEventListener('keydown', onKey);
+      addEventListener('resize', scaleIframes);
+
+      let lastActive = -1;
       let raf = 0;
       const loop = () => {
         cur += (target - cur) * 0.1;
-        const active = PROJECTS[Math.round(cur)] || PROJECTS[0];
-        title.innerHTML = `<div style="font-size:11px;letter-spacing:0.22em;color:${active.accent};text-transform:uppercase;">${active.cat}</div><div style="font-size:clamp(26px,4.5vw,50px);font-weight:900;color:#fff;">${active.title}</div>`;
-        els.forEach((el, i) => {
-          const d = i - cur;
-          const ang = d * 18;
-          const x = d * 215;
-          const y = d * d * 28;
-          const s = Math.max(0.72, 1 - Math.abs(d) * 0.12);
-          el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${ang}deg) scale(${s})`;
-          el.style.zIndex = String(50 - Math.round(Math.abs(d) * 10));
-          el.style.opacity = String(Math.max(0.25, 1 - Math.abs(d) * 0.28));
+
+        const rw = rightPane.clientWidth || innerWidth * 0.5;
+        const rh = rightPane.clientHeight || innerHeight;
+        const cy = rh * 0.5;
+        const R = Math.min(rw * 0.46, rh * 0.42, 320);
+        const cx = -R * 0.18;
+
+        outerCircle.setAttribute('cx', String(cx));
+        outerCircle.setAttribute('cy', String(cy));
+        outerCircle.setAttribute('r', String(R));
+        innerCircle.setAttribute('cx', String(cx));
+        innerCircle.setAttribute('cy', String(cy));
+        innerCircle.setAttribute('r', String(R * 0.62));
+        activeDot.setAttribute('cx', String(cx + R));
+        activeDot.setAttribute('cy', String(cy));
+
+        const stepAng = 0.27; // radianes entre proyectos en el arco
+        ITEMS.forEach((_, i) => {
+          // Distancia circular mínima en [-N/2, N/2]
+          let d = ((i - cur) % N + N) % N;
+          if (d > N / 2) d -= N;
+
+          // 1) Posición vertical del visor izquierdo (cinta continua)
+          const slot = mediaSlots[i];
+          if (Math.abs(d) < 1.65) {
+            slot.style.display = 'block';
+            slot.style.transform = `translate3d(0, ${(d * 100).toFixed(2)}%, 0)`;
+          } else {
+            slot.style.display = 'none';
+          }
+
+          // 2) Posición en arco de cada etiqueta a la derecha
+          const lbl = labelEls[i];
+          const ang = d * stepAng;
+          if (Math.abs(ang) < 1.38) {
+            const x = cx + Math.cos(ang) * R;
+            const y = cy + Math.sin(ang) * R;
+            const fade = Math.max(0, 1 - Math.abs(d) * 0.25);
+            const isNear = Math.abs(d) < 0.35;
+            lbl.style.display = 'block';
+            lbl.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - 22).toFixed(1)}px, 0)`;
+            lbl.style.opacity = fade.toFixed(3);
+            lbl.querySelector('.arc-t').style.fontWeight = isNear ? '600' : '400';
+          } else {
+            lbl.style.display = 'none';
+          }
         });
+
+        const actIdx = getActiveIndex();
+        if (actIdx !== lastActive) {
+          lastActive = actIdx;
+          const actItem = ITEMS[actIdx];
+          centerBtn.querySelector('.arc-btn-lbl').textContent = actItem.type === 'web' ? 'Visit site' : 'View project';
+        }
+
         raf = requestAnimationFrame(loop);
       };
-      loop();
-      return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        clearTimeout(snapTimer);
+        stage.removeEventListener('wheel', onWheel);
+        wrap.removeEventListener('pointerdown', onDown);
+        removeEventListener('pointermove', onMove);
+        removeEventListener('pointerup', onUp);
+        removeEventListener('keydown', onKey);
+        removeEventListener('resize', scaleIframes);
+        wrap.remove();
+      };
     },
   },
 

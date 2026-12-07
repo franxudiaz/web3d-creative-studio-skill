@@ -196,91 +196,329 @@ export const GALLERIES_PRO_EFFECTS = [
     },
   },
 
-  // 4. Nav in Motion (Curved 3D Sheet WebGL Gallery — shader shape(q) + dent al hover)
+  // 4. Nav in Motion (Curved 3D Sheet WebGL Gallery — cinta S-wave infinita con tarjetas redondeadas, título y flecha →)
   {
     id: 'nav-in-motion-webgl',
     name: 'Nav in Motion (Curved Sheet WebGL)',
     category: 'scroll',
     catLabel: 'Galería · WebGL Curva 1:1',
-    desc: 'Cinta horizontal curva en WebGL con deformación parabólica/S (shape + roll + dent al hover) y desplazamiento suave con rueda o arrastre.',
+    desc: 'Port 1:1 de Nav in Motion: cinta infinita en WebGL con deformación en S (convexo a la izquierda, cóncavo a la derecha), esquinas redondeadas SDF, iluminación por profundidad, abolladura al cursor y arrastre/rueda con inercia.',
     mount({ stage }) {
+      const CARDS = [
+        { title: 'Blue Mirage', img: LANDSCAPE_PHOTOS[0] },
+        { title: 'Neon Bloom', img: LANDSCAPE_PHOTOS[1] },
+        { title: 'Nav in motion', img: LANDSCAPE_PHOTOS[2] },
+        { title: 'Lucent Drift', img: LANDSCAPE_PHOTOS[3] },
+        { title: 'Velvet Static', img: LANDSCAPE_PHOTOS[4] },
+        { title: 'Solaris Haze', img: LANDSCAPE_PHOTOS[5] },
+        { title: 'Obsidian Echo', img: LANDSCAPE_PHOTOS[6] },
+        { title: 'Prism Horizon', img: LANDSCAPE_PHOTOS[7] },
+      ];
+
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
       renderer.setSize(innerWidth, innerHeight);
-      renderer.setClearColor(0x05070b, 1);
-      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+      renderer.setClearColor(0x000000, 1);
+      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;';
       stage.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, 0.1, 100);
-      camera.position.set(0, 0, 6.2);
+      const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(0, 0, 6.4);
+
+      const CARD_W = 3.25;
+      const CARD_H = 2.22;
+      const SPACING = 3.48;
+      const TOTAL_W = CARDS.length * SPACING;
+
+      // Textura de tarjeta en alta resolución con foto real + degradado inferior + título + botón circular →
+      const createCardTexture = (cardData) => {
+        const cw = 1024, ch = 700;
+        const c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        const ctx = c.getContext('2d');
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+        const draw = (im) => {
+          ctx.fillStyle = '#0e1015';
+          ctx.fillRect(0, 0, cw, ch);
+          if (im && im.naturalWidth > 0) {
+            const ia = im.naturalWidth / im.naturalHeight;
+            const ca = cw / ch;
+            let sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight;
+            if (ia > ca) { sw = im.naturalHeight * ca; sx = (im.naturalWidth - sw) * 0.5; }
+            else { sh = im.naturalWidth / ca; sy = (im.naturalHeight - sh) * 0.5; }
+            ctx.drawImage(im, sx, sy, sw, sh, 0, 0, cw, ch);
+          }
+          // Degradado inferior sutil para legibilidad del título
+          const g = ctx.createLinearGradient(0, ch * 0.58, 0, ch);
+          g.addColorStop(0, 'rgba(0,0,0,0)');
+          g.addColorStop(1, 'rgba(0,0,0,0.72)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, ch * 0.58, cw, ch * 0.42);
+
+          // Título abajo a la izquierda
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '600 38px Inter, system-ui, -apple-system, sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(cardData.title, 44, ch - 56);
+
+          // Botón circular negro con flecha → abajo a la derecha
+          const bx = cw - 58, by = ch - 56, br = 28;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0,0,0,0.72)';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(bx - 9, by);
+          ctx.lineTo(bx + 8, by);
+          ctx.moveTo(bx + 2, by - 7);
+          ctx.lineTo(bx + 9, by);
+          ctx.lineTo(bx + 2, by + 7);
+          ctx.stroke();
+
+          tex.needsUpdate = true;
+        };
+
+        draw(null);
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => draw(im);
+        im.src = cardData.img;
+        return tex;
+      };
 
       const vs = `
-        uniform float uCurve, uVel, uHover;
+        uniform float uVel;
+        uniform float uHover;
+        uniform vec2 uHoverUv;
+        uniform float uFlatten;
         varying vec2 vUv;
+        varying float vDepth;
+        varying float vHoverGlow;
+
         void main() {
           vUv = uv;
-          vec3 p = position;
-          vec4 wp = modelMatrix * vec4(p, 1.0);
-          float q = wp.x * 0.28;
-          // Curva parabólica + torsión dinámica por velocidad (inspirada en Nav in Motion)
-          wp.z += -uCurve * (1.0 - q * q) * exp(-q * q * 0.6) + uVel * q * 0.35;
-          vec2 d = uv * 2.0 - 1.0;
-          wp.z -= uHover * 0.22 * (1.0 - d.x * d.x) * (1.0 - d.y * d.y);
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+
+          // Curva S-wave en espacio de mundo: convexa a la izquierda (x < 0), cóncava a la derecha (x > 0)
+          float sCurve = -sin(wp.x * 0.52) * 0.92 * exp(-wp.x * wp.x * 0.022);
+          float bendZ = (sCurve + uVel * wp.x * 0.09) * (1.0 - uFlatten);
+          wp.z += bendZ;
+
+          // Leve abolladura orgánica al pasar el cursor sobre la tarjeta
+          float distH = length((uv - uHoverUv) * vec2(1.45, 1.0));
+          float dent = exp(-distH * distH * 5.5) * uHover * (1.0 - uFlatten * 0.6);
+          wp.z -= dent * 0.24;
+
+          vDepth = bendZ;
+          vHoverGlow = dent;
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `;
+
       const fs = `
         uniform sampler2D uMap;
+        uniform float uDim;
         varying vec2 vUv;
-        void main() { gl_FragColor = texture2D(uMap, vUv); }
+        varying float vDepth;
+        varying float vHoverGlow;
+
+        float roundedBoxSDF(vec2 p, vec2 b, float r) {
+          vec2 q = abs(p) - b + r;
+          return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        }
+
+        void main() {
+          // Máscara de esquinas redondeadas nítidas (SDF con antialiasing fwidth)
+          vec2 aspect = vec2(1.464, 1.0);
+          vec2 p = (vUv - 0.5) * aspect;
+          float d = roundedBoxSDF(p, aspect * 0.5, 0.085);
+          float aa = max(fwidth(d), 0.002);
+          float alpha = 1.0 - smoothstep(-aa, aa, d);
+          if (alpha < 0.01) discard;
+
+          vec4 col = texture2D(uMap, vUv);
+
+          // Iluminación atmosférica por profundidad (las tarjetas cóncavas al fondo se oscurecen sutilmente)
+          float shade = mix(0.62, 1.04, smoothstep(-0.95, 0.75, vDepth));
+          col.rgb *= shade * uDim;
+
+          // Brillo especular muy sutil bajo el cursor
+          col.rgb += vec3(0.08) * vHoverGlow;
+
+          // Borde fino sutil en el perímetro de la tarjeta
+          float border = smoothstep(-0.012, -0.002, d) * alpha;
+          col.rgb += vec3(0.14) * border;
+
+          gl_FragColor = vec4(col.rgb, alpha);
+        }
       `;
 
-      const geo = new THREE.PlaneGeometry(1.7, 2.2, 20, 24);
+      const geo = new THREE.PlaneGeometry(CARD_W, CARD_H, 48, 32);
       const group = new THREE.Group();
       scene.add(group);
-      const spacing = 2.15;
-      const items = PROJECTS.map((p, i) => {
-        const tex = loadCoverTexture(THREE, p.img, 1.7 / 2.2, 512);
+
+      const items = CARDS.map((card, i) => {
+        const tex = createCardTexture(card);
         const mat = new THREE.ShaderMaterial({
-          vertexShader: vs, fragmentShader: fs,
-          uniforms: { uMap: { value: tex }, uCurve: { value: 0.75 }, uVel: { value: 0 }, uHover: { value: 0 } },
+          vertexShader: vs,
+          fragmentShader: fs,
+          transparent: true,
+          uniforms: {
+            uMap: { value: tex },
+            uVel: { value: 0 },
+            uHover: { value: 0 },
+            uHoverUv: { value: new THREE.Vector2(0.5, 0.5) },
+            uFlatten: { value: 0 },
+            uDim: { value: 1 },
+          },
         });
         const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.x = (i - (PROJECTS.length - 1) / 2) * spacing;
         group.add(mesh);
-        return { mesh, mat, tex };
+        return { mesh, mat, tex, baseIdx: i, hoverCur: 0, flatCur: 0, dimCur: 1 };
       });
 
-      let scrollT = 0, scrollC = 0;
+      let scrollT = 1.65;
+      let scrollC = scrollT;
+      let zoomedIdx = null;
+
+      const ray = new THREE.Raycaster();
+      const ndc = new THREE.Vector2(-2, -2);
+      let hoveredItem = null;
+      let hoveredUv = new THREE.Vector2(0.5, 0.5);
+
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
-        scrollT = Math.max(-5.5, Math.min(5.5, scrollT - e.deltaY * 0.004));
+        if (zoomedIdx !== null) zoomedIdx = null;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        scrollT -= delta * 0.0045;
       };
+
+      let dragging = false, dragMoved = false, downX = 0, startScroll = 0;
+      const onDown = (e) => {
+        if (e.target.closest('aside, header, button')) return;
+        dragging = true;
+        dragMoved = false;
+        downX = e.clientX;
+        startScroll = scrollT;
+        renderer.domElement.style.cursor = 'grabbing';
+      };
+      const onMove = (e) => {
+        ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        if (!dragging) return;
+        const dx = e.clientX - downX;
+        if (Math.abs(dx) > 5) dragMoved = true;
+        if (dragMoved && zoomedIdx !== null) zoomedIdx = null;
+        scrollT = startScroll + dx * 0.0085;
+      };
+      const onUp = () => {
+        dragging = false;
+        renderer.domElement.style.cursor = zoomedIdx !== null ? 'zoom-out' : 'grab';
+        setTimeout(() => { dragMoved = false; }, 30);
+      };
+      const onClick = (e) => {
+        if (dragMoved || e.target.closest('aside, header, button')) return;
+        if (zoomedIdx !== null) {
+          zoomedIdx = null;
+          return;
+        }
+        if (hoveredItem) {
+          zoomedIdx = hoveredItem.baseIdx;
+          // Centrar suavemente la tarjeta clicada en x = 0
+          scrollT -= hoveredItem.mesh.position.x;
+        }
+      };
+      const onKey = (e) => { if (e.key === 'Escape') zoomedIdx = null; };
+      const onResize = () => {
+        renderer.setSize(innerWidth, innerHeight);
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+      };
+
       stage.addEventListener('wheel', onWheel, { passive: false });
-      const onResize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+      renderer.domElement.addEventListener('pointerdown', onDown);
+      addEventListener('pointermove', onMove);
+      addEventListener('pointerup', onUp);
+      renderer.domElement.addEventListener('click', onClick);
+      addEventListener('keydown', onKey);
       addEventListener('resize', onResize);
 
       let raf = 0;
       const loop = () => {
         const prev = scrollC;
-        scrollC += (scrollT - scrollC) * 0.09;
-        const vel = (scrollC - prev) * 8;
-        group.position.x = scrollC;
-        items.forEach(({ mesh, mat }) => {
-          const dist = Math.abs(mesh.position.x + scrollC);
-          mat.uniforms.uVel.value = vel;
-          mat.uniforms.uHover.value = Math.max(0, 1 - dist * 0.65);
+        scrollC += (scrollT - scrollC) * 0.085;
+        const vel = Math.max(-1.6, Math.min(1.6, (scrollC - prev) * 6.5));
+
+        // Envolver infinitamente cada tarjeta alrededor de [-TOTAL_W/2, TOTAL_W/2]
+        items.forEach((it) => {
+          let x = ((it.baseIdx * SPACING + scrollC) % TOTAL_W + TOTAL_W) % TOTAL_W;
+          if (x > TOTAL_W * 0.5) x -= TOTAL_W;
+          it.mesh.position.x = x;
         });
+
+        // Raycast del cursor
+        ray.setFromCamera(ndc, camera);
+        const hits = ray.intersectObjects(items.map((it) => it.mesh), false);
+        if (hits.length > 0) {
+          const hit = hits[0];
+          hoveredItem = items.find((it) => it.mesh === hit.object) || null;
+          if (hit.uv) hoveredUv.copy(hit.uv);
+        } else {
+          hoveredItem = null;
+        }
+        if (!dragging) {
+          renderer.domElement.style.cursor = zoomedIdx !== null ? 'zoom-out' : hoveredItem ? 'pointer' : 'grab';
+        }
+
+        const camTargetZ = zoomedIdx !== null ? 4.35 : 6.4;
+        camera.position.z += (camTargetZ - camera.position.z) * 0.09;
+
+        items.forEach((it) => {
+          const isHov = hoveredItem === it && !dragging;
+          const isZoom = zoomedIdx === it.baseIdx;
+          const anyZoom = zoomedIdx !== null;
+
+          it.hoverCur += ((isHov ? 1 : 0) - it.hoverCur) * 0.12;
+          it.flatCur += ((isZoom ? 1 : 0) - it.flatCur) * 0.1;
+          it.dimCur += ((anyZoom && !isZoom ? 0.25 : 1) - it.dimCur) * 0.1;
+
+          it.mat.uniforms.uVel.value = vel;
+          it.mat.uniforms.uHover.value = it.hoverCur;
+          if (isHov) it.mat.uniforms.uHoverUv.value.lerp(hoveredUv, 0.2);
+          it.mat.uniforms.uFlatten.value = it.flatCur;
+          it.mat.uniforms.uDim.value = it.dimCur;
+        });
+
         renderer.render(scene, camera);
         raf = requestAnimationFrame(loop);
       };
       loop();
+
       return () => {
-        cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); removeEventListener('resize', onResize);
+        cancelAnimationFrame(raf);
+        stage.removeEventListener('wheel', onWheel);
+        renderer.domElement.removeEventListener('pointerdown', onDown);
+        removeEventListener('pointermove', onMove);
+        removeEventListener('pointerup', onUp);
+        renderer.domElement.removeEventListener('click', onClick);
+        removeEventListener('keydown', onKey);
+        removeEventListener('resize', onResize);
         items.forEach(({ tex, mat }) => { tex.dispose(); mat.dispose(); });
-        geo.dispose(); renderer.dispose(); renderer.domElement.remove();
+        geo.dispose();
+        renderer.dispose();
+        renderer.domElement.remove();
       };
     },
   },

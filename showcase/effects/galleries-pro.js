@@ -39,58 +39,164 @@ function cardStyle(p) {
 }
 
 export const GALLERIES_PRO_EFFECTS = [
-  // 1. Alloy Accordion (Acordeón editorial minimalista)
+  // 1. Alloy Accordion (Expanding 3D Tilt Image Accordion Gallery — 1:1 con paneles inclinados en 3D, tinte azul en reposo y parallax drift)
   {
     id: 'alloy-accordion',
-    name: 'Alloy Accordion (Editorial)',
+    name: 'Alloy Accordion (3D Image Gallery)',
     category: 'scroll',
-    catLabel: 'UI · Acordeón Editorial',
-    desc: 'Acordeón minimalista de precisión con bordes finos, transición suave de altura y micro-interacción en el indicador +/×.',
+    catLabel: 'Galería · Acordeón 3D 1:1',
+    desc: 'Port 1:1 de Alloy Accordion Gallery: acordeón de imágenes expandibles con inclinación 3D simétrica en paneles laterales, tinte índigo en reposo, parallax drift al cursor y apertura frontal al clic.',
     mount({ stage }) {
-      const ITEMS = [
-        { q: '01 · Diseño Web 3D & Shaders GLSL', a: 'Construimos experiencias WebGL/Three.js optimizadas a 60 FPS tanto en PC como en móvil, con pausa automática fuera de pantalla.' },
-        { q: '02 · Dirección de Arte sin Clichés IA', a: 'Tipografía expresiva, paletas 60-30-10 calibradas y jerarquía visual enfocada a conversión real desde el primer pantallazo.' },
-        { q: '03 · Rendimiento, SEO y Accesibilidad', a: 'Presupuestos estrictos de GPU/RAM, DPR controlado, 100dvh en móvil y HTML semántico con JSON-LD listo para posicionar.' },
-        { q: '04 · Entrega Modular & Escalable', a: 'Código React + TypeScript limpio, reutilizable y documentado para que tu proyecto crezca sin deuda técnica.' },
+      const PANELS = [
+        { title: 'Jupiter', img: LANDSCAPE_PHOTOS[0] },
+        { title: 'Ridgeline', img: LANDSCAPE_PHOTOS[1] },
+        { title: 'Falls', img: LANDSCAPE_PHOTOS[3] },
+        { title: 'Harbour', img: LANDSCAPE_PHOTOS[5] },
+        { title: 'Skyline', img: LANDSCAPE_PHOTOS[7] },
       ];
-      let openIdx = 0;
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#06080d;display:flex;align-items:center;justify-content:center;padding:24px;';
-      const box = document.createElement('div');
-      box.style.cssText = 'width:min(92vw,720px);display:flex;flex-direction:column;';
-      const header = document.createElement('div');
-      header.innerHTML = `<div style="font-size:11px;letter-spacing:0.22em;color:#34d399;text-transform:uppercase;margin-bottom:8px;">FRANXU STUDIO · ALLOY</div><h2 style="font-size:clamp(24px,4vw,38px);font-weight:800;margin-bottom:18px;color:#f8fafc;">Cómo trabajamos</h2>`;
-      box.appendChild(header);
 
-      const rows = ITEMS.map((it, i) => {
-        const row = document.createElement('div');
-        row.style.cssText = 'border-top:1px solid rgba(148,163,184,0.22);padding:16px 4px;cursor:pointer;transition:background 0.2s;';
-        if (i === ITEMS.length - 1) row.style.borderBottom = '1px solid rgba(148,163,184,0.22)';
-        row.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-            <span style="font-size:16px;font-weight:700;color:#f8fafc;">${it.q}</span>
-            <span class="al-icon" style="font-size:20px;color:#34d399;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);">+</span>
-          </div>
-          <div class="al-body" style="max-height:0;overflow:hidden;transition:max-height 0.38s cubic-bezier(0.22,1,0.36,1),opacity 0.3s ease;opacity:0;">
-            <p style="padding-top:10px;font-size:13.5px;line-height:1.6;color:#94a3b8;">${it.a}</p>
-          </div>
-        `;
-        row.onclick = () => { openIdx = openIdx === i ? -1 : i; sync(); };
-        box.appendChild(row);
-        return row;
+      let activeIdx = 0;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;background:#fcfcff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(20px,3.2vh,34px);padding:24px clamp(16px,3.5vw,44px);overflow:hidden;user-select:none;';
+
+      // Resplandor ambiental lavanda suave que acompaña al panel activo
+      const glow = document.createElement('div');
+      glow.style.cssText = 'position:absolute;width:44vw;height:44vw;max-width:560px;max-height:560px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,0.22) 0%,rgba(167,139,250,0.08) 45%,transparent 72%);filter:blur(36px);pointer-events:none;top:54%;left:20%;transform:translate(-50%,-50%);transition:left 0.85s cubic-bezier(0.22,1,0.36,1);';
+      wrap.appendChild(glow);
+
+      // Cabecera editorial serif
+      const header = document.createElement('div');
+      header.style.cssText = 'position:relative;z-index:2;text-align:center;pointer-events:none;';
+      header.innerHTML = `
+        <h2 style="font-family:'Georgia','Times New Roman',serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;color:#141418;letter-spacing:-0.025em;line-height:1.05;margin:0;">Accordion Gallery</h2>
+        <p style="font-family:Inter,system-ui,sans-serif;font-size:clamp(12px,1.1vw,14px);color:#64748b;margin:8px 0 0;">Expanding image accordion with 3D tilt, parallax drift and smooth motion.</p>
+      `;
+      wrap.appendChild(header);
+
+      // Fila 3D con perspectiva
+      const row = document.createElement('div');
+      row.style.cssText = 'position:relative;z-index:2;width:min(94vw,1120px);height:min(58vh,450px);display:flex;align-items:stretch;gap:12px;perspective:1300px;';
+
+      // Lightbox frontal al clicar el panel expandido
+      const lightbox = document.createElement('div');
+      lightbox.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(10,12,18,0.9);backdrop-filter:blur(16px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity 0.3s ease;cursor:zoom-out;';
+      const lbImg = document.createElement('img');
+      lbImg.style.cssText = 'max-width:min(88vw,980px);max-height:78vh;object-fit:contain;border-radius:14px;box-shadow:0 30px 90px rgba(0,0,0,0.75);transform:scale(0.94);transition:transform 0.38s cubic-bezier(0.22,1,0.36,1);';
+      const lbCap = document.createElement('div');
+      lbCap.style.cssText = 'margin-top:14px;font-family:"Georgia",serif;font-size:20px;color:#ffffff;letter-spacing:0.02em;';
+      lightbox.append(lbImg, lbCap);
+      let lbOpen = false;
+      const closeLb = () => { lbOpen = false; lightbox.style.opacity = '0'; lightbox.style.pointerEvents = 'none'; lbImg.style.transform = 'scale(0.94)'; };
+      const openLb = (p) => {
+        lbOpen = true;
+        lbImg.src = p.img;
+        lbImg.alt = p.title;
+        lbCap.textContent = `| ${p.title}`;
+        lightbox.style.opacity = '1';
+        lightbox.style.pointerEvents = 'auto';
+        requestAnimationFrame(() => { lbImg.style.transform = 'scale(1)'; });
+      };
+      lightbox.onclick = closeLb;
+
+      const panelObjs = PANELS.map((p, i) => {
+        const slot = document.createElement('div');
+        slot.style.cssText = 'position:relative;flex:1;min-width:0;cursor:pointer;transform-style:preserve-3d;transition:flex 0.72s cubic-bezier(0.22,1,0.36,1),transform 0.72s cubic-bezier(0.22,1,0.36,1);will-change:flex,transform;';
+
+        const card = document.createElement('div');
+        card.style.cssText = 'position:absolute;inset:0;border-radius:14px;overflow:hidden;box-shadow:0 18px 44px rgba(15,23,42,0.18);background:#0f172a;';
+
+        const img = document.createElement('img');
+        img.src = p.img;
+        img.alt = p.title;
+        img.draggable = false;
+        img.style.cssText = 'position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;display:block;pointer-events:none;transition:filter 0.65s ease,transform 0.45s ease-out;will-change:transform,filter;';
+
+        // Velo índigo/azul oscuro para paneles colapsados (desaparece al expandirse)
+        const tint = document.createElement('div');
+        tint.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,32,74,0.42),rgba(10,22,56,0.62));pointer-events:none;transition:opacity 0.6s ease;';
+
+        // Degradado inferior para el título
+        const scrim = document.createElement('div');
+        scrim.style.cssText = 'position:absolute;inset:0;background:linear-gradient(to top,rgba(4,8,20,0.72) 0%,rgba(4,8,20,0.12) 34%,transparent 60%);pointer-events:none;transition:opacity 0.5s ease;';
+
+        const cap = document.createElement('div');
+        cap.style.cssText = 'position:absolute;left:22px;bottom:20px;z-index:4;display:flex;align-items:center;gap:10px;pointer-events:none;transition:opacity 0.45s ease,transform 0.55s cubic-bezier(0.22,1,0.36,1);';
+        cap.innerHTML = `<span style="width:2px;height:18px;background:#ffffff;border-radius:2px;opacity:0.9;"></span><span style="font-family:'Georgia',serif;font-size:clamp(16px,1.5vw,21px);color:#ffffff;letter-spacing:0.01em;text-shadow:0 2px 12px rgba(0,0,0,0.45);">${p.title}</span>`;
+
+        card.append(img, tint, scrim, cap);
+        slot.appendChild(card);
+
+        slot.onmouseenter = () => {
+          if (activeIdx !== i) {
+            activeIdx = i;
+            sync();
+          }
+        };
+        slot.onmousemove = (e) => {
+          if (activeIdx !== i) return;
+          const r = slot.getBoundingClientRect();
+          const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+          const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+          img.style.transform = `translate3d(${(-nx * 14).toFixed(1)}px, ${(-ny * 10).toFixed(1)}px, 0) scale(1.03)`;
+        };
+        slot.onmouseleave = () => {
+          img.style.transform = 'translate3d(0,0,0) scale(1)';
+        };
+        slot.onclick = () => {
+          if (activeIdx === i) {
+            openLb(p);
+          } else {
+            activeIdx = i;
+            sync();
+          }
+        };
+
+        row.appendChild(slot);
+        return { slot, img, tint, scrim, cap };
       });
+
       function sync() {
-        rows.forEach((r, i) => {
-          const open = i === openIdx;
-          r.querySelector('.al-body').style.maxHeight = open ? '140px' : '0px';
-          r.querySelector('.al-body').style.opacity = open ? '1' : '0';
-          r.querySelector('.al-icon').style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+        const pct = 18 + (activeIdx / (PANELS.length - 1)) * 64;
+        glow.style.left = `${pct}%`;
+
+        panelObjs.forEach(({ slot, img, tint, scrim, cap }, i) => {
+          const isAct = i === activeIdx;
+          if (isAct) {
+            slot.style.flex = '4.9';
+            slot.style.transform = 'rotateY(0deg) translateZ(18px)';
+            slot.style.zIndex = '10';
+            img.style.filter = 'grayscale(0%) brightness(1) contrast(1.02)';
+            tint.style.opacity = '0';
+            scrim.style.opacity = '1';
+            cap.style.opacity = '1';
+            cap.style.transform = 'translateY(0)';
+          } else {
+            // Inclinación 3D simétrica: izquierda gira +24°, derecha gira -24°
+            const rotY = i < activeIdx ? 24 : -24;
+            slot.style.flex = '1';
+            slot.style.transform = `rotateY(${rotY}deg) translateZ(-12px)`;
+            slot.style.zIndex = String(5 - Math.abs(i - activeIdx));
+            img.style.filter = 'grayscale(100%) brightness(0.68) contrast(1.08)';
+            img.style.transform = 'translate3d(0,0,0) scale(1)';
+            tint.style.opacity = '1';
+            scrim.style.opacity = '0.2';
+            cap.style.opacity = '0';
+            cap.style.transform = 'translateY(10px)';
+          }
         });
       }
       sync();
-      wrap.appendChild(box);
+
+      const onKey = (e) => {
+        if (e.key === 'Escape' && lbOpen) closeLb();
+        else if (!lbOpen && e.key === 'ArrowRight') { activeIdx = (activeIdx + 1) % PANELS.length; sync(); }
+        else if (!lbOpen && e.key === 'ArrowLeft') { activeIdx = (activeIdx - 1 + PANELS.length) % PANELS.length; sync(); }
+      };
+      addEventListener('keydown', onKey);
+
+      wrap.append(row, lightbox);
       stage.appendChild(wrap);
-      return () => { wrap.remove(); };
+      return () => { removeEventListener('keydown', onKey); wrap.remove(); };
     },
   },
 

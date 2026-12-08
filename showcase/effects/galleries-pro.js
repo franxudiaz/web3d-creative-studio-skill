@@ -2075,6 +2075,30 @@ export const GALLERIES_PRO_EFFECTS = [
         });
       }
 
+      // Lightbox compartido para ver cualquier foto al frente (clic de nuevo o Esc para volver)
+      const sharedLb = document.createElement('div');
+      sharedLb.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(5,7,11,0.88);backdrop-filter:blur(16px);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out;opacity:0;transition:opacity 0.25s ease;';
+      sharedLb.innerHTML = '<img id="fgSharedLbImg" alt="" style="max-width:min(88vw,960px);max-height:82vh;border-radius:16px;box-shadow:0 36px 100px rgba(0,0,0,0.85);transform:scale(0.92);transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);object-fit:contain;" />';
+      const closeSharedLb = () => {
+        sharedLb.style.opacity = '0';
+        sharedLb.querySelector('#fgSharedLbImg').style.transform = 'scale(0.92)';
+        setTimeout(() => { sharedLb.style.display = 'none'; }, 240);
+      };
+      const openSharedLb = (src) => {
+        const img = sharedLb.querySelector('#fgSharedLbImg');
+        img.src = src;
+        sharedLb.style.display = 'flex';
+        requestAnimationFrame(() => {
+          sharedLb.style.opacity = '1';
+          img.style.transform = 'scale(1)';
+        });
+      };
+      sharedLb.onclick = closeSharedLb;
+      stage.appendChild(sharedLb);
+
+      const onKey = (e) => { if (e.key === 'Escape' && sharedLb.style.display === 'flex') closeSharedLb(); };
+      addEventListener('keydown', onKey);
+
       function renderFolderDetail(fi) {
         const f = FOLDERS[fi];
         const shots = shotCache[fi];
@@ -2090,34 +2114,168 @@ export const GALLERIES_PRO_EFFECTS = [
           </div>
         `;
         inner.querySelector('#fgBack').onclick = renderGrid;
-
-        // Lightbox: clic en una foto la trae al frente; clic de nuevo vuelve a su sitio
-        const lb = document.createElement('div');
-        lb.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(5,7,11,0.86);backdrop-filter:blur(14px);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out;opacity:0;transition:opacity 0.25s ease;';
-        lb.innerHTML = '<img id="fgLbImg" alt="" style="max-width:min(88vw,960px);max-height:82vh;border-radius:16px;box-shadow:0 36px 100px rgba(0,0,0,0.85);transform:scale(0.92);transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);object-fit:contain;" />';
-        const closeLb = () => {
-          lb.style.opacity = '0';
-          lb.querySelector('#fgLbImg').style.transform = 'scale(0.92)';
-          setTimeout(() => { lb.style.display = 'none'; }, 240);
-        };
-        lb.onclick = closeLb;
-        inner.appendChild(lb);
-
         inner.querySelectorAll('.fg-shot').forEach((card) => {
-          card.onclick = () => {
-            const img = lb.querySelector('#fgLbImg');
-            img.src = card.dataset.src;
-            lb.style.display = 'flex';
-            requestAnimationFrame(() => {
-              lb.style.opacity = '1';
-              img.style.transform = 'scale(1)';
-            });
-          };
+          card.onclick = () => openSharedLb(card.dataset.src);
         });
       }
 
-      renderGrid();
-      return () => { wrap.remove(); };
+      // Opción 2: Glass Dark Folders (1:1 carpetas oscuras con bolsillo de cristal esmerilado, abanico al hover y despliegue +/× al clic)
+      function renderGlassDark() {
+        const GLASS_FOLDERS = [
+          { title: 'Moodboard', count: '4 items', photos: [LANDSCAPE_PHOTOS[6], LANDSCAPE_PHOTOS[1], LANDSCAPE_PHOTOS[5], LANDSCAPE_PHOTOS[3]] },
+          { title: 'Travel', count: '5 photos', photos: [LANDSCAPE_PHOTOS[0], LANDSCAPE_PHOTOS[2], LANDSCAPE_PHOTOS[4], LANDSCAPE_PHOTOS[7], LANDSCAPE_PHOTOS[8]] },
+          { title: 'Objects', count: '4 projects', photos: [PORTRAIT_PHOTOS[0], PORTRAIT_PHOTOS[4], PORTRAIT_PHOTOS[10], PORTRAIT_PHOTOS[16]] },
+        ];
+        let openIdx = -1;
+
+        wrap.style.background = '#0e0f12';
+        inner.innerHTML = '';
+        inner.style.cssText = 'width:min(96vw,1080px);min-height:calc(100vh - 190px);display:flex;align-items:center;justify-content:center;';
+
+        const row = document.createElement('div');
+        row.style.cssText = 'width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(34px,5vw,76px);padding:60px 12px 24px;';
+        inner.appendChild(row);
+
+        const folderApis = GLASS_FOLDERS.map((gf, fi) => {
+          const box = document.createElement('div');
+          box.style.cssText = 'position:relative;width:240px;height:186px;cursor:pointer;user-select:none;';
+
+          // Respaldo oscuro de la carpeta con pestaña superior izquierda
+          const back = document.createElement('div');
+          back.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:156px;border-radius:0 18px 20px 20px;background:linear-gradient(180deg,#25272d 0%,#1a1c20 100%);border:1px solid rgba(255,255,255,0.08);box-shadow:0 24px 60px rgba(0,0,0,0.65);';
+          const tab = document.createElement('div');
+          tab.style.cssText = 'position:absolute;top:-20px;left:-1px;width:96px;height:22px;border-radius:12px 14px 0 0;background:#25272d;border:1px solid rgba(255,255,255,0.08);border-bottom:none;';
+          back.appendChild(tab);
+
+          // Pila de fotos asomando dentro de la carpeta
+          const stack = document.createElement('div');
+          stack.style.cssText = 'position:absolute;left:14px;right:14px;bottom:22px;height:132px;pointer-events:none;z-index:3;';
+
+          const n = gf.photos.length;
+          const cards = gf.photos.map((src, ci) => {
+            const c = document.createElement('div');
+            c.style.cssText = 'position:absolute;left:50%;bottom:0;width:154px;height:112px;margin-left:-77px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.16);box-shadow:0 14px 34px rgba(0,0,0,0.55);transform-origin:50% 85%;transition:transform 0.52s cubic-bezier(0.22,1,0.36,1),box-shadow 0.35s ease;will-change:transform;';
+            c.innerHTML = `<img src="${src}" alt="${gf.title} ${ci + 1}" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;" />`;
+            c.onclick = (e) => {
+              if (openIdx === fi) {
+                e.stopPropagation();
+                openSharedLb(src);
+              }
+            };
+            stack.appendChild(c);
+            return c;
+          });
+
+          // Bolsillo delantero de cristal esmerilado (blur sobre la mitad inferior de las fotos)
+          const pocket = document.createElement('div');
+          pocket.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:112px;z-index:6;border-radius:16px 16px 20px 20px;background:linear-gradient(180deg,rgba(255,255,255,0.11) 0%,rgba(22,24,29,0.55) 38%,rgba(14,15,18,0.86) 100%);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);border:1px solid rgba(255,255,255,0.16);border-top-color:rgba(255,255,255,0.28);box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),0 16px 40px rgba(0,0,0,0.5);padding:16px 18px;display:flex;align-items:flex-end;justify-content:space-between;transition:border-color 0.3s ease,transform 0.45s cubic-bezier(0.22,1,0.36,1);';
+          pocket.innerHTML = `
+            <div>
+              <div style="font-size:14px;font-weight:700;color:#f8fafc;letter-spacing:-0.01em;line-height:1.2;">${gf.title}</div>
+              <div style="font-size:11.5px;color:rgba(226,232,240,0.52);margin-top:2px;">${gf.count}</div>
+            </div>
+            <button type="button" class="gf-plus" aria-label="Abrir carpeta" style="width:26px;height:26px;border-radius:50%;border:none;background:#ffffff;color:#0e0f12;font-size:16px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);">+</button>
+          `;
+
+          const plusBtn = pocket.querySelector('.gf-plus');
+          let hovered = false;
+
+          const updateCards = () => {
+            const isOpen = openIdx === fi;
+            plusBtn.style.transform = isOpen ? 'rotate(45deg)' : 'rotate(0deg)';
+            pocket.style.borderTopColor = isOpen || hovered ? 'rgba(255,255,255,0.38)' : 'rgba(255,255,255,0.24)';
+            stack.style.zIndex = isOpen ? '15' : '3';
+            stack.style.pointerEvents = isOpen ? 'auto' : 'none';
+
+            cards.forEach((c, ci) => {
+              const norm = n > 1 ? (ci / (n - 1)) * 2 - 1 : 0; // -1 .. +1
+              if (isOpen) {
+                // Abanico amplio fuera de la carpeta, clickable para abrir al frente
+                const x = norm * 112;
+                const y = -114 + Math.abs(norm) * 14;
+                const rot = norm * 11;
+                c.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(1.06)`;
+                c.style.cursor = 'zoom-in';
+                c.style.zIndex = String(10 + ci);
+              } else if (hovered) {
+                // Abanico suave asomando sobre el bolsillo esmerilado
+                const x = norm * 38;
+                const y = -36 + Math.abs(norm) * 8;
+                const rot = norm * 14;
+                c.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(1.02)`;
+                c.style.cursor = 'pointer';
+                c.style.zIndex = String(ci + 1);
+              } else {
+                // En reposo dentro del bolsillo
+                const x = norm * 10;
+                const y = -6 + Math.abs(norm) * 5;
+                const rot = norm * 3.5;
+                c.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(0.96)`;
+                c.style.cursor = 'pointer';
+                c.style.zIndex = String(ci + 1);
+              }
+            });
+          };
+
+          box.onmouseenter = () => { hovered = true; updateCards(); };
+          box.onmouseleave = () => { hovered = false; updateCards(); };
+          box.onclick = (e) => {
+            e.stopPropagation();
+            openIdx = openIdx === fi ? -1 : fi;
+            folderApis.forEach((api) => api.update());
+          };
+
+          box.append(back, stack, pocket);
+          row.appendChild(box);
+          updateCards();
+          return { update: updateCards };
+        });
+
+        wrap.onclick = () => {
+          if (openIdx !== -1) {
+            openIdx = -1;
+            folderApis.forEach((api) => api.update());
+          }
+        };
+      }
+
+      let variant = 'manila';
+      const setVariant = (v) => {
+        variant = v;
+        wrap.onclick = null;
+        wrap.scrollTop = 0;
+        if (v === 'glass') {
+          renderGlassDark();
+        } else {
+          wrap.style.background = '#080809';
+          inner.style.cssText = 'width:min(96vw,1120px);';
+          renderGrid();
+        }
+      };
+
+      if (extraControls) {
+        [
+          { id: 'manila', label: '📁 Manila Editorial' },
+          { id: 'glass', label: '🧊 Glass Dark' },
+        ].forEach((opt, idx) => {
+          const b = document.createElement('button');
+          b.textContent = opt.label;
+          if (idx === 0) b.classList.add('active');
+          b.onclick = () => {
+            extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+            setVariant(opt.id);
+          };
+          extraControls.appendChild(b);
+        });
+      }
+
+      setVariant('manila');
+      return () => {
+        removeEventListener('keydown', onKey);
+        sharedLb.remove();
+        wrap.remove();
+      };
     },
   },
 

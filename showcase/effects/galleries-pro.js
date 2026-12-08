@@ -230,7 +230,7 @@ export const GALLERIES_PRO_EFFECTS = [
     category: 'scroll',
     catLabel: 'Galería · Arco Curvo 1:1',
     desc: 'Port 1:1 de Arc Project Showcase: split 50/50 con visor vertical fluido a la izquierda, dial circular concéntrico con punto rojo activo a la derecha y botón central View project → (abre la web en proyectos web o trae la imagen al frente).',
-    mount({ stage }) {
+    mount({ stage, extraControls }) {
       const ITEMS = [
         { title: 'Franxu Diaz', sub: '3D WebGL Portfolio · Live Web', type: 'web', url: 'https://franxudiaz.es/' },
         { title: 'Homiot IoT', sub: 'Smart Platform · Live Web', type: 'web', url: 'https://homiot.es/' },
@@ -320,9 +320,9 @@ export const GALLERIES_PRO_EFFECTS = [
       leftHeading.style.cssText = 'position:absolute;left:clamp(20px,3vw,36px);bottom:clamp(18px,3vh,30px);z-index:10;font-size:clamp(42px,5.6vw,74px);font-weight:700;color:#ffffff;letter-spacing:-0.045em;line-height:0.95;pointer-events:none;text-shadow:0 6px 28px rgba(0,0,0,0.45);';
       leftPane.appendChild(leftHeading);
 
-      // Mitad derecha (50%): fondo crema con arcos concéntricos SVG y etiquetas en órbita
+      // Mitad derecha (50%): dial con arcos concéntricos SVG y etiquetas en órbita (Modo Oscuro por defecto + Modo Claro seleccionable)
       const rightPane = document.createElement('div');
-      rightPane.style.cssText = 'position:relative;width:50%;height:100%;overflow:hidden;background:#f7f5f0;';
+      rightPane.style.cssText = 'position:relative;width:50%;height:100%;overflow:hidden;background:#090b10;transition:background 0.3s ease;';
 
       const svgNS = 'http://www.w3.org/2000/svg';
       const arcSvg = document.createElementNS(svgNS, 'svg');
@@ -382,20 +382,60 @@ export const GALLERIES_PRO_EFFECTS = [
       centerBtn.type = 'button';
       centerBtn.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;width:116px;height:116px;border-radius:50%;border:1px solid rgba(128,124,116,0.28);background:radial-gradient(circle,rgba(247,245,240,0.08),transparent 70%);backdrop-filter:blur(2px);color:#171614;font-size:11px;font-weight:500;letter-spacing:0.01em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:transform 0.25s ease,background 0.25s ease,border-color 0.25s ease;';
       centerBtn.innerHTML = `<span class="arc-btn-pill" style="padding:5px 10px;border-radius:999px;background:rgba(247,245,240,0.88);color:#171614;display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 16px rgba(0,0,0,0.12);transition:background 0.2s,color 0.2s;"><span class="arc-btn-lbl">View project</span><span style="font-size:12px;line-height:1;">→</span></span>`;
+      let isDark = true;
+      const applyTheme = (dark) => {
+        isDark = dark;
+        wrap.style.background = dark ? '#090b10' : '#f7f5f0';
+        rightPane.style.background = dark ? '#090b10' : '#f7f5f0';
+        outerCircle.setAttribute('stroke', dark ? 'rgba(255,255,255,0.13)' : 'rgba(20,18,16,0.1)');
+        innerArc.setAttribute('stroke', dark ? 'rgba(255,255,255,0.16)' : 'rgba(20,18,16,0.12)');
+        topArrow.setAttribute('stroke', dark ? 'rgba(255,255,255,0.72)' : 'rgba(20,18,16,0.65)');
+        botArrow.setAttribute('stroke', dark ? 'rgba(255,255,255,0.72)' : 'rgba(20,18,16,0.65)');
+        activeHalo.setAttribute('fill', dark ? '#090b10' : '#f7f5f0');
+        activeHalo.setAttribute('stroke', dark ? 'rgba(245,158,11,0.55)' : 'rgba(180,120,75,0.45)');
+        activeDot.setAttribute('fill', dark ? '#f59e0b' : '#b87442');
+        labelEls.forEach((el) => {
+          el.querySelector('.arc-t').style.color = dark ? '#f8fafc' : '#171614';
+          el.querySelector('.arc-s').style.color = dark ? '#94a3b8' : '#7a756d';
+        });
+        const pill = centerBtn.querySelector('.arc-btn-pill');
+        pill.style.background = dark ? 'rgba(15,23,42,0.88)' : 'rgba(247,245,240,0.88)';
+        pill.style.color = dark ? '#f8fafc' : '#171614';
+        centerBtn.style.borderColor = dark ? 'rgba(255,255,255,0.24)' : 'rgba(128,124,116,0.28)';
+      };
+
       centerBtn.onmouseenter = () => {
         const pill = centerBtn.querySelector('.arc-btn-pill');
-        pill.style.background = '#171614';
-        pill.style.color = '#f7f5f0';
-        centerBtn.style.borderColor = 'rgba(23,22,20,0.5)';
+        pill.style.background = isDark ? '#f8fafc' : '#171614';
+        pill.style.color = isDark ? '#090b10' : '#f7f5f0';
+        centerBtn.style.borderColor = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(23,22,20,0.5)';
         centerBtn.style.transform = 'translate(-50%,-50%) scale(1.06)';
       };
       centerBtn.onmouseleave = () => {
         const pill = centerBtn.querySelector('.arc-btn-pill');
-        pill.style.background = 'rgba(247,245,240,0.88)';
-        pill.style.color = '#171614';
-        centerBtn.style.borderColor = 'rgba(128,124,116,0.28)';
+        pill.style.background = isDark ? 'rgba(15,23,42,0.88)' : 'rgba(247,245,240,0.88)';
+        pill.style.color = isDark ? '#f8fafc' : '#171614';
+        centerBtn.style.borderColor = isDark ? 'rgba(255,255,255,0.24)' : 'rgba(128,124,116,0.28)';
         centerBtn.style.transform = 'translate(-50%,-50%) scale(1)';
       };
+
+      applyTheme(true);
+      if (extraControls) {
+        [
+          { n: 'Modo Oscuro', d: true },
+          { n: 'Modo Claro', d: false },
+        ].forEach((m, idx) => {
+          const b = document.createElement('button');
+          b.textContent = m.n;
+          if (idx === 0) b.classList.add('active');
+          b.onclick = () => {
+            applyTheme(m.d);
+            extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+      }
 
       // Lightbox frontal para ítems de imagen
       const lightbox = document.createElement('div');
@@ -663,7 +703,7 @@ export const GALLERIES_PRO_EFFECTS = [
     category: 'scroll',
     catLabel: 'Galería · WebGL Curva 1:1',
     desc: 'Port 1:1 de Nav in Motion: cinta infinita en WebGL con deformación en S (convexo a la izquierda, cóncavo a la derecha), esquinas redondeadas SDF, iluminación por profundidad, abolladura al cursor y arrastre/rueda con inercia.',
-    mount({ stage }) {
+    mount({ stage, extraControls }) {
       const CARDS = [
         { title: 'Blue Mirage', img: LANDSCAPE_PHOTOS[0] },
         { title: 'Neon Bloom', img: LANDSCAPE_PHOTOS[1] },
@@ -991,7 +1031,7 @@ export const GALLERIES_PRO_EFFECTS = [
     catLabel: 'Galería · Museo 3D 1:1',
     author: 'KOJA Studios',
     desc: 'Port 1:1 de Exhibit Gallery (KOJA): pared arquitectónica de museo en perspectiva 3D con rodapié, suelo, marcos negros con relieve, scroll/arrastre fluido y giro cinematográfico de cámara a vista frontal con ficha de museo y botones < > al hacer clic.',
-    mount({ stage }) {
+    mount({ stage, extraControls }) {
       const WORKS = [
         { title: 'Shade Stair', sub: 'Courtyard, Valencia, 2026', note: 'Architectural shadow rhythm across stepped stone.', w: 300, h: 420, img: PORTRAIT_PHOTOS[0] },
         { title: 'Palm Shadow', sub: 'Color study, 2026', note: 'Morning light projected onto cool plaster.', w: 295, h: 420, img: PORTRAIT_PHOTOS[3] },
@@ -1349,7 +1389,7 @@ export const GALLERIES_PRO_EFFECTS = [
     catLabel: 'Galería · Museo 3D Three.js 1:1',
     author: 'mx.bear',
     desc: 'Pasillo infinito de museo 3D en Three.js con suelo de mármol reflectante, reflejos invertidos, 5 focos SpotLight, lienzos que ondean al hover y zoom cinematográfico de cámara al hacer clic.',
-    mount({ stage }) {
+    mount({ stage, extraControls }) {
       const W = 5, H = 3.6, STEP = 4.5, PW = 1.7, PH = 2.2, EYE = 1.6;
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1938,7 +1978,7 @@ export const GALLERIES_PRO_EFFECTS = [
     catLabel: 'Galería · Carpetas Editorial 1:1',
     author: 'Miguel Recio',
     desc: 'Port 1:1 de CMS Folder Gallery: carpetas físicas color manila con pestaña de categoría, abanico de fotos al pasar el cursor y vista completa de galería al hacer clic con navegación "← ALL FOLDERS".',
-    mount({ stage }) {
+    mount({ stage, extraControls }) {
       const FOLDERS = [
         {
           num: '01',
@@ -2386,7 +2426,7 @@ export const GALLERIES_PRO_EFFECTS = [
     category: 'scroll',
     catLabel: 'Galería · Clúster Paralaje 1:1',
     desc: 'Port 1:1 de Parallax Gallery Pro (Visual Story): tarjeta dividida con 10 nodos flotantes en profundidad Z con paralaje al cursor a la izquierda y visor editorial a pantalla dividida con crossfade, tipografía serif y dots a la derecha.',
-    mount({ stage }) {
+    mount({ stage, extraControls }) {
       // Coordenadas exactas (x, y, z, sizeMultiplier) del componente original
       const NODES = [
         { x: 0.58, y: 0.14, z: 0.72, sm: 1.18 },
@@ -2529,7 +2569,7 @@ export const GALLERIES_PRO_EFFECTS = [
     category: 'scroll',
     catLabel: 'Galería · Coverflow 3D',
     desc: 'Galería Coverflow 3D con perspectiva real, rotación lateral rotateY(±48deg), reflejo sutil y navegación por clic o rueda del ratón.',
-    mount({ stage }) {
+    mount({ stage, extraControls }) {
       let target = 2, cur = 2, zoomedIdx = -1;
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,#111827,#05070b 72%);display:flex;align-items:center;justify-content:center;perspective:1100px;overflow:hidden;';

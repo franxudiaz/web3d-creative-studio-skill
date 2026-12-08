@@ -2028,7 +2028,12 @@ export const GALLERIES_PRO_EFFECTS = [
       wrap.appendChild(inner);
       stage.appendChild(wrap);
 
+      let variant = 'glass';
+
       function renderGrid() {
+        const isGlass = variant === 'glass';
+        wrap.style.background = isGlass ? '#0b0c10' : '#080809';
+        inner.style.cssText = 'width:min(96vw,1120px);';
         inner.innerHTML = `
           <div style="font-size:10.5px;letter-spacing:0.2em;color:#94a3b8;text-transform:uppercase;margin-bottom:10px;">CMS FOLDER GALLERY</div>
           <h1 style="margin:0 0 26px;font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:clamp(42px,7.5vw,92px);line-height:0.92;letter-spacing:-0.04em;text-transform:uppercase;">
@@ -2044,20 +2049,40 @@ export const GALLERIES_PRO_EFFECTS = [
           const shots = shotCache[fi];
           const card = document.createElement('div');
           card.style.cssText = 'position:relative;padding-top:26px;cursor:pointer;user-select:none;';
+
+          const tabStyle = isGlass
+            ? 'position:absolute;top:0;left:0;height:28px;padding:0 16px;border-radius:10px 10px 0 0;background:#24262d;border:1px solid rgba(255,255,255,0.1);border-bottom:none;color:#cbd5e1;font-size:10px;font-weight:800;letter-spacing:0.14em;display:inline-flex;align-items:center;'
+            : 'position:absolute;top:0;left:0;height:28px;padding:0 16px;border-radius:10px 10px 0 0;background:#d6cfc4;color:#52504c;font-size:10px;font-weight:800;letter-spacing:0.14em;display:inline-flex;align-items:center;';
+
+          const bodyStyle = isGlass
+            ? 'position:relative;border-radius:0 14px 16px 16px;background:linear-gradient(180deg,#24262d 0%,#17181d 100%);border:1px solid rgba(255,255,255,0.09);padding:12px 14px 0;overflow:visible;perspective:900px;box-shadow:0 24px 54px rgba(0,0,0,0.58);'
+            : 'position:relative;border-radius:0 14px 14px 14px;background:#d6cfc4;padding:12px 14px 0;overflow:visible;perspective:900px;';
+
+          const photoH = isGlass ? '156px' : '106px';
+          const photoMainH = isGlass ? '164px' : '112px';
+
+          const frontStyle = isGlass
+            ? 'position:relative;z-index:5;margin:-22px -15px -1px;padding:20px 18px 16px;border-radius:14px 14px 16px 16px;background:linear-gradient(180deg,rgba(255,255,255,0.12) 0%,rgba(22,24,30,0.56) 42%,rgba(13,14,18,0.86) 100%);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);border:1px solid rgba(255,255,255,0.16);border-top-color:rgba(255,255,255,0.32);box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),0 -10px 26px rgba(0,0,0,0.36);transform-origin:bottom center;transition:transform 0.4s cubic-bezier(0.22,1,0.36,1),box-shadow 0.4s ease;'
+            : 'position:relative;z-index:5;margin:-22px -14px 0;padding:20px 18px 16px;border-radius:14px;background:#ebe5dc;border-top:1px solid rgba(255,255,255,0.7);box-shadow:0 -10px 24px rgba(0,0,0,0.16);transform-origin:bottom center;transition:transform 0.4s cubic-bezier(0.22,1,0.36,1),box-shadow 0.4s ease;';
+
+          const titleCol = isGlass ? '#f8fafc' : '#111111';
+          const metaCol = isGlass ? 'rgba(226,232,240,0.62)' : '#57534e';
+          const arrowCol = isGlass ? '#ffffff' : '#111111';
+
           card.innerHTML = `
-            <div style="position:absolute;top:0;left:0;height:28px;padding:0 16px;border-radius:10px 10px 0 0;background:#d6cfc4;color:#52504c;font-size:10px;font-weight:800;letter-spacing:0.14em;display:inline-flex;align-items:center;">${f.cat}</div>
-            <div style="position:relative;border-radius:0 14px 14px 14px;background:#d6cfc4;padding:12px 14px 0;overflow:visible;perspective:900px;">
+            <div style="${tabStyle}">${f.cat}</div>
+            <div style="${bodyStyle}">
               <div style="position:relative;height:88px;">
-                <img class="fg-p0" src="${shots[1]}" alt="" style="position:absolute;left:7%;top:22px;width:54%;height:106px;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.32);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
-                <img class="fg-p1" src="${shots[2]}" alt="" style="position:absolute;right:7%;top:20px;width:54%;height:106px;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.32);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
-                <img class="fg-p2" src="${shots[0]}" alt="" style="position:absolute;left:18%;top:14px;width:64%;height:112px;object-fit:cover;border-radius:8px;box-shadow:0 14px 30px rgba(0,0,0,0.42);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+                <img class="fg-p0" src="${shots[1]}" alt="" style="position:absolute;left:7%;top:22px;width:54%;height:${photoH};object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.38);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+                <img class="fg-p1" src="${shots[2]}" alt="" style="position:absolute;right:7%;top:20px;width:54%;height:${photoH};object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,0.38);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
+                <img class="fg-p2" src="${shots[0]}" alt="" style="position:absolute;left:18%;top:14px;width:64%;height:${photoMainH};object-fit:cover;border-radius:8px;box-shadow:0 14px 30px rgba(0,0,0,0.48);transition:transform 0.42s cubic-bezier(0.22,1,0.36,1);" />
               </div>
-              <div class="fg-front" style="position:relative;z-index:5;margin:-22px -14px 0;padding:20px 18px 16px;border-radius:14px;background:#ebe5dc;border-top:1px solid rgba(255,255,255,0.7);box-shadow:0 -10px 24px rgba(0,0,0,0.16);transform-origin:bottom center;transition:transform 0.4s cubic-bezier(0.22,1,0.36,1),box-shadow 0.4s ease;">
+              <div class="fg-front" style="${frontStyle}">
                 <div style="font-size:12px;font-weight:800;color:#e63926;font-family:monospace;margin-bottom:6px;">${f.num}</div>
-                <div style="font-size:22px;font-weight:900;letter-spacing:-0.03em;line-height:1.05;color:#111111;min-height:46px;">${f.title}</div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11.5px;color:#57534e;">
+                <div style="font-size:22px;font-weight:900;letter-spacing:-0.03em;line-height:1.05;color:${titleCol};min-height:46px;">${f.title}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11.5px;color:${metaCol};">
                   <span>${f.meta}</span>
-                  <span style="font-size:16px;font-weight:800;color:#111111;">↗</span>
+                  <span style="font-size:16px;font-weight:800;color:${arrowCol};">↗</span>
                 </div>
               </div>
             </div>
@@ -2239,24 +2264,22 @@ export const GALLERIES_PRO_EFFECTS = [
         };
       }
 
-      let variant = 'manila';
       const setVariant = (v) => {
         variant = v;
         wrap.onclick = null;
         wrap.scrollTop = 0;
-        if (v === 'glass') {
+        if (v === 'glass-fan') {
           renderGlassDark();
         } else {
-          wrap.style.background = '#080809';
-          inner.style.cssText = 'width:min(96vw,1120px);';
           renderGrid();
         }
       };
 
       if (extraControls) {
         [
+          { id: 'glass', label: '🧊 Glassmorphism' },
           { id: 'manila', label: '📁 Manila Editorial' },
-          { id: 'glass', label: '🧊 Glass Dark' },
+          { id: 'glass-fan', label: '✨ Glass Abanico' },
         ].forEach((opt, idx) => {
           const b = document.createElement('button');
           b.textContent = opt.label;
@@ -2270,7 +2293,7 @@ export const GALLERIES_PRO_EFFECTS = [
         });
       }
 
-      setVariant('manila');
+      setVariant('glass');
       return () => {
         removeEventListener('keydown', onKey);
         sharedLb.remove();

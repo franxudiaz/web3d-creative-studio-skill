@@ -25,14 +25,64 @@ const copyBtn = document.getElementById('copyBtn');
 const listEl = document.getElementById('effectList');
 const searchInput = document.getElementById('searchInput');
 const totalCountEl = document.getElementById('totalCount');
-const tabs = Array.from(document.querySelectorAll('#catTabs .tab'));
+
+// Categorías padre del menú vertical desplegable
+const CATEGORIES = [
+  { id: 'cursors', label: 'Cursores & Partículas' },
+  { id: 'backgrounds', label: 'Fondos & WebGL' },
+  { id: 'transitions', label: 'Transiciones & Anillos' },
+  { id: 'scroll', label: 'Scroll & Galerías' },
+  { id: 'typography', label: 'Tipografía & Widgets' },
+];
+
+// Efectos híbridos que encajan en más de una categoría (aparecen en ambas)
+const EXTRA_CATEGORIES = {
+  'condensation-glass-webgl': ['backgrounds'],
+  'water-refraction': ['backgrounds'],
+  'fireball-sparks': ['backgrounds'],
+  'gravitation-cursor': ['backgrounds'],
+  'homiot-constellation': ['cursors'],
+  'quantum-nodes': ['cursors'],
+  'neon-hex-grid': ['cursors'],
+  'spectral-wraith': ['cursors'],
+  'homiot-liquid-reveal': ['cursors'],
+  'particle-logo-3d': ['cursors'],
+  'wheel-3d-image': ['transitions'],
+  'stars-scroll-velocity': ['backgrounds'],
+  'text-reveal-scroll': ['scroll'],
+  'spotlight-text': ['cursors'],
+  'metaball-gooey-text': ['cursors'],
+  'elastic-strings': ['cursors'],
+  'particle-dispersion-text': ['cursors'],
+  'interactive-particle-text': ['cursors'],
+  'animated-ascii-art': ['backgrounds', 'cursors'],
+  'tracking-eyes': ['cursors'],
+  'text-ring-3d': ['typography'],
+};
+
+function getEffectCategories(ef) {
+  const extras = EXTRA_CATEGORIES[ef.id] || [];
+  const merged = [ef.category, ...extras];
+  return [...new Set(merged)];
+}
 
 totalCountEl.textContent = String(ALL_EFFECTS.length);
 
 const params = new URLSearchParams(location.search);
-let activeCat = params.get('category') || 'all';
+const initialCat = params.get('category');
 let searchQuery = '';
 const initialEffectId = params.get('effect');
+const expandedCats = new Set();
+
+// Abrir por defecto la categoría pedida por URL, la del efecto inicial o la primera
+if (initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
+  expandedCats.add(initialCat);
+} else if (initialEffectId) {
+  const found = ALL_EFFECTS.find((e) => e.id === initialEffectId);
+  expandedCats.add(found ? found.category : CATEGORIES[0].id);
+} else {
+  expandedCats.add(CATEGORIES[0].id);
+}
 
 let activeCleanup = null;
 let currentEffect = null;
@@ -171,29 +221,73 @@ drawerBackdrop?.addEventListener('click', () => setDrawerOpen(false));
 
 function renderList(autoSelect = false) {
   const q = searchQuery.trim().toLowerCase();
-  const filtered = ALL_EFFECTS.filter((e) => {
-    const catOk = activeCat === 'all' || e.category === activeCat;
-    const qOk = !q || e.name.toLowerCase().includes(q) || e.catLabel.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q);
-    return catOk && qOk;
-  });
-  currentFiltered = filtered;
+  const matchesQuery = (e) =>
+    !q ||
+    e.name.toLowerCase().includes(q) ||
+    e.catLabel.toLowerCase().includes(q) ||
+    e.desc.toLowerCase().includes(q);
+
+  const uniqueFiltered = ALL_EFFECTS.filter(matchesQuery);
+  currentFiltered = uniqueFiltered;
 
   listEl.innerHTML = '';
-  filtered.forEach((ef) => {
-    const btn = document.createElement('button');
-    btn.className = 'item' + (currentEffect && currentEffect.id === ef.id ? ' active' : '');
-    btn.dataset.id = ef.id;
-    btn.innerHTML = `<span class="item-name">${ef.name}</span><span class="item-cat">${ef.catLabel}</span>`;
-    btn.onclick = () => {
-      selectEffect(ef);
-      setDrawerOpen(false);
+  CATEGORIES.forEach((cat) => {
+    const items = uniqueFiltered.filter((e) => getEffectCategories(e).includes(cat.id));
+    if (q && items.length === 0) return;
+
+    const isOpen = q ? true : expandedCats.has(cat.id);
+    const hasActive = currentEffect && items.some((e) => e.id === currentEffect.id);
+
+    const group = document.createElement('div');
+    group.className = 'cat-group' + (isOpen ? ' is-open' : '') + (hasActive ? ' has-active' : '');
+
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'cat-group-btn';
+    head.setAttribute('aria-expanded', String(isOpen));
+    head.innerHTML = `
+      <span class="cat-group-chevron" aria-hidden="true">▸</span>
+      <span class="cat-group-label">${cat.label}</span>
+      <span class="cat-group-count">${items.length}</span>
+    `;
+    head.onclick = () => {
+      if (expandedCats.has(cat.id)) expandedCats.delete(cat.id);
+      else expandedCats.add(cat.id);
+      renderList(false);
     };
-    listEl.appendChild(btn);
+
+    const body = document.createElement('div');
+    body.className = 'cat-group-items';
+
+    if (isOpen) {
+      items.forEach((ef) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'item' + (currentEffect && currentEffect.id === ef.id ? ' active' : '');
+        btn.dataset.id = ef.id;
+        btn.innerHTML = `<span class="item-name">${ef.name}</span><span class="item-cat">${ef.catLabel}</span>`;
+        btn.onclick = () => {
+          selectEffect(ef);
+          // Actualizar indicador has-active en las categorías padre
+          listEl.querySelectorAll('.cat-group').forEach((g) => {
+            g.classList.toggle('has-active', !!g.querySelector(`.item[data-id="${ef.id}"]`));
+          });
+          setDrawerOpen(false);
+        };
+        body.appendChild(btn);
+      });
+    }
+
+    group.append(head, body);
+    listEl.appendChild(group);
   });
 
-  if (autoSelect && filtered.length > 0) {
-    const match = initialEffectId ? filtered.find((e) => e.id === initialEffectId) : null;
-    selectEffect(match || filtered[0]);
+  if (autoSelect && uniqueFiltered.length > 0) {
+    let pick = initialEffectId ? uniqueFiltered.find((e) => e.id === initialEffectId) : null;
+    if (!pick && initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
+      pick = uniqueFiltered.find((e) => getEffectCategories(e).includes(initialCat));
+    }
+    selectEffect(pick || uniqueFiltered[0]);
   }
 }
 
@@ -230,15 +324,6 @@ stage.addEventListener('touchmove', (e) => {
 stage.addEventListener('touchend', (e) => {
   dispatchSyntheticMouse('mouseup', e.changedTouches[0]);
 }, { passive: true });
-
-tabs.forEach((tab) => {
-  tab.classList.toggle('active', tab.dataset.cat === activeCat);
-  tab.onclick = () => {
-    activeCat = tab.dataset.cat;
-    tabs.forEach((t) => t.classList.toggle('active', t === tab));
-    renderList(true);
-  };
-});
 
 searchInput.addEventListener('input', () => {
   searchQuery = searchInput.value;

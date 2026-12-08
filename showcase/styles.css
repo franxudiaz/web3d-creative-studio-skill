@@ -138,12 +138,90 @@ html, body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   overflow-y: auto;
   padding-right: 2px;
 }
 .effect-list::-webkit-scrollbar { width: 5px; }
 .effect-list::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.25); border-radius: 99px; }
+
+.cat-group {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cat-group.has-active {
+  border-color: rgba(52, 211, 153, 0.32);
+}
+.cat-group-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+.cat-group-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+}
+.cat-group.is-open > .cat-group-btn {
+  background: rgba(52, 211, 153, 0.08);
+  color: #6ee7b7;
+}
+.cat-group-chevron {
+  font-size: 11px;
+  color: #64748b;
+  transition: transform 0.2s ease, color 0.2s ease;
+  display: inline-block;
+  width: 12px;
+  text-align: center;
+}
+.cat-group.is-open .cat-group-chevron {
+  transform: rotate(90deg);
+  color: #34d399;
+}
+.cat-group-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cat-group-count {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  color: #94a3b8;
+}
+.cat-group.is-open .cat-group-count {
+  background: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
+}
+.cat-group-items {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+}
+.cat-group.is-open > .cat-group-items {
+  display: flex;
+}
 
 .item {
   text-align: left;

@@ -596,7 +596,7 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     mount({ stage, extraControls }) {
       const wrap = document.createElement('div');
       wrap.className = 'center-demo';
-      wrap.style.cssText = 'background:#ffffff;transition:background 0.3s;';
+      wrap.style.cssText = 'background:#090d14;transition:background 0.3s;';
 
       // Authentic hand-crafted Northwell-style calligraphic paths for "Franxu"
       // Drawn in true human pen order: F (stem -> top bar -> mid bar) -> r -> a -> n -> x (stroke 1) -> u -> x (cross stroke last, like Mariane's i-dot!)
@@ -632,10 +632,10 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
               <feDisplacementMap in="rough" in2="bristles" scale="2.2" xChannelSelector="R" yChannelSelector="B" />
             </filter>
           </defs>
-          <g id="franxuBrushMain" fill="none" stroke="#2B2A29" stroke-linecap="round" stroke-linejoin="round" filter="url(#northwellBrush)"></g>
-          <g id="franxuBrushBristle" fill="none" stroke="#2B2A29" stroke-linecap="round" stroke-linejoin="round" opacity="0.48" filter="url(#northwellBrush)"></g>
+          <g id="franxuBrushMain" fill="none" stroke="#f8fafc" stroke-linecap="round" stroke-linejoin="round" filter="url(#northwellBrush)"></g>
+          <g id="franxuBrushBristle" fill="none" stroke="#f8fafc" stroke-linecap="round" stroke-linejoin="round" opacity="0.48" filter="url(#northwellBrush)"></g>
         </svg>
-        <p class="demo-sub" id="sigSub" style="color:rgba(15,23,42,0.62)">Caligrafía de pincel seco trazo a trazo · Texto: "Franxu"</p>
+        <p class="demo-sub" id="sigSub" style="color:rgba(226,232,240,0.68)">Caligrafía de pincel seco trazo a trazo · Texto: "Franxu"</p>
       `;
       stage.appendChild(wrap);
 
@@ -718,8 +718,8 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       extraControls.appendChild(replayBtn);
 
       [
-        { n: 'Papel Blanco (Original)', bg: '#ffffff', ink: '#2B2A29', sub: 'rgba(15,23,42,0.62)' },
         { n: 'Modo Oscuro', bg: '#090d14', ink: '#f8fafc', sub: 'rgba(226,232,240,0.68)' },
+        { n: 'Papel Blanco (Original)', bg: '#ffffff', ink: '#2B2A29', sub: 'rgba(15,23,42,0.62)' },
       ].forEach((m, idx) => {
         const b = document.createElement('button');
         b.textContent = m.n;
@@ -755,14 +755,14 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
     mount({ stage, extraControls }) {
       const wrap = document.createElement('div');
       wrap.style.cssText =
-        'position:absolute;inset:0;background:#eeeeee;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transition:background 0.25s;';
+        'position:absolute;inset:0;background:#070a10;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transition:background 0.25s;';
       const canvas = document.createElement('canvas');
       canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;';
       wrap.appendChild(canvas);
       const hint = document.createElement('div');
       hint.textContent = 'Pasa el cursor para ondear · Haz clic y arrastra cualquier letra de la cortina';
       hint.style.cssText =
-        'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding-left:260px;font:500 12.5px/1.4 Inter,system-ui,sans-serif;color:rgba(15,23,42,0.58);pointer-events:none;white-space:nowrap;';
+        'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding-left:260px;font:500 12.5px/1.4 Inter,system-ui,sans-serif;color:rgba(226,232,240,0.62);pointer-events:none;white-space:nowrap;';
       wrap.appendChild(hint);
       stage.appendChild(wrap);
 
@@ -794,7 +794,7 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       CONFIG.cellHeight = CONFIG.aheight / (CONFIG.gridH - 1);
 
       let phraseText = 'FRANXU · MAKE IT EASY · WEB 3D CREATIVE STUDIO · ';
-      let textColor = '#333333';
+      let textColor = '#e2e8f0';
       let charCanvases = {};
       let particles = [];
       let constraints = [];
@@ -898,8 +898,8 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       extraControls.appendChild(phraseInput);
 
       [
-        { n: 'Claro (Original)', bg: '#eeeeee', ink: '#333333', hCol: 'rgba(15,23,42,0.58)' },
         { n: 'Modo Oscuro', bg: '#070a10', ink: '#e2e8f0', hCol: 'rgba(226,232,240,0.62)' },
+        { n: 'Claro (Original)', bg: '#eeeeee', ink: '#333333', hCol: 'rgba(15,23,42,0.58)' },
       ].forEach((m, idx) => {
         const b = document.createElement('button');
         b.textContent = m.n;

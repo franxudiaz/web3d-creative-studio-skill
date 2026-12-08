@@ -5,6 +5,7 @@ import { SCROLL_GALLERIES_TEXT_EFFECTS } from './effects/scroll-galleries-text.j
 import { TEXT_FX_PRO_EFFECTS } from './effects/text-fx-pro.js';
 import { GALLERIES_PRO_EFFECTS } from './effects/galleries-pro.js';
 import { BUTTONS_EFFECTS } from './effects/buttons.js';
+import { BUTTONS_PRO_EFFECTS } from './effects/buttons-pro.js';
 
 // Registro modular extensible: para añadir nuevos efectos en el futuro,
 // solo añade una entrada en su pack ./effects/*.js (o importa un pack nuevo aquí).
@@ -16,6 +17,7 @@ const ALL_EFFECTS = [
   ...TEXT_FX_PRO_EFFECTS,
   ...GALLERIES_PRO_EFFECTS,
   ...BUTTONS_EFFECTS,
+  ...BUTTONS_PRO_EFFECTS,
 ];
 
 const stage = document.getElementById('stage');

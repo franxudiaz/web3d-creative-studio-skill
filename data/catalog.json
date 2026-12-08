@@ -1410,6 +1410,20 @@
         "refraction",
         "ui"
       ]
-    }
+    },
+    { "id": "liquid-metal-orbit-btn", "name": "Liquid Metal Orbit Button (WebGL)", "category": "buttons", "tech": "WebGL Torus", "gpu": "low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L20-L155", "tags": ["button", "botones", "liquid", "metal", "webgl", "chrome"] },
+    { "id": "particle-disintegrate-btn", "name": "Particle Disintegrate Button", "category": "buttons", "tech": "Canvas 2D", "gpu": "low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L157-L265", "tags": ["button", "botones", "particles", "disintegrate", "codrops"] },
+    { "id": "tactical-scramble-btn", "name": "Tactical HUD Scramble Button", "category": "buttons", "tech": "CSS + Scramble", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L267-L320", "tags": ["button", "botones", "tactical", "hud", "scramble"] },
+    { "id": "wave-reveal-btn", "name": "Wave Reveal Button", "category": "buttons", "tech": "Pure CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L322-L360", "tags": ["button", "botones", "wave", "liquid", "reveal"] },
+    { "id": "magnetic-interaction-btn", "name": "Magnetic Interaction Button", "category": "buttons", "tech": "Spring Physics", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L362-L420", "tags": ["button", "botones", "magnetic", "spring", "cursor"] },
+    { "id": "bloom-precision-btn", "name": "Bloom Precision Light Button", "category": "buttons", "tech": "Conic Prism CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L422-L485", "tags": ["button", "botones", "bloom", "glow", "prism"] },
+    { "id": "shader-gradient-btn", "name": "Shader Liquid Gradient Button", "category": "buttons", "tech": "WebGL Shader", "gpu": "low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L487-L555", "tags": ["button", "botones", "shader", "webgl", "gradient"] },
+    { "id": "fluid-pulse-btn", "name": "Fluid Pulse Button", "category": "buttons", "tech": "CSS Origin Ripple", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L557-L600", "tags": ["button", "botones", "fluid", "ripple", "pulse"] },
+    { "id": "nova-glow-btn", "name": "Nova Glow Button", "category": "buttons", "tech": "Conic Glow CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L602-L665", "tags": ["button", "botones", "nova", "glow", "conic"] },
+    { "id": "glass-back-btn", "name": "Glass Back Button (Apple)", "category": "buttons", "tech": "Apple Glassmorphism", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L667-L702", "tags": ["button", "botones", "glass", "back", "apple"] },
+    { "id": "camo-liquid-btn", "name": "Camo Liquid Glass Button", "category": "buttons", "tech": "Canvas + Glass", "gpu": "low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L704-L768", "tags": ["button", "botones", "camo", "liquid", "glass"] },
+    { "id": "liquid-metal-chrome-btn", "name": "Liquid Metal Chrome Pill", "category": "buttons", "tech": "Conic Mercury CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L770-L812", "tags": ["button", "botones", "chrome", "metal", "mercury"] },
+    { "id": "eye-glow-iris-btn", "name": "Eye Glow Iris Button", "category": "buttons", "tech": "Iris Tracker + Beam", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L814-L895", "tags": ["button", "botones", "eye", "iris", "cursor", "glow"] },
+    { "id": "newsletter-pulse-btn", "name": "Newsletter Pulse Input & Send", "category": "buttons", "tech": "Micro-Form CSS", "gpu": "ultra-low", "mobile": "native", "file": "showcase/effects/buttons-pro.js", "lines": "L897-L950", "tags": ["button", "botones", "newsletter", "input", "form", "pulse"] }
   ]
 }

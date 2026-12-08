@@ -108,6 +108,20 @@
 | `parallax-gallery-pro` | Parallax Gallery Pro | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L799-L843` |
 | `coverflow-3d-gallery` | Coverflow 3D Gallery | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L845-L895` |
 | `liquid-glass-buttons` | Liquid Glass Buttons (Optical) | buttons | Low | Native | `showcase/effects/buttons.js#L118-L370` |
+| `liquid-metal-orbit-btn` | Liquid Metal Orbit Button (WebGL) | buttons | Low | Native | `showcase/effects/buttons-pro.js` |
+| `particle-disintegrate-btn` | Particle Disintegrate Button | buttons | Low | Native | `showcase/effects/buttons-pro.js` |
+| `tactical-scramble-btn` | Tactical HUD Scramble Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `wave-reveal-btn` | Wave Reveal Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `magnetic-interaction-btn` | Magnetic Interaction Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `bloom-precision-btn` | Bloom Precision Light Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `shader-gradient-btn` | Shader Liquid Gradient Button | buttons | Low | Native | `showcase/effects/buttons-pro.js` |
+| `fluid-pulse-btn` | Fluid Pulse Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `nova-glow-btn` | Nova Glow Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `glass-back-btn` | Glass Back Button (Apple) | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `camo-liquid-btn` | Camo Liquid Glass Button | buttons | Low | Native | `showcase/effects/buttons-pro.js` |
+| `liquid-metal-chrome-btn` | Liquid Metal Chrome Pill | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `eye-glow-iris-btn` | Eye Glow Iris Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `newsletter-pulse-btn` | Newsletter Pulse Input & Send | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 
 ---
 

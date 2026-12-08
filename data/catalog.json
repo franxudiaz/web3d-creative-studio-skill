@@ -1390,6 +1390,26 @@
         "scroll",
         "galería"
       ]
+    },
+    {
+      "id": "liquid-glass-buttons",
+      "name": "Liquid Glass Buttons (Optical)",
+      "category": "buttons",
+      "tech": "SVG Displacement + CSS Glass",
+      "gpu": "low",
+      "mobile": "native",
+      "file": "showcase/effects/buttons.js",
+      "lines": "L118-L370",
+      "tags": [
+        "button",
+        "buttons",
+        "botones",
+        "liquid",
+        "glass",
+        "glassmorphism",
+        "refraction",
+        "ui"
+      ]
     }
   ]
 }

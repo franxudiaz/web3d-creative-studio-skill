@@ -107,6 +107,7 @@
 | `featured-works-gallery` | Featured Works Gallery | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L755-L797` |
 | `parallax-gallery-pro` | Parallax Gallery Pro | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L799-L843` |
 | `coverflow-3d-gallery` | Coverflow 3D Gallery | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L845-L895` |
+| `liquid-glass-buttons` | Liquid Glass Buttons (Optical) | buttons | Low | Native | `showcase/effects/buttons.js#L118-L370` |
 
 ---
 

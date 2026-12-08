@@ -4,6 +4,7 @@ import { TRANSITIONS_RINGS_EFFECTS } from './effects/transitions-rings.js';
 import { SCROLL_GALLERIES_TEXT_EFFECTS } from './effects/scroll-galleries-text.js';
 import { TEXT_FX_PRO_EFFECTS } from './effects/text-fx-pro.js';
 import { GALLERIES_PRO_EFFECTS } from './effects/galleries-pro.js';
+import { BUTTONS_EFFECTS } from './effects/buttons.js';
 
 // Registro modular extensible: para añadir nuevos efectos en el futuro,
 // solo añade una entrada en su pack ./effects/*.js (o importa un pack nuevo aquí).
@@ -14,6 +15,7 @@ const ALL_EFFECTS = [
   ...SCROLL_GALLERIES_TEXT_EFFECTS,
   ...TEXT_FX_PRO_EFFECTS,
   ...GALLERIES_PRO_EFFECTS,
+  ...BUTTONS_EFFECTS,
 ];
 
 const stage = document.getElementById('stage');
@@ -29,6 +31,7 @@ const totalCountEl = document.getElementById('totalCount');
 // Categorías padre del menú vertical desplegable (Scroll & Galerías primero para mayor impacto visual)
 const CATEGORIES = [
   { id: 'scroll', label: 'Scroll & Galerías' },
+  { id: 'buttons', label: 'Botones & Micro-UI' },
   { id: 'cursors', label: 'Cursores & Partículas' },
   { id: 'backgrounds', label: 'Fondos & WebGL' },
   { id: 'transitions', label: 'Transiciones & Anillos' },

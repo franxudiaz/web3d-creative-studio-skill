@@ -26,12 +26,12 @@ const listEl = document.getElementById('effectList');
 const searchInput = document.getElementById('searchInput');
 const totalCountEl = document.getElementById('totalCount');
 
-// Categorías padre del menú vertical desplegable
+// Categorías padre del menú vertical desplegable (Scroll & Galerías primero para mayor impacto visual)
 const CATEGORIES = [
+  { id: 'scroll', label: 'Scroll & Galerías' },
   { id: 'cursors', label: 'Cursores & Partículas' },
   { id: 'backgrounds', label: 'Fondos & WebGL' },
   { id: 'transitions', label: 'Transiciones & Anillos' },
-  { id: 'scroll', label: 'Scroll & Galerías' },
   { id: 'typography', label: 'Tipografía & Widgets' },
 ];
 
@@ -233,6 +233,10 @@ function renderList(autoSelect = false) {
   listEl.innerHTML = '';
   CATEGORIES.forEach((cat) => {
     const items = uniqueFiltered.filter((e) => getEffectCategories(e).includes(cat.id));
+    if (cat.id === 'scroll') {
+      const pIdx = items.findIndex((e) => e.id === 'parallax-gallery-pro');
+      if (pIdx > 0) items.unshift(...items.splice(pIdx, 1));
+    }
     if (q && items.length === 0) return;
 
     const isOpen = q ? true : expandedCats.has(cat.id);
@@ -288,7 +292,14 @@ function renderList(autoSelect = false) {
     if (!pick && initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
       pick = uniqueFiltered.find((e) => getEffectCategories(e).includes(initialCat));
     }
-    selectEffect(pick || uniqueFiltered[0]);
+    if (!pick) {
+      pick = uniqueFiltered.find((e) => e.id === 'parallax-gallery-pro') || uniqueFiltered[0];
+    }
+    selectEffect(pick);
+    // Sincronizar marca has-active tras la selección inicial
+    listEl.querySelectorAll('.cat-group').forEach((g) => {
+      g.classList.toggle('has-active', !!g.querySelector(`.item[data-id="${pick.id}"]`));
+    });
   }
 }
 

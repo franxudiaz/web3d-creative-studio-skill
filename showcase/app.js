@@ -251,8 +251,9 @@ function renderList(autoSelect = false) {
       <span class="cat-group-count">${items.length}</span>
     `;
     head.onclick = () => {
-      if (expandedCats.has(cat.id)) expandedCats.delete(cat.id);
-      else expandedCats.add(cat.id);
+      const wasOpen = expandedCats.has(cat.id);
+      expandedCats.clear();
+      if (!wasOpen) expandedCats.add(cat.id);
       renderList(false);
     };
 

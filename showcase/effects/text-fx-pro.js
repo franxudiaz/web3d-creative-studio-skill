@@ -21,175 +21,383 @@ function makeEditorialThumb(title, sub, c1, c2, c3) {
 }
 
 export const TEXT_FX_PRO_EFFECTS = [
-  // 1. Text Motion Pack (10 presets cinéticos: Transform, Scramble, Type, Liquid, Dissolve, Melt, Chroma, Shine, Neon, Wipe)
+  // 1. Text Motion Pack (Port 1:1 EXACTO con los 37 presets oficiales, motor SVG Liquid/Dissolve/Melt, Wipe poligonal, Chaos Explode/Vortex y barra de 37 puntos)
   {
     id: 'text-motion-pack',
-    name: 'Text Motion Pack (10 Presets)',
+    name: 'Text Motion Pack (37 Presets)',
     category: 'typography',
-    catLabel: 'Tipografía · 10 Presets Cinéticos',
-    desc: 'Pack de 10 animaciones tipográficas listas para producción: Transform, Scramble, Type, Liquid, Dissolve, Melt, Chroma, Shine, Neon y Wipe. Incluye Auto-Play y texto editable.',
+    catLabel: 'Tipografía · 37 Presets 1:1',
+    desc: 'Port 1:1 exacto con los 37 presets oficiales (Fade, Rise, Drop, Slide, Split, Blur, Focus, Mask, Curtain, Unfold, Wipe, Roll, Pop, Punch, Zoom, Shrink, Stretch, Flip, Swivel, Tilt, Spin, Shear, Glitch, Wave, Cascade, Scatter, Scramble, Type, Liquid, Dissolve, Chroma, Shine, Neon, Explode, Vortex, Warp y Melt).',
     mount({ stage, extraControls }) {
-      const PRESETS = ['Transform', 'Scramble', 'Type', 'Liquid', 'Dissolve', 'Melt', 'Chroma', 'Shine', 'Neon', 'Wipe'];
-      let current = 'Transform';
-      let phrase = 'FRANXU · MAKE IT EASY';
+      const DEFAULTS = {
+        splitBy: 'word', effect: 'transform', amount: 0, detail: 10, settle: 1.8, chaos: 0,
+        z: 0, x: 0, y: 0, opacity: 0, blur: 0, scale: 1, scaleX: 1, scaleY: 1,
+        rotate: 0, rotateX: 0, rotateY: 0, skewX: 0, origin: 'center',
+        clip: false, order: 'forward', duration: 0.7, stagger: 0.03, easing: 'smooth',
+      };
+
+      const PRESET_DEFS = {
+        fade: { y: 18, duration: 0.6, stagger: 0.04 },
+        rise: { splitBy: 'line', y: 80, duration: 0.8, stagger: 0.12, easing: 'spring' },
+        drop: { splitBy: 'character', y: -60, duration: 0.7, stagger: 0.02, easing: 'spring' },
+        slide: { x: -60, duration: 0.7, stagger: 0.05 },
+        split: { splitBy: 'character', y: 48, blur: 8, duration: 0.7, stagger: 0.02, easing: 'spring' },
+        blur: { blur: 14, duration: 0.9, stagger: 0.06 },
+        focus: { splitBy: 'character', blur: 18, scale: 1.15, duration: 0.8, stagger: 0.02 },
+        mask: { splitBy: 'line', clip: true, y: 100, duration: 0.9, stagger: 0.12, easing: 'snappy' },
+        curtain: { clip: true, y: 100, duration: 0.7, stagger: 0.05, easing: 'snappy' },
+        unfold: { splitBy: 'line', rotateX: -80, origin: 'top', duration: 0.9, stagger: 0.1, easing: 'gentle' },
+        wipe: { splitBy: 'line', effect: 'wipe', amount: 22, opacity: 1, duration: 0.9, stagger: 0.12, easing: 'snappy' },
+        roll: { splitBy: 'character', clip: true, y: 100, rotateX: -90, origin: 'bottom', duration: 0.7, stagger: 0.03, easing: 'snappy' },
+        pop: { splitBy: 'character', scale: 0.4, duration: 0.6, stagger: 0.025, easing: 'snappy' },
+        punch: { splitBy: 'line', scale: 0.8, y: 20, duration: 0.5, stagger: 0.08, easing: 'bounce' },
+        zoom: { splitBy: 'line', scale: 1.6, blur: 10, duration: 0.9, stagger: 0.1 },
+        shrink: { splitBy: 'character', scale: 2.2, duration: 0.6, stagger: 0.02, easing: 'snappy' },
+        stretch: { splitBy: 'character', scaleX: 0.3, scaleY: 1.8, duration: 0.7, stagger: 0.025, easing: 'spring' },
+        flip: { rotateX: 90, duration: 0.8, stagger: 0.06, easing: 'gentle' },
+        swivel: { rotateY: 90, duration: 0.8, stagger: 0.06, easing: 'gentle' },
+        tilt: { splitBy: 'character', rotate: -12, y: 30, duration: 0.7, stagger: 0.025, easing: 'spring' },
+        spin: { splitBy: 'character', rotate: 180, scale: 0.5, duration: 0.7, stagger: 0.03, easing: 'snappy' },
+        shear: { skewX: 20, x: 30, duration: 0.6, stagger: 0.05, easing: 'snappy' },
+        glitch: { splitBy: 'character', x: 14, skewX: -18, duration: 0.35, stagger: 0.012, easing: 'snappy', order: 'random' },
+        wave: { splitBy: 'character', y: 30, duration: 0.7, stagger: 0.035, easing: 'spring', order: 'center' },
+        cascade: { splitBy: 'character', y: 40, duration: 0.7, stagger: 0.025, order: 'reverse' },
+        scatter: { splitBy: 'character', y: 40, x: 20, rotate: 20, duration: 0.8, stagger: 0.03, easing: 'spring', order: 'random' },
+        scramble: { splitBy: 'character', effect: 'scramble', opacity: 1, duration: 0.4, stagger: 0.035 },
+        type: { splitBy: 'character', effect: 'type', opacity: 1, duration: 0.01, stagger: 0.045 },
+        liquid: { splitBy: 'line', effect: 'liquid', amount: 70, detail: 10, settle: 1.3, duration: 2.4, stagger: 0.18 },
+        dissolve: { effect: 'dissolve', amount: 150, detail: 76, settle: 2.2, duration: 1.2, stagger: 0.06 },
+        chroma: { splitBy: 'character', effect: 'chroma', amount: 14, duration: 0.7, stagger: 0.02, easing: 'snappy' },
+        shine: { splitBy: 'character', effect: 'shine', amount: 2.8, duration: 0.5, stagger: 0.03 },
+        neon: { effect: 'neon', amount: 18, duration: 0.9, stagger: 0.07 },
+        explode: { splitBy: 'character', chaos: 1, scale: 0.3, blur: 4, duration: 1.1, stagger: 0.015, easing: 'spring', order: 'random' },
+        vortex: { splitBy: 'character', chaos: 0.55, rotate: 720, scale: 0, duration: 1.2, stagger: 0.03, easing: 'spring' },
+        warp: { z: -900, rotateY: 65, blur: 12, duration: 1.0, stagger: 0.08, origin: 'left' },
+        melt: { splitBy: 'line', effect: 'melt', amount: 95, detail: 6, settle: 1.2, duration: 2.3, stagger: 0.15 },
+      };
+
+      const PRESETS = Object.keys(PRESET_DEFS);
+      const EASINGS = {
+        spring: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        bounce: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        smooth: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        snappy: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        gentle: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      };
+      const ORIGINS = { center: '50% 50%', top: '50% 0%', bottom: '50% 100%', left: '0% 50%', right: '100% 50%' };
+      const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$*<>/\\[]{}';
+      const hash01 = (n) => { const v = Math.sin((n + 1) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      const orderIdx = (idx, total, ord) => {
+        if (ord === 'reverse') return total - 1 - idx;
+        if (ord === 'center') return Math.abs(idx - (total - 1) / 2);
+        if (ord === 'random') return hash01(idx) * total;
+        return idx;
+      };
+      const isSvgDistort = (eff) => eff === 'liquid' || eff === 'dissolve' || eff === 'melt';
+      const freqOf = (detail, eff) => {
+        const n = Math.max((detail / 100) ** 2 * 1.2, 0.0005);
+        if (eff === 'liquid') return `${n.toFixed(4)} ${(n * 1.8).toFixed(4)}`;
+        if (eff === 'melt') return `${(n * 0.25).toFixed(4)} ${(n * 6).toFixed(4)}`;
+        return `${n.toFixed(4)} ${n.toFixed(4)}`;
+      };
+      const filterStr = (blur, bright, glow) => `blur(${blur}px) brightness(${bright}) drop-shadow(0 0 ${glow}px #ffffff)`;
+      const chromaStr = (amt, a) => `${amt}px 0 0 rgba(255,0,80,${a}), ${-amt}px 0 0 rgba(0,255,255,${a})`;
+      const wipePoly = (done, amt) => (done ? `polygon(0% 0%, ${100 + amt}% 0%, 100% 100%, 0% 100%)` : `polygon(0% 0%, 0% 0%, ${-amt}% 100%, 0% 100%)`);
+      const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+      let currentIdx = 0;
+      let phrase = 'Text animations that\nyou’re gonna remember.';
       let autoPlay = true;
-      let timer = 0, raf = 0;
+      let raf = 0, autoId = 0;
+      const filterId = `tmf-${Math.random().toString(36).slice(2, 8)}`;
 
       const wrap = document.createElement('div');
-      wrap.className = 'center-demo';
-      wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0f172a 0%,#05070b 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;';
-      wrap.innerHTML = `
-        <svg width="0" height="0" style="position:absolute"><defs>
-          <filter id="tmpGoo"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="g"/><feBlend in="SourceGraphic" in2="g"/></filter>
-        </defs></svg>
-        <div id="tmpBadge" style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#34d399;padding:4px 12px;border:1px solid rgba(52,211,153,0.35);border-radius:999px;">PRESET: TRANSFORM</div>
-        <div id="tmpText" style="font-size:clamp(32px,6.5vw,84px);font-weight:900;letter-spacing:-0.02em;color:#f8fafc;text-align:center;line-height:1.1;min-height:1.2em;position:relative;"></div>
-        <p class="demo-sub">Cambia de preset abajo o escribe tu propia frase</p>
-      `;
+      wrap.style.cssText = 'position:absolute;inset:0;background:#000000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow:hidden;user-select:none;';
+
+      // Filtro SVG dinámico para Liquid / Dissolve / Melt
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svgEl = document.createElementNS(svgNS, 'svg');
+      svgEl.setAttribute('aria-hidden', 'true');
+      svgEl.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none;';
+      const filterEl = document.createElementNS(svgNS, 'filter');
+      filterEl.setAttribute('id', filterId);
+      filterEl.setAttribute('color-interpolation-filters', 'sRGB');
+      const turbEl = document.createElementNS(svgNS, 'feTurbulence');
+      turbEl.setAttribute('type', 'fractalNoise');
+      turbEl.setAttribute('seed', '7');
+      turbEl.setAttribute('result', 'noise');
+      const dispEl = document.createElementNS(svgNS, 'feDisplacementMap');
+      dispEl.setAttribute('in', 'SourceGraphic');
+      dispEl.setAttribute('in2', 'noise');
+      dispEl.setAttribute('xChannelSelector', 'R');
+      dispEl.setAttribute('yChannelSelector', 'G');
+      dispEl.setAttribute('scale', '0');
+      filterEl.append(turbEl, dispEl);
+      svgEl.appendChild(filterEl);
+      wrap.appendChild(svgEl);
+
+      // Etiqueta discreta del preset activo arriba
+      const topLabel = document.createElement('div');
+      topLabel.style.cssText = 'position:absolute;top:28px;left:50%;transform:translateX(-50%);font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(255,255,255,0.58);padding:5px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);';
+      wrap.appendChild(topLabel);
+
+      // Escenario de texto central (clic para repetir animación)
+      const textHost = document.createElement('div');
+      textHost.style.cssText = 'font-family:Inter,system-ui,-apple-system,sans-serif;font-size:clamp(30px,5.6vw,74px);font-weight:700;letter-spacing:-0.03em;color:#ffffff;text-align:center;line-height:1.12;max-width:min(90vw,920px);cursor:pointer;perspective:800px;';
+      textHost.title = 'Clic para repetir animación';
+      textHost.onclick = () => runPreset(currentIdx);
+      wrap.appendChild(textHost);
+
+      // Barra de 37 puntos exactamente como en la web original (role="group" aria-label="Preset demo")
+      const dotsBar = document.createElement('div');
+      dotsBar.setAttribute('role', 'group');
+      dotsBar.setAttribute('aria-label', 'Preset demo');
+      dotsBar.style.cssText = 'position:absolute;bottom:clamp(108px,14vh,148px);left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;max-width:90vw;';
+
+      const dotBtns = PRESETS.map((key, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('aria-label', cap(key));
+        b.title = `${String(idx + 1).padStart(2, '0')} · ${cap(key)}`;
+        b.style.cssText = 'display:block;flex-shrink:0;width:11px;height:11px;padding:0;margin:0;border:none;border-radius:50%;background:#ffffff;opacity:0.16;cursor:pointer;transition:opacity 0.2s ease,transform 0.2s ease;';
+        b.onmouseenter = () => { if (idx !== currentIdx) b.style.opacity = '0.55'; };
+        b.onmouseleave = () => { if (idx !== currentIdx) b.style.opacity = '0.16'; };
+        b.onclick = () => {
+          autoPlay = false;
+          if (autoBtnEl) autoBtnEl.textContent = '⏸ Auto-Play: OFF';
+          clearInterval(autoId);
+          runPreset(idx);
+        };
+        dotsBar.appendChild(b);
+        return b;
+      });
+      wrap.appendChild(dotsBar);
+
       stage.appendChild(wrap);
-      const out = wrap.querySelector('#tmpText');
-      const badge = wrap.querySelector('#tmpBadge');
-      const GLYPHS = '!<>-_\\/[]{}—=+*^?#0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-      function runPreset(name) {
-        current = name;
+      let selectEl = null;
+      let autoBtnEl = null;
+
+      function runPreset(idx) {
+        currentIdx = (idx + PRESETS.length) % PRESETS.length;
+        const key = PRESETS[currentIdx];
+        const D = { ...DEFAULTS, ...PRESET_DEFS[key] };
         cancelAnimationFrame(raf);
-        badge.textContent = `PRESET: ${name.toUpperCase()}`;
-        out.style.cssText = 'font-size:clamp(32px,6.5vw,84px);font-weight:900;letter-spacing:-0.02em;color:#f8fafc;text-align:center;line-height:1.1;min-height:1.2em;position:relative;';
-        out.innerHTML = '';
 
-        const chars = [...phrase];
-        if (name === 'Scramble') {
-          let frame = 0;
-          const step = () => {
-            frame++;
-            const revealed = Math.floor(frame / 2.2);
-            out.textContent = chars.map((c, i) => (c === ' ' ? ' ' : i < revealed ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join('');
-            if (revealed <= chars.length) raf = requestAnimationFrame(step);
-          };
-          step();
-          return;
-        }
-        if (name === 'Type') {
-          let i = 0;
-          const step = () => {
-            i++;
-            out.textContent = phrase.slice(0, i) + (i <= phrase.length ? '▌' : '');
-            if (i <= phrase.length) timer = setTimeout(step, 55);
-          };
-          clearTimeout(timer);
-          step();
-          return;
-        }
-        if (name === 'Shine') {
-          out.textContent = phrase;
-          out.style.background = 'linear-gradient(110deg,#475569 32%,#ffffff 50%,#475569 68%)';
-          out.style.backgroundSize = '240% 100%';
-          out.style.webkitBackgroundClip = 'text';
-          out.style.webkitTextFillColor = 'transparent';
-          let pos = 120;
-          const step = () => {
-            pos -= 2.2; if (pos < -120) pos = 120;
-            out.style.backgroundPosition = `${pos}% 0`;
-            raf = requestAnimationFrame(step);
-          };
-          step();
-          return;
-        }
-        if (name === 'Chroma') {
-          out.textContent = phrase;
-          let t = 0;
-          const step = () => {
-            t += 0.08;
-            const dx = Math.sin(t) * 4.5, dy = Math.cos(t * 1.4) * 2;
-            out.style.textShadow = `${dx}px ${dy}px 0 rgba(255,40,90,0.85), ${-dx}px ${-dy}px 0 rgba(34,211,238,0.85)`;
-            raf = requestAnimationFrame(step);
-          };
-          step();
-          return;
-        }
-        if (name === 'Neon') {
-          out.textContent = phrase;
-          out.style.color = '#ecfdf5';
-          out.style.textShadow = '0 0 8px #34d399, 0 0 24px #10b981, 0 0 56px rgba(16,185,129,0.7)';
-          let t = 0;
-          const step = () => {
-            t += 0.1;
-            const flicker = Math.sin(t * 7) > -0.82 ? 1 : 0.42;
-            out.style.opacity = String(flicker);
-            raf = requestAnimationFrame(step);
-          };
-          step();
-          return;
-        }
-        if (name === 'Wipe') {
-          out.textContent = phrase;
-          out.style.clipPath = 'inset(0 100% 0 0)';
-          out.style.transition = 'clip-path 0.85s cubic-bezier(0.22,1,0.36,1)';
-          requestAnimationFrame(() => { out.style.clipPath = 'inset(0 0% 0 0)'; });
-          return;
-        }
-        if (name === 'Liquid') out.style.filter = 'url(#tmpGoo)';
-
-        // Character staggered animations: Transform, Liquid, Dissolve, Melt
-        chars.forEach((ch, idx) => {
-          const s = document.createElement('span');
-          s.textContent = ch === ' ' ? '\u00A0' : ch;
-          s.style.display = 'inline-block';
-          s.style.transition = 'transform 0.65s cubic-bezier(0.22,1,0.36,1), opacity 0.55s ease, filter 0.65s ease';
-          s.style.transitionDelay = `${idx * 28}ms`;
-          if (name === 'Transform') { s.style.transform = 'translateY(42px) rotateX(-70deg)'; s.style.opacity = '0'; }
-          else if (name === 'Liquid') { s.style.transform = 'scale(0.35) translateY(18px)'; s.style.opacity = '0'; }
-          else if (name === 'Dissolve') { s.style.filter = 'blur(16px)'; s.style.opacity = '0'; s.style.transform = 'scale(1.18)'; }
-          else if (name === 'Melt') { s.style.transform = 'scaleY(2.2) translateY(-28px)'; s.style.filter = 'blur(8px)'; s.style.opacity = '0'; }
-          out.appendChild(s);
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            s.style.transform = 'none'; s.style.opacity = '1'; s.style.filter = 'blur(0px)';
-          }));
+        topLabel.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${PRESETS.length} · ${cap(key)}`;
+        dotBtns.forEach((b, i) => {
+          const act = i === currentIdx;
+          b.setAttribute('aria-pressed', String(act));
+          b.style.opacity = act ? '1' : '0.16';
+          b.style.transform = act ? 'scale(1.22)' : 'scale(1)';
         });
+        if (selectEl) selectEl.value = String(currentIdx);
+
+        // Configurar filtro SVG si es Liquid / Dissolve / Melt
+        const useDistort = isSvgDistort(D.effect);
+        if (useDistort) {
+          turbEl.setAttribute('baseFrequency', freqOf(D.detail, D.effect));
+          turbEl.setAttribute('numOctaves', D.effect === 'liquid' ? '2' : '1');
+          dispEl.setAttribute('scale', String(D.amount));
+          textHost.style.filter = `url(#${filterId})`;
+        } else {
+          dispEl.setAttribute('scale', '0');
+          textHost.style.filter = 'none';
+        }
+
+        // Dividir texto en líneas -> unidades (línea, palabra o carácter)
+        textHost.innerHTML = '';
+        const lines = phrase.split('\n');
+        const unitObjs = [];
+        let unitCounter = 0;
+
+        const isChroma = D.effect === 'chroma';
+        const isShine = D.effect === 'shine';
+        const isNeon = D.effect === 'neon';
+        const isWipe = D.effect === 'wipe';
+        const isScramble = D.effect === 'scramble';
+        const isType = D.effect === 'type';
+
+        const makeUnit = (txt) => {
+          const seed = unitCounter++;
+          const span = document.createElement('span');
+          span.style.display = 'inline-block';
+          span.style.transformOrigin = ORIGINS[D.origin] || '50% 50%';
+          span.style.willChange = 'transform, filter, opacity';
+          span.textContent = txt;
+          unitObjs.push({ span, text: txt, seed });
+          if (D.clip) {
+            const mask = document.createElement('span');
+            mask.style.cssText = 'display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:0.15em;margin-bottom:-0.15em;';
+            mask.appendChild(span);
+            return mask;
+          }
+          return span;
+        };
+
+        lines.forEach((line) => {
+          const lineDiv = document.createElement('div');
+          lineDiv.style.cssText = 'display:block;white-space:pre-wrap;';
+          if (D.splitBy === 'line') {
+            lineDiv.appendChild(makeUnit(line));
+          } else {
+            const parts = line.split(/(\s+)/).filter((p) => p.length > 0);
+            parts.forEach((part) => {
+              if (/^\s+$/.test(part)) {
+                const sp = document.createElement('span');
+                sp.textContent = part;
+                lineDiv.appendChild(sp);
+              } else if (D.splitBy === 'character') {
+                const wordWrap = document.createElement('span');
+                wordWrap.style.cssText = 'display:inline-block;white-space:nowrap;';
+                for (const ch of [...part]) wordWrap.appendChild(makeUnit(ch));
+                lineDiv.appendChild(wordWrap);
+              } else {
+                lineDiv.appendChild(makeUnit(part));
+              }
+            });
+          }
+          textHost.appendChild(lineDiv);
+        });
+
+        const total = unitObjs.length;
+        const easeCss = EASINGS[D.easing] || EASINGS.smooth;
+
+        // Estado inicial ("hidden") exacto por unidad
+        unitObjs.forEach((u) => {
+          u.ord = orderIdx(u.seed, total, D.order);
+          const jitter = (k) => (hash01(u.seed * 3 + k) - 0.5) * 2;
+          const x = D.x + (D.chaos && !D.clip ? jitter(1) * D.chaos * 240 : 0);
+          const yVal = D.clip ? `${D.y}%` : `${D.y + (D.chaos ? jitter(2) * D.chaos * 200 : 0)}px`;
+          const rot = D.rotate + (D.chaos ? jitter(3) * D.chaos * 160 : 0);
+
+          u.span.style.transition = 'none';
+          u.span.style.opacity = String(D.opacity);
+          u.span.style.transform = `perspective(800px) translate3d(${x}px, ${yVal}, ${D.z}px) scale(${D.scale}) scaleX(${D.scaleX}) scaleY(${D.scaleY}) rotate(${rot}deg) rotateX(${D.rotateX}deg) rotateY(${D.rotateY}deg) skewX(${D.skewX}deg)`;
+          if (D.blur || isShine || isNeon) {
+            u.span.style.filter = filterStr(D.blur, isShine ? D.amount : 1, isNeon ? D.amount : 0);
+          }
+          if (isChroma) u.span.style.textShadow = chromaStr(D.amount, 0.9);
+          if (isWipe) u.span.style.clipPath = wipePoly(false, D.amount);
+          if (isType) u.span.style.visibility = 'hidden';
+        });
+
+        // Forzar reflow y lanzar estado final ("visible")
+        void textHost.offsetWidth;
+        requestAnimationFrame(() => {
+          unitObjs.forEach((u) => {
+            const delayMs = Math.round(u.ord * D.stagger * 1000);
+            const durMs = Math.max(10, Math.round(D.duration * 1000));
+            u.span.style.transition = `transform ${durMs}ms ${easeCss} ${delayMs}ms, opacity ${durMs}ms ${easeCss} ${delayMs}ms, filter ${durMs}ms ${easeCss} ${delayMs}ms, text-shadow ${durMs}ms ${easeCss} ${delayMs}ms, clip-path ${durMs}ms ${easeCss} ${delayMs}ms`;
+            u.span.style.opacity = '1';
+            u.span.style.transform = 'perspective(800px) translate3d(0px, 0px, 0px) scale(1) scaleX(1) scaleY(1) rotate(0deg) rotateX(0deg) rotateY(0deg) skewX(0deg)';
+            if (D.blur || isShine || isNeon) u.span.style.filter = filterStr(0, 1, 0);
+            if (isChroma) u.span.style.textShadow = chromaStr(0, 0);
+            if (isWipe) u.span.style.clipPath = wipePoly(true, D.amount);
+          });
+        });
+
+        // Bucle rAF para Scramble, Type y SVG Liquid/Dissolve/Melt
+        if (isScramble || isType || useDistort) {
+          const t0 = performance.now();
+          const totalDur = D.duration + D.stagger * total;
+          const tick = () => {
+            const elapsed = (performance.now() - t0) / 1000;
+            if (useDistort) {
+              const p = Math.min(elapsed / Math.max(totalDur, 0.01), 1);
+              dispEl.setAttribute('scale', String((D.amount * ((1 - p) ** D.settle)).toFixed(2)));
+            }
+            if (isScramble || isType) {
+              unitObjs.forEach((u) => {
+                const revealAt = u.ord * D.stagger;
+                if (elapsed >= revealAt) {
+                  u.span.style.visibility = 'visible';
+                  if (u.span.textContent !== u.text) u.span.textContent = u.text;
+                } else if (isType) {
+                  u.span.style.visibility = 'hidden';
+                } else {
+                  const r = Math.floor(elapsed / 0.045) + u.ord;
+                  u.span.textContent = SCRAMBLE_CHARS[Math.floor(hash01(r) * SCRAMBLE_CHARS.length)];
+                }
+              });
+            }
+            if (elapsed < totalDur + 0.15) raf = requestAnimationFrame(tick);
+            else if (useDistort) dispEl.setAttribute('scale', '0');
+          };
+          raf = requestAnimationFrame(tick);
+        }
       }
 
-      const btns = [];
-      let autoId = 0;
       const startAuto = () => {
         clearInterval(autoId);
         if (!autoPlay) return;
-        autoId = setInterval(() => {
-          const next = PRESETS[(PRESETS.indexOf(current) + 1) % PRESETS.length];
-          btns.forEach((b) => b.classList.toggle('active', b.textContent === next));
-          runPreset(next);
-        }, 2800);
+        autoId = setInterval(() => runPreset(currentIdx + 1), 2400);
       };
 
       if (extraControls) {
         const inp = document.createElement('input');
-        inp.type = 'text'; inp.value = phrase; inp.maxLength = 34;
-        inp.style.cssText = 'width:100%;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
-        inp.addEventListener('input', () => { phrase = inp.value || 'FRANXU · MAKE IT EASY'; runPreset(current); });
+        inp.type = 'text';
+        inp.value = phrase.replace(/\n/g, ' / ');
+        inp.placeholder = 'Escribe tu frase (usa / para salto de línea)';
+        inp.style.cssText = 'width:100%;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.6);color:#f8fafc;font-size:11.5px;outline:none;';
+        inp.oninput = () => {
+          const raw = inp.value.trim();
+          phrase = raw ? raw.replace(/\s*\/\s*/g, '\n') : 'Text animations that\nyou’re gonna remember.';
+          runPreset(currentIdx);
+        };
         extraControls.appendChild(inp);
 
-        const autoBtn = document.createElement('button');
-        autoBtn.textContent = '▶ Auto-Play: ON';
-        autoBtn.onclick = () => { autoPlay = !autoPlay; autoBtn.textContent = autoPlay ? '▶ Auto-Play: ON' : '⏸ Auto-Play: OFF'; startAuto(); };
-        extraControls.appendChild(autoBtn);
-
-        PRESETS.forEach((p, idx) => {
-          const b = document.createElement('button');
-          b.textContent = p;
-          if (idx === 0) b.classList.add('active');
-          b.onclick = () => {
-            autoPlay = false; autoBtn.textContent = '⏸ Auto-Play: OFF'; clearInterval(autoId);
-            btns.forEach((x) => x.classList.remove('active')); b.classList.add('active');
-            runPreset(p);
-          };
-          extraControls.appendChild(b);
-          btns.push(b);
+        // Selector desplegable con los 37 presets por nombre
+        selectEl = document.createElement('select');
+        selectEl.style.cssText = 'width:100%;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:#0f172a;color:#f8fafc;font-size:11.5px;outline:none;cursor:pointer;';
+        PRESETS.forEach((k, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = `${String(i + 1).padStart(2, '0')} · ${cap(k)}`;
+          selectEl.appendChild(opt);
         });
+        selectEl.onchange = () => {
+          autoPlay = false;
+          if (autoBtnEl) autoBtnEl.textContent = '⏸ Auto-Play: OFF';
+          clearInterval(autoId);
+          runPreset(Number(selectEl.value));
+        };
+        extraControls.appendChild(selectEl);
+
+        const prevB = document.createElement('button');
+        prevB.textContent = '‹ Anterior';
+        prevB.onclick = () => { autoPlay = false; if (autoBtnEl) autoBtnEl.textContent = '⏸ Auto-Play: OFF'; clearInterval(autoId); runPreset(currentIdx - 1); };
+        const nextB = document.createElement('button');
+        nextB.textContent = 'Siguiente ›';
+        nextB.onclick = () => { autoPlay = false; if (autoBtnEl) autoBtnEl.textContent = '⏸ Auto-Play: OFF'; clearInterval(autoId); runPreset(currentIdx + 1); };
+        const repB = document.createElement('button');
+        repB.textContent = '↻ Repetir';
+        repB.onclick = () => runPreset(currentIdx);
+        autoBtnEl = document.createElement('button');
+        autoBtnEl.textContent = '▶ Auto-Play: ON';
+        autoBtnEl.onclick = () => {
+          autoPlay = !autoPlay;
+          autoBtnEl.textContent = autoPlay ? '▶ Auto-Play: ON' : '⏸ Auto-Play: OFF';
+          startAuto();
+        };
+        extraControls.append(prevB, nextB, repB, autoBtnEl);
       }
 
-      runPreset('Transform');
+      const onKey = (e) => {
+        if (document.activeElement?.tagName === 'INPUT') return;
+        if (e.key === 'ArrowRight') { autoPlay = false; if (autoBtnEl) autoBtnEl.textContent = '⏸ Auto-Play: OFF'; clearInterval(autoId); runPreset(currentIdx + 1); }
+        else if (e.key === 'ArrowLeft') { autoPlay = false; if (autoBtnEl) autoBtnEl.textContent = '⏸ Auto-Play: OFF'; clearInterval(autoId); runPreset(currentIdx - 1); }
+      };
+      addEventListener('keydown', onKey);
+
+      runPreset(0);
       startAuto();
-      return () => { clearInterval(autoId); clearTimeout(timer); cancelAnimationFrame(raf); wrap.remove(); };
+      return () => {
+        clearInterval(autoId);
+        cancelAnimationFrame(raf);
+        removeEventListener('keydown', onKey);
+        wrap.remove();
+      };
     },
   },
 

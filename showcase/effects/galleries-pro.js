@@ -46,7 +46,7 @@ export const GALLERIES_PRO_EFFECTS = [
     category: 'scroll',
     catLabel: 'Galería · Acordeón 3D 1:1',
     desc: 'Port 1:1 de Alloy Accordion Gallery: acordeón de imágenes expandibles con inclinación 3D simétrica en paneles laterales, tinte índigo en reposo, parallax drift al cursor y apertura frontal al clic.',
-    mount({ stage }) {
+    mount({ stage, extraControls }) {
       const PANELS = [
         { title: 'Jupiter', img: LANDSCAPE_PHOTOS[0] },
         { title: 'Ridgeline', img: LANDSCAPE_PHOTOS[1] },
@@ -57,20 +57,23 @@ export const GALLERIES_PRO_EFFECTS = [
 
       let activeIdx = 0;
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#fcfcff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(20px,3.2vh,34px);padding:24px clamp(16px,3.5vw,44px);overflow:hidden;user-select:none;';
+      wrap.style.cssText = 'position:absolute;inset:0;background:#070910;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(20px,3.2vh,34px);padding:24px clamp(16px,3.5vw,44px);overflow:hidden;user-select:none;transition:background 0.35s ease;';
 
       // Resplandor ambiental lavanda suave que acompaña al panel activo
       const glow = document.createElement('div');
-      glow.style.cssText = 'position:absolute;width:44vw;height:44vw;max-width:560px;max-height:560px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,0.22) 0%,rgba(167,139,250,0.08) 45%,transparent 72%);filter:blur(36px);pointer-events:none;top:54%;left:20%;transform:translate(-50%,-50%);transition:left 0.85s cubic-bezier(0.22,1,0.36,1);';
+      glow.style.cssText = 'position:absolute;width:44vw;height:44vw;max-width:560px;max-height:560px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,0.28) 0%,rgba(167,139,250,0.09) 45%,transparent 72%);filter:blur(40px);pointer-events:none;top:54%;left:20%;transform:translate(-50%,-50%);transition:left 0.85s cubic-bezier(0.22,1,0.36,1);';
       wrap.appendChild(glow);
 
       // Cabecera editorial serif
       const header = document.createElement('div');
       header.style.cssText = 'position:relative;z-index:2;text-align:center;pointer-events:none;';
-      header.innerHTML = `
-        <h2 style="font-family:'Georgia','Times New Roman',serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;color:#141418;letter-spacing:-0.025em;line-height:1.05;margin:0;">Accordion Gallery</h2>
-        <p style="font-family:Inter,system-ui,sans-serif;font-size:clamp(12px,1.1vw,14px);color:#64748b;margin:8px 0 0;">Expanding image accordion with 3D tilt, parallax drift and smooth motion.</p>
-      `;
+      const titleEl = document.createElement('h2');
+      titleEl.textContent = 'Accordion Gallery';
+      titleEl.style.cssText = 'font-family:"Georgia","Times New Roman",serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;color:#f8fafc;letter-spacing:-0.025em;line-height:1.05;margin:0;transition:color 0.3s ease;';
+      const subEl = document.createElement('p');
+      subEl.textContent = 'Expanding image accordion with 3D tilt, parallax drift and smooth motion.';
+      subEl.style.cssText = 'font-family:Inter,system-ui,sans-serif;font-size:clamp(12px,1.1vw,14px);color:#94a3b8;margin:8px 0 0;transition:color 0.3s ease;';
+      header.append(titleEl, subEl);
       wrap.appendChild(header);
 
       // Fila 3D con perspectiva
@@ -193,6 +196,26 @@ export const GALLERIES_PRO_EFFECTS = [
         else if (!lbOpen && e.key === 'ArrowLeft') { activeIdx = (activeIdx - 1 + PANELS.length) % PANELS.length; sync(); }
       };
       addEventListener('keydown', onKey);
+
+      if (extraControls) {
+        [
+          { n: 'Modo Oscuro', bg: '#070910', title: '#f8fafc', sub: '#94a3b8', glowBg: 'radial-gradient(circle,rgba(139,92,246,0.28) 0%,rgba(167,139,250,0.09) 45%,transparent 72%)' },
+          { n: 'Modo Claro', bg: '#fcfcff', title: '#141418', sub: '#64748b', glowBg: 'radial-gradient(circle,rgba(139,92,246,0.22) 0%,rgba(167,139,250,0.08) 45%,transparent 72%)' },
+        ].forEach((m, idx) => {
+          const b = document.createElement('button');
+          b.textContent = m.n;
+          if (idx === 0) b.classList.add('active');
+          b.onclick = () => {
+            wrap.style.background = m.bg;
+            titleEl.style.color = m.title;
+            subEl.style.color = m.sub;
+            glow.style.background = m.glowBg;
+            extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+      }
 
       wrap.append(row, lightbox);
       stage.appendChild(wrap);

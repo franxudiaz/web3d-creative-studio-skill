@@ -757,21 +757,54 @@ export const TEXT_FX_PRO_EFFECTS = [
     },
   },
 
-  // 6. Animated ASCII Art (matriz ASCII reactiva con flicker + subida de imagen)
+  // 6. Animated ASCII Art (Port 1:1 exacto de Animated ASCII Generator: color real por buckets, distorsión orgánica al cursor, flicker vivo y titular amarillo)
   {
     id: 'animated-ascii-art',
     name: 'Animated ASCII Art',
     category: 'typography',
-    catLabel: 'Tipografía · ASCII Vivo',
-    desc: 'Convierte cualquier imagen o escena animada en arte ASCII de alto contraste en tiempo real con flicker configurable y subida de foto propia.',
+    catLabel: 'Tipografía · ASCII Vivo 1:1',
+    desc: 'Port 1:1 de Animated ASCII Generator: convierte fotos reales en una matriz ASCII viva a todo color con distorsión fluida al pasar el cursor, flicker orgánico y subida de imagen propia.',
     mount({ stage, createFullCanvas, extraControls }) {
       const canvas = createFullCanvas();
       const ctx = canvas.getContext('2d');
       const CHARS = ' .:-=+*#%@';
-      let cell = 11, flicker = 0.22;
-      let userImg = null;
+      const maxCharIdx = CHARS.length - 1;
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+      let charSize = 13;
+      let useSourceColor = true;
+      let flickerIntensity = 0.22;
+      let flickerSpeed = 1.0;
+      let contrast = 1.18;
+      let brightness = 1.08;
+      let distortSpread = 320;
+      let distortStrength = 1.55;
+      let distortSoftness = 0.6;
+      let pointerSmoothing = 0.16;
+
+      const PHOTO_LIST = [LANDSCAPE_PHOTOS[6], LANDSCAPE_PHOTOS[1], LANDSCAPE_PHOTOS[5], LANDSCAPE_PHOTOS[8], LANDSCAPE_PHOTOS[3], LANDSCAPE_PHOTOS[0]];
+      let photoIdx = 0;
+      let activeImg = null;
+      const loadPhoto = (url) => {
+        const im = new Image();
+        im.onload = () => { activeImg = im; };
+        im.src = url;
+      };
+      loadPhoto(PHOTO_LIST[photoIdx]);
+
+      // Titular amarillo editorial superpuesto como en el vídeo original (toggleable)
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:4;text-align:center;padding:24px;';
+      overlay.innerHTML = `
+        <div style="font-family:Impact,'Arial Narrow','Inter',sans-serif;font-weight:900;font-size:clamp(40px,7.2vw,108px);line-height:0.94;letter-spacing:-0.015em;color:#E9C200;text-transform:uppercase;text-shadow:0 8px 34px rgba(0,0,0,0.72);">
+          ANIMATED<br/>ASCII GENERATOR
+        </div>
+      `;
+      stage.appendChild(overlay);
+
       const off = document.createElement('canvas');
-      const octx = off.getContext('2d');
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      const colorBuckets = new Map();
 
       const fileInput = document.createElement('input');
       fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
@@ -780,67 +813,206 @@ export const TEXT_FX_PRO_EFFECTS = [
         const f = e.target.files?.[0]; if (!f) return;
         const url = URL.createObjectURL(f);
         const im = new Image();
-        im.onload = () => { userImg = im; URL.revokeObjectURL(url); };
+        im.onload = () => { activeImg = im; URL.revokeObjectURL(url); };
         im.src = url;
       };
 
+      const ptrTarget = { x: innerWidth * 0.5, y: innerHeight * 0.5, active: false };
+      const ptrCur = { x: innerWidth * 0.5, y: innerHeight * 0.5, influence: 0 };
+      const onMove = (e) => { ptrTarget.x = e.clientX; ptrTarget.y = e.clientY; ptrTarget.active = true; };
+      const onLeave = () => { ptrTarget.active = false; };
+      addEventListener('mousemove', onMove, { passive: true });
+      document.addEventListener('mouseleave', onLeave);
+
+      let w = innerWidth, h = innerHeight, dpr = 1;
       const resize = () => {
-        const dpr = Math.min(devicePixelRatio || 1, 2);
-        canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        w = Math.max(1, innerWidth);
+        h = Math.max(1, innerHeight);
+        dpr = Math.max(1, Math.min(1.5, devicePixelRatio || 1));
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
       };
-      resize(); addEventListener('resize', resize);
+      resize();
+      addEventListener('resize', resize);
 
       if (extraControls) {
-        const up = document.createElement('button'); up.textContent = '🖼 Subir imagen'; up.onclick = () => fileInput.click();
-        const rst = document.createElement('button'); rst.textContent = '↺ Esfera 3D'; rst.onclick = () => { userImg = null; };
-        extraControls.append(up, rst);
+        const nextBtn = document.createElement('button');
+        nextBtn.textContent = '↻ Otra foto';
+        nextBtn.onclick = () => { photoIdx = (photoIdx + 1) % PHOTO_LIST.length; loadPhoto(PHOTO_LIST[photoIdx]); };
+
+        const upBtn = document.createElement('button');
+        upBtn.textContent = '🖼 Subir imagen';
+        upBtn.onclick = () => fileInput.click();
+
+        const colBtn = document.createElement('button');
+        colBtn.textContent = '🎨 Color Foto';
+        colBtn.classList.add('active');
+        colBtn.onclick = () => {
+          useSourceColor = !useSourceColor;
+          colBtn.textContent = useSourceColor ? '🎨 Color Foto' : '🟡 Monocromo';
+          colBtn.classList.toggle('active', useSourceColor);
+        };
+
+        let showTitle = true;
+        const ttlBtn = document.createElement('button');
+        ttlBtn.textContent = '✦ Título: ON';
+        ttlBtn.classList.add('active');
+        ttlBtn.onclick = () => {
+          showTitle = !showTitle;
+          overlay.style.opacity = showTitle ? '1' : '0';
+          ttlBtn.textContent = showTitle ? '✦ Título: ON' : '✦ Título: OFF';
+          ttlBtn.classList.toggle('active', showTitle);
+        };
+        extraControls.append(nextBtn, upBtn, colBtn, ttlBtn);
       }
 
-      let raf = 0, t = 0;
-      const loop = () => {
-        t += 0.03;
-        const cols = Math.max(24, Math.floor(innerWidth / cell));
-        const rows = Math.max(16, Math.floor(innerHeight / cell));
-        if (off.width !== cols || off.height !== rows) { off.width = cols; off.height = rows; }
+      let raf = 0, lastNow = 0;
+      const loop = (now) => {
+        raf = requestAnimationFrame(loop);
+        const dt = lastNow > 0 ? clamp((now - lastNow) / 1000, 1 / 120, 0.1) : 1 / 30;
+        lastNow = now;
 
-        octx.fillStyle = '#000'; octx.fillRect(0, 0, cols, rows);
-        if (userImg) {
-          const s = Math.max(cols / userImg.naturalWidth, rows / userImg.naturalHeight);
-          const w = userImg.naturalWidth * s, h = userImg.naturalHeight * s;
-          octx.drawImage(userImg, (cols - w) / 2, (rows - h) / 2, w, h);
-        } else {
-          // Esfera iluminada animada + texto FRANXU
-          const cx = cols * 0.5 + Math.cos(t) * cols * 0.08;
-          const cy = rows * 0.5 + Math.sin(t * 0.8) * rows * 0.08;
-          const r = Math.min(cols, rows) * 0.36;
-          const g = octx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.08, cx, cy, r);
-          g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#64748b'); g.addColorStop(1, '#000000');
-          octx.fillStyle = g; octx.beginPath(); octx.arc(cx, cy, r, 0, Math.PI * 2); octx.fill();
+        const cellW = Math.max(1, charSize * 0.62);
+        const cellH = Math.max(1, charSize);
+        const cols = Math.max(1, Math.floor(w / cellW));
+        const rows = Math.max(1, Math.floor(h / cellH));
+
+        if (off.width !== cols || off.height !== rows) {
+          off.width = cols;
+          off.height = rows;
         }
+
+        // Muestrear imagen real (cover-crop) o patrón de ondas si aún carga
+        if (activeImg && activeImg.naturalWidth > 0) {
+          const iw = activeImg.naturalWidth, ih = activeImg.naturalHeight;
+          const ia = iw / ih, ca = cols / rows;
+          let sx = 0, sy = 0, sw = iw, sh = ih;
+          if (ia > ca) { sw = ih * ca; sx = (iw - sw) * 0.5; }
+          else if (ia < ca) { sh = iw / ca; sy = (ih - sh) * 0.5; }
+          octx.drawImage(activeImg, sx, sy, sw, sh, 0, 0, cols, rows);
+        } else {
+          const tt = now * 0.001 * flickerSpeed;
+          const imgData = octx.createImageData(cols, rows);
+          for (let i = 0; i < cols * rows; i++) {
+            const cx = i % cols, cy = Math.floor(i / cols);
+            const v = 0.5 + 0.5 * Math.sin(cx * 0.31 + cy * 0.21 + tt * 0.85 + Math.sin((cx + cy) * 0.07 + tt));
+            const b = Math.round(v * 255);
+            const p4 = i * 4;
+            imgData.data[p4] = b * 0.7; imgData.data[p4 + 1] = b * 0.55; imgData.data[p4 + 2] = b; imgData.data[p4 + 3] = 255;
+          }
+          octx.putImageData(imgData, 0, 0);
+        }
+
         const data = octx.getImageData(0, 0, cols, rows).data;
 
-        ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, innerWidth, innerHeight);
-        ctx.font = `700 ${cell}px "JetBrains Mono", monospace`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#07070c';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.font = `700 ${charSize}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
 
-        for (let y = 0; y < rows; y++) {
-          for (let x = 0; x < cols; x++) {
-            const idx = (y * cols + x) * 4;
-            let lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
-            if (lum < 0.04) continue;
-            if (Math.random() < flicker * 0.12) lum = Math.min(1, lum + (Math.random() - 0.5) * 0.35);
-            const ch = CHARS[Math.min(CHARS.length - 1, Math.floor(lum * CHARS.length))];
-            ctx.fillStyle = userImg
-              ? `rgb(${data[idx]},${data[idx + 1]},${data[idx + 2]})`
-              : `rgba(${Math.round(52 + lum * 200)}, ${Math.round(211 + lum * 44)}, ${Math.round(153 + lum * 90)}, ${0.35 + lum * 0.65})`;
-            ctx.fillText(ch, (x + 0.5) * cell, (y + 0.5) * cell);
+        // Suavizado del cursor y parámetros exactos de distorsión radial + remolino sinusoidal
+        const smoothPos = 1 - (1 - pointerSmoothing) ** (dt * 60);
+        const smoothInf = 1 - (1 - pointerSmoothing * 0.8) ** (dt * 60);
+        ptrCur.influence += ((ptrTarget.active ? 1 : 0) - ptrCur.influence) * smoothInf;
+        ptrCur.x += (ptrTarget.x - ptrCur.x) * smoothPos;
+        ptrCur.y += (ptrTarget.y - ptrCur.y) * smoothPos;
+
+        const spread = Math.max(cellW * 2, distortSpread);
+        const spreadSq = spread * spread;
+        const strength = distortStrength * ptrCur.influence;
+        const hasDistort = strength > 0.002;
+        const innerCut = Math.max(0, 1 - distortSoftness);
+        const invRange = 1 / Math.max(1e-4, 1 - innerCut);
+        const gaussK = 1 / (0.35 + distortSoftness * 0.65);
+
+        const tSec = now * 0.001 * flickerSpeed;
+        const px = ptrCur.x, py = ptrCur.y;
+
+        if (useSourceColor) colorBuckets.forEach((arr) => { arr.length = 0; });
+        else ctx.fillStyle = '#E9C200';
+
+        for (let r = 0; r < rows; r++) {
+          const baseY = r * cellH;
+          for (let c = 0; c < cols; c++) {
+            const p4 = (r * cols + c) * 4;
+            const cr = data[p4], cg = data[p4 + 1], cb = data[p4 + 2];
+            let lum = (0.2126 * cr + 0.7152 * cg + 0.0722 * cb) / 255;
+            lum = clamp(((lum - 0.5) * contrast + 0.5) * brightness, 0, 1);
+
+            const baseX = c * cellW;
+            let drawX = baseX, drawY = baseY;
+
+            if (hasDistort) {
+              const dx = baseX + cellW * 0.5 - px;
+              const dy = baseY + cellH * 0.5 - py;
+              const dSq = dx * dx + dy * dy;
+              if (dSq < spreadSq) {
+                const dist = Math.sqrt(dSq);
+                const nr = dist / spread;
+                const ss = clamp((nr - innerCut) * invRange, 0, 1);
+                const fade = 1 - ss * ss * (3 - 2 * ss);
+                const gd = nr * gaussK;
+                const f = fade * Math.exp(-(gd * gd));
+                const ux = dist > 1e-4 ? dx / dist : 0;
+                const uy = dist > 1e-4 ? dy / dist : 0;
+                const push = f * strength * cellW * 1.15;
+                const swirl = Math.sin(tSec * 1.2 + c * 0.16 - r * 0.14) * f * strength;
+                drawX += ux * push - uy * swirl * cellW * 0.4;
+                drawY += uy * push + ux * swirl * cellH * 0.4;
+              }
+            }
+
+            // Onda de luminancia + micro-flicker orgánico
+            const wave = Math.sin(tSec * 0.9 + c * 0.37 + r * 0.23) * 0.5 + 0.5;
+            lum = clamp(lum + (wave - 0.5) * 0.14 * flickerIntensity, 0, 1);
+            const hVal = Math.sin((c + 1) * 12.9898 + (r + 1) * 78.233 + tSec * 3.11) * 43758.5453;
+            const noise = hVal - Math.floor(hVal);
+            lum = clamp(lum + (noise - 0.5) * 0.09 * flickerIntensity, 0, 1);
+
+            let ci = Math.floor(lum * maxCharIdx);
+            if (Math.random() < flickerIntensity * 0.015) ci = clamp(ci + (noise > 0.5 ? 1 : -1), 0, maxCharIdx);
+            const ch = CHARS[ci] || ' ';
+            if (ch === ' ') continue;
+
+            if (useSourceColor) {
+              const gain = 1 + (wave - 0.5) * 0.12 * flickerIntensity;
+              // Realce sutil de tonos oscuros para que la matriz ASCII nunca quede vacía
+              const qr = Math.round(clamp(Math.round(cr * gain + 26), 0, 255) / 32) * 32;
+              const qg = Math.round(clamp(Math.round(cg * gain + 22), 0, 255) / 32) * 32;
+              const qb = Math.round(clamp(Math.round(cb * gain + 44), 0, 255) / 32) * 32;
+              const key = `${qr},${qg},${qb}`;
+              let bucket = colorBuckets.get(key);
+              if (!bucket) { bucket = []; colorBuckets.set(key, bucket); }
+              bucket.push(ch, drawX, drawY);
+            } else {
+              ctx.fillText(ch, drawX, drawY);
+            }
           }
         }
-        raf = requestAnimationFrame(loop);
+
+        if (useSourceColor) {
+          colorBuckets.forEach((arr, key) => {
+            if (arr.length === 0) return;
+            ctx.fillStyle = `rgb(${key})`;
+            for (let i = 0; i < arr.length; i += 3) {
+              ctx.fillText(arr[i], arr[i + 1], arr[i + 2]);
+            }
+          });
+        }
       };
-      loop();
-      return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); fileInput.remove(); };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('resize', resize);
+        removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseleave', onLeave);
+        overlay.remove();
+        fileInput.remove();
+      };
     },
   },
 

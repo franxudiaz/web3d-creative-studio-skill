@@ -91,7 +91,6 @@
 | `interactive-particle-text` | Interactive Particle Text Pro | typography | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L415-L505` |
 | `animated-ascii-art` | Animated ASCII Art | typography | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L507-L592` |
 | `hyperspace-starfield-2d` | Hyperspace Starfield 2D | backgrounds | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L594-L645` |
-| `bg-pattern-studio` | Background Pattern Studio | backgrounds | Ultra-Low | Native | `showcase/effects/text-fx-pro.js#L647-L685` |
 | `condensation-glass-webgl` | Condensation Glass (Wipe & Drops) | cursors | Low | Touch Ready (Lite) | `showcase/effects/text-fx-pro.js#L687-L819` |
 | `depthfx-parallax` | DepthFX 3D Parallax | backgrounds | Ultra-Low | Native | `showcase/effects/text-fx-pro.js#L821-L862` |
 | `alloy-accordion` | Alloy Accordion (Editorial) | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L43-L96` |

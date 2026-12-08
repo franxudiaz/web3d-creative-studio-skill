@@ -1069,47 +1069,7 @@ export const TEXT_FX_PRO_EFFECTS = [
     },
   },
 
-  // 8. Background Pattern Studio (Patrones geométricos con máscara radial)
-  {
-    id: 'bg-pattern-studio',
-    name: 'Background Pattern Studio',
-    category: 'backgrounds',
-    catLabel: 'Fondo · Patrones CSS/SVG',
-    desc: 'Generador de fondos arquitectónicos ultraligeros (Grid, Dots, Cross, Diagonal, Hexagons, Architect, Checkerboard) con máscara radial suave y 0% GPU.',
-    mount({ stage, extraControls }) {
-      const PATTERNS = [
-        { n: 'Grid', css: 'linear-gradient(rgba(148,163,184,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.22) 1px, transparent 1px)', size: '36px 36px' },
-        { n: 'Dots', css: 'radial-gradient(rgba(52,211,153,0.45) 1.5px, transparent 1.5px)', size: '24px 24px' },
-        { n: 'Cross', css: 'radial-gradient(circle, rgba(248,250,252,0.35) 1.2px, transparent 1.2px), linear-gradient(90deg, transparent 49%, rgba(148,163,184,0.16) 50%, transparent 51%), linear-gradient(transparent 49%, rgba(148,163,184,0.16) 50%, transparent 51%)', size: '32px 32px' },
-        { n: 'Diagonal', css: 'repeating-linear-gradient(45deg, rgba(148,163,184,0.16) 0 1px, transparent 1px 18px)', size: 'auto' },
-        { n: 'Architect', css: 'linear-gradient(rgba(56,189,248,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.22) 1px, transparent 1px), linear-gradient(rgba(56,189,248,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.08) 1px, transparent 1px)', size: '100px 100px, 100px 100px, 20px 20px, 20px 20px' },
-        { n: 'Checker', css: 'conic-gradient(rgba(255,255,255,0.08) 90deg, transparent 90deg 180deg, rgba(255,255,255,0.08) 180deg 270deg, transparent 270deg)', size: '44px 44px' },
-      ];
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;inset:0;background:#05070b;display:flex;align-items:center;justify-content:center;';
-      const layer = document.createElement('div');
-      layer.style.cssText = 'position:absolute;inset:0;mask-image:radial-gradient(ellipse 68% 64% at 50% 50%, #000 35%, transparent 100%);-webkit-mask-image:radial-gradient(ellipse 68% 64% at 50% 50%, #000 35%, transparent 100%);transition:all 0.25s ease;';
-      const center = document.createElement('div');
-      center.className = 'center-demo no-pointer';
-      center.innerHTML = `<h1 class="demo-h1">PATTERN STUDIO</h1><p class="demo-sub">Patrones arquitectónicos 0% GPU con máscara radial</p>`;
-      wrap.append(layer, center);
-      stage.appendChild(wrap);
-
-      const apply = (p) => { layer.style.backgroundImage = p.css; layer.style.backgroundSize = p.size; };
-      apply(PATTERNS[0]);
-
-      if (extraControls) {
-        PATTERNS.forEach((p, idx) => {
-          const b = document.createElement('button'); b.textContent = p.n; if (idx === 0) b.classList.add('active');
-          b.onclick = () => { apply(p); extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active')); b.classList.add('active'); };
-          extraControls.appendChild(b);
-        });
-      }
-      return () => { wrap.remove(); };
-    },
-  },
-
-  // 9. Condensation Glass (1:1 Cristal empañado realista con blur profundo + 1600 micro-gotas refractivas + borrado limpio con el cursor y re-condensación)
+  // 8. Condensation Glass (1:1 Cristal empañado realista con blur profundo + 1600 micro-gotas refractivas + borrado limpio con el cursor y re-condensación)
   {
     id: 'condensation-glass-webgl',
     name: 'Condensation Glass (Wipe & Drops)',

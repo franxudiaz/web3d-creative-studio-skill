@@ -1091,26 +1091,6 @@
       ]
     },
     {
-      "id": "bg-pattern-studio",
-      "name": "Background Pattern Studio",
-      "category": "backgrounds",
-      "tech": "Patrones CSS/SVG",
-      "gpu": "ultra-low",
-      "mobile": "native",
-      "file": "showcase/effects/text-fx-pro.js",
-      "lines": "L647-L685",
-      "tags": [
-        "pattern",
-        "studio",
-        "background",
-        "backgrounds",
-        "fondo",
-        "patrones",
-        "css",
-        "svg"
-      ]
-    },
-    {
       "id": "condensation-glass-webgl",
       "name": "Condensation Glass (Wipe & Drops)",
       "category": "cursors",

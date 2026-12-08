@@ -28,7 +28,6 @@ export const TRANSITIONS_RINGS_EFFECTS = [
         void main(){
           float asp = u_res.x / max(1.0, u_res.y);
           vec2 uv = (vUv * 2.0 - 1.0) * vec2(asp, 1.0);
-          uv.x -= 0.14;
           uv *= 1.45;
           float t = 0.00038 * u_time, tc = 0.001 * u_click_time;
           float expl = pow(max(0.0, (1.0 - step(3.2, tc)) * tc), 0.6);
@@ -45,8 +44,8 @@ export const TRANSITIONS_RINGS_EFFECTS = [
           float progMask = mix(headMask * tailFade, 1.0, closeBlend);
           float angDist = min(abs(cwAngle - u_progress), 1.0 - abs(cwAngle - u_progress));
           float tipGlow = exp(-pow(angDist * 24.0, 2.0)) * 0.85 * (1.0 - closeBlend) * smoothstep(0.0, 0.05, u_progress);
-          vec2 pt = (u_pointer * 2.0 - 1.0) * vec2(asp, 1.0); pt.x -= 0.14; pt *= 1.45;
-          vec2 cl = (u_click * 2.0 - 1.0) * vec2(asp, 1.0); cl.x -= 0.14; cl *= 1.45;
+          vec2 pt = (u_pointer * 2.0 - 1.0) * vec2(asp, 1.0); pt *= 1.45;
+          vec2 cl = (u_click * 2.0 - 1.0) * vec2(asp, 1.0); cl *= 1.45;
           float ps = 0.0;
           for(int i=0;i<5;i++){
             float a = float(i)/5.0 * TWO_PI + 4.0 * t;
@@ -70,7 +69,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
       const loc=gl.getAttribLocation(prog,'a_pos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
       const uTime=gl.getUniformLocation(prog,'u_time'), uProg=gl.getUniformLocation(prog,'u_progress'), uClickT=gl.getUniformLocation(prog,'u_click_time'), uPtr=gl.getUniformLocation(prog,'u_pointer'), uClk=gl.getUniformLocation(prog,'u_click'), uRes=gl.getUniformLocation(prog,'u_res');
 
-      stage.insertAdjacentHTML('beforeend', `<div class="center-demo no-pointer"><div id="polarExactPct" style="font-size:34px;font-weight:800;letter-spacing:0.12em;color:#ecfdf5">0%</div><p class="demo-sub">Mueve el cursor cerca del anillo y haz clic para lanzar las 5 chispas orbitales</p></div>`);
+      stage.insertAdjacentHTML('beforeend', `<div class="no-pointer" style="position:absolute;inset:0;"><div id="polarExactPct" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;font-weight:800;letter-spacing:0.12em;color:#ecfdf5;font-variant-numeric:tabular-nums;">0%</div><p class="demo-sub" style="position:absolute;left:50%;bottom:132px;transform:translateX(-50%);width:min(90vw,520px);text-align:center;">Mueve el cursor cerca del anillo y haz clic para lanzar las 5 chispas orbitales</p></div>`);
       let p = 0, clickTime = 99999;
       const ptr = [0.55, 0.5], clk = [0.55, 0.5];
       const onMove = (e) => { ptr[0] = e.clientX / innerWidth; ptr[1] = 1 - e.clientY / innerHeight; };

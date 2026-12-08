@@ -1734,7 +1734,7 @@ export const GALLERIES_PRO_EFFECTS = [
         { title: 'Restored to Glory', meta: 'LIGHTING & GRADE · HOMIOT STUDIO', img: LANDSCAPE_PHOTOS[3] },
       ];
       const pairs = ITEMS.map((it) => ({ before: it.img, after: it.img }));
-      let activeIdx = 0, vertical = false, pos = 50, lightTheme = true;
+      let activeIdx = 0, vertical = false, pos = 50, lightTheme = false;
 
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:70px 24px 90px;transition:background 0.25s;';
@@ -1824,7 +1824,7 @@ export const GALLERIES_PRO_EFFECTS = [
       if (extraControls) {
         const mBtn = document.createElement('button'); mBtn.textContent = 'Modo: Horizontal';
         mBtn.onclick = () => { vertical = !vertical; mBtn.textContent = `Modo: ${vertical ? 'Vertical' : 'Horizontal'}`; syncPos(); };
-        const tBtn = document.createElement('button'); tBtn.textContent = 'Tema: Claro (Original)';
+        const tBtn = document.createElement('button'); tBtn.textContent = 'Tema: Oscuro';
         tBtn.onclick = () => { lightTheme = !lightTheme; tBtn.textContent = `Tema: ${lightTheme ? 'Claro (Original)' : 'Oscuro'}`; syncTheme(); renderItem(); };
         extraControls.append(mBtn, tBtn);
       }

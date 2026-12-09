@@ -1,15 +1,15 @@
 // Pack modular: 14 Botones & Micro-interacciones 1:1 (WebGL Torus, Canvas Particles, Tactical, Wave, Magnetic, Bloom, Shader, Fluid, NovaGlow, GlassBack, CamoLiquid, LiquidMetal Chrome, EyeGlow Iris & Newsletter Pulse)
 import { LANDSCAPE_PHOTOS } from './gallery-media.js';
 
-function createBtnStage(stage, badgeText, titleText, subText, bgCss = 'radial-gradient(circle at 50% 42%, #111827 0%, #05070b 72%)') {
+function createBtnStage(stage, badgeText, titleText, subText, bgCss = 'radial-gradient(circle at 50% 42%, #14151a 0%, #070709 72%)') {
   const wrap = document.createElement('div');
   wrap.style.cssText = `position:absolute;inset:0;background:${bgCss};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;overflow:hidden;user-select:none;font-family:Inter,system-ui,-apple-system,sans-serif;`;
   const head = document.createElement('div');
   head.style.cssText = 'text-align:center;pointer-events:none;z-index:2;';
   head.innerHTML = `
-    <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.22em;text-transform:uppercase;color:#34d399;margin-bottom:6px;">${badgeText}</div>
-    <h2 style="font-size:clamp(24px,3.6vw,40px);font-weight:800;letter-spacing:-0.03em;color:#f8fafc;margin:0;">${titleText}</h2>
-    <p style="font-size:12.5px;color:#94a3b8;margin:6px 0 0;">${subText}</p>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.22em;text-transform:uppercase;color:#a1a1aa;margin-bottom:6px;">${badgeText}</div>
+    <h2 style="font-size:clamp(24px,3.6vw,40px);font-weight:800;letter-spacing:-0.03em;color:#f4f3ef;margin:0;">${titleText}</h2>
+    <p style="font-size:12.5px;color:#8e9099;margin:6px 0 0;">${subText}</p>
   `;
   const slot = document.createElement('div');
   slot.style.cssText = 'position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:22px;';
@@ -19,45 +19,43 @@ function createBtnStage(stage, badgeText, titleText, subText, bgCss = 'radial-gr
 }
 
 export const BUTTONS_PRO_EFFECTS = [
-  // 1. Liquid Metal Orbit Button (WebGL Analytic Torus 1:1)
+  // 1. Liquid Metal Orbit Button (WebGL Analytic Torus + Animated Chrome Edge 1:1)
   {
     id: 'liquid-metal-orbit-btn',
     name: 'Liquid Metal Orbit Button (WebGL)',
     category: 'buttons',
     catLabel: 'Botón · WebGL Metal Líquido 1:1',
-    desc: 'Port 1:1 de LiquidMetalButton: anillo toroidal de cromo líquido analítico en WebGL alrededor de un medallón, tensión superficial hacia el cursor y onda viajera al soltar el clic.',
+    desc: 'Port 1:1 de LiquidMetalButton+: anillo toroidal de cromo líquido en WebGL alrededor del medallón, borde perimetral de mercurio animado con grosor fluido, estela especular reactiva al cursor y onda de liberación al soltar el clic.',
     mount({ stage, extraControls }) {
-      const { wrap, slot } = createBtnStage(
+      const { wrap, head, slot } = createBtnStage(
         stage,
-        'WEBGL ANALYTIC TORUS · CHROME',
+        'WEBGL ANALYTIC TORUS · LIQUID CHROME EDGE',
         'Liquid Metal Orbit Button',
-        'Acércate con el ratón para deformar el metal líquido y haz clic para lanzar la onda de liberación',
-        'radial-gradient(circle at 50% 45%, #161b26 0%, #07090f 75%)'
+        'Pasa el cursor para atraer el mercurio y la estela especular · Haz clic para lanzar la onda de liberación',
+        'radial-gradient(circle at 50% 45%, #161820 0%, #090a0e 76%)'
       );
+      slot.style.flexDirection = 'column';
+      slot.style.gap = '28px';
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.style.cssText = 'position:relative;display:inline-flex;align-items:center;gap:16px;padding:10px 30px 10px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:linear-gradient(155deg,rgba(255,255,255,0.1),rgba(18,22,30,0.85));backdrop-filter:blur(18px);color:#f8fafc;font-size:18px;font-weight:600;letter-spacing:-0.02em;cursor:pointer;box-shadow:0 20px 55px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,255,255,0.22);transition:transform 0.18s cubic-bezier(.2,.8,.2,1);';
+      const styleEl = document.createElement('style');
+      styleEl.textContent = `
+        .mo-orbit{appearance:none;-webkit-appearance:none;text-decoration:none;isolation:isolate;-webkit-tap-highlight-color:transparent;touch-action:manipulation;position:relative;display:inline-flex;width:max-content;min-height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;border-radius:100px;font-family:Inter,system-ui,-apple-system,sans-serif;}
+        .mo-orbit *{box-sizing:border-box;}
+        .mo-orbit .orb-face{isolation:isolate;display:flex;flex:1;min-width:0;align-items:center;justify-content:center;gap:14px;padding:8px 26px 8px 8px;position:relative;border-radius:100px;box-shadow:0 14px 30px -12px rgba(0,0,0,0.42);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);transform:translateY(0);transition:transform 180ms cubic-bezier(.2,.8,.2,1),filter 180ms ease;}
+        .mo-orbit[data-pressed=true] .orb-face{transform:translateY(1px) scale(.988);}
+        .mo-orbit .orb-medallion{width:62px;height:62px;flex-shrink:0;position:relative;display:grid;place-items:center;border-radius:50%;transform:scale(1);transition:transform 160ms cubic-bezier(.2,.8,.2,1);}
+        .mo-orbit[data-pressed=true] .orb-medallion{transform:scale(.975);}
+        .mo-orbit .orb-layer{position:absolute;inset:0;border-radius:inherit;pointer-events:none;}
+        .mo-orbit .orb-wake{opacity:0;transition:opacity 260ms ease;background:radial-gradient(ellipse 42% 120% at var(--orb-wake-x,50%) var(--orb-wake-y,50%),var(--orb-hover-core,rgba(240,249,255,.30)),var(--orb-hover-mid,rgba(167,203,255,.10)) 42%,transparent 76%);box-shadow:inset 0 0 16px var(--orb-hover-shadow,rgba(216,233,255,.10));}
+        .mo-orbit[data-active=true] .orb-wake{opacity:.72;}
+        .mo-orbit .orb-edge{padding:var(--orb-edge-top,3.2px) var(--orb-edge-right,3.2px) var(--orb-edge-bottom,3.2px) var(--orb-edge-left,3.2px);background:radial-gradient(ellipse at var(--orb-light-x,24%) var(--orb-light-y,14%),rgba(255,255,255,.88),transparent 38%),conic-gradient(from var(--orb-phase,-55deg) at var(--orb-pool-x,48%) var(--orb-pool-y,52%),#8995a6 0deg,#e6f0ff 21deg,#101621 42deg,#445268 56deg,#fff 68deg,#fff 80deg,#80b8ff 88deg,#181e2b 99deg,#cbd7e8 137deg,#69788e 163deg,#0a111b 183deg,#eff8ff 210deg,#fff 224deg,#f4b777 232deg,#283a54 242deg,#a6b6cc 275deg,#e9f3ff 300deg,#192434 327deg,#8995a6 360deg);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;}
+        .mo-orbit .orb-edge-glow{filter:blur(3.5px);opacity:.42;}
+        .mo-orbit .orb-edge-ridge{padding:.8px;background:conic-gradient(from var(--orb-counter,75deg),#fff 0deg,#d6e3f5 24deg,#0c1524 70deg,#fff 112deg,#80b8ff 131deg,#112034 166deg,#fff 205deg,#fff 239deg,#f4b777 252deg,#131c2d 284deg,#bacadd 334deg,#fff 360deg);opacity:1;}
+        .mo-orbit .orb-hover-edge{padding:var(--orb-edge-top,3.2px) var(--orb-edge-right,3.2px) var(--orb-edge-bottom,3.2px) var(--orb-edge-left,3.2px);background:radial-gradient(ellipse 64% 170% at var(--orb-wake-x,50%) var(--orb-wake-y,50%),var(--orb-hover-edge,rgba(255,255,255,.98)),transparent 56%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;opacity:0;transition:opacity 220ms ease;}
+        .mo-orbit[data-active=true] .orb-hover-edge{opacity:.76;}
+      `;
+      wrap.appendChild(styleEl);
 
-      const orbWrap = document.createElement('span');
-      orbWrap.style.cssText = 'position:relative;width:62px;height:62px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;';
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 160; canvas.height = 160;
-      canvas.style.cssText = 'position:absolute;inset:-9px;width:80px;height:80px;pointer-events:none;';
-
-      const med = document.createElement('span');
-      med.style.cssText = 'position:relative;z-index:2;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#4b5563,#1f242c 68%,#11141a);display:flex;align-items:center;justify-content:center;color:#f8fafc;box-shadow:inset 0 1px 2px rgba(255,255,255,0.35),0 6px 16px rgba(0,0,0,0.5);';
-      med.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1z"/></svg>';
-
-      orbWrap.append(canvas, med);
-      const lbl = document.createElement('span');
-      lbl.textContent = 'Launch Experience';
-      btn.append(orbWrap, lbl);
-      slot.appendChild(btn);
-
-      // WebGL 1:1 shader exacto del torus líquido
-      const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
       const vs = 'attribute vec2 position; varying vec2 uv; void main(){uv=position*.5+.5;gl_Position=vec4(position,0.,1.);}';
       const fs = `
         precision highp float;
@@ -109,38 +107,148 @@ export const BUTTONS_PRO_EFFECTS = [
         }
       `;
 
-      let prog = null, u = {};
-      if (gl) {
-        const cS = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
-        prog = gl.createProgram();
-        gl.attachShader(prog, cS(gl.VERTEX_SHADER, vs));
-        gl.attachShader(prog, cS(gl.FRAGMENT_SHADER, fs));
-        gl.linkProgram(prog);
-        gl.useProgram(prog);
-        const buf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-        const loc = gl.getAttribLocation(prog, 'position');
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        ['time', 'pixels', 'tube', 'flow', 'dispersion', 'glow', 'warmth', 'hover', 'hoverTone', 'hoverIntensity', 'press', 'response', 'release', 'pointer'].forEach((k) => {
-          u[k] = gl.getUniformLocation(prog, k);
-        });
+      let warmth = 0;
+      const instances = [];
+
+      function buildOrbitBtn(variant, labelText, uid) {
+        const isPearl = variant === 'pearl';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mo-orbit';
+        btn.style.color = isPearl ? '#262C34' : '#F6F8FC';
+        btn.style.setProperty('--orb-hover-core', isPearl ? 'rgba(24,36,58,.34)' : 'rgba(240,249,255,.30)');
+        btn.style.setProperty('--orb-hover-mid', isPearl ? 'rgba(66,96,138,.16)' : 'rgba(167,203,255,.10)');
+        btn.style.setProperty('--orb-hover-shadow', isPearl ? 'rgba(26,46,78,.18)' : 'rgba(216,233,255,.10)');
+        btn.style.setProperty('--orb-hover-edge', isPearl ? 'rgba(21,34,57,.96)' : 'rgba(255,255,255,.98)');
+
+        const gradId = `mo-chrome-${uid}`;
+        const defsSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        defsSvg.setAttribute('width', '0');
+        defsSvg.setAttribute('height', '0');
+        defsSvg.style.cssText = 'position:absolute;pointer-events:none;';
+        defsSvg.innerHTML = `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(45 .5 .5)"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="28%" stop-color="#7A879B"/><stop offset="43%" stop-color="#D7E4F5"/><stop offset="54%" stop-color="#FFFFFF"/><stop offset="65%" stop-color="#FFFFFF"/><stop offset="84%" stop-color="#7A879B"/><stop offset="100%" stop-color="#FFFFFF"/></linearGradient></defs>`;
+        const gradEl = defsSvg.querySelector('linearGradient');
+
+        const face = document.createElement('span');
+        face.className = 'orb-face';
+        face.style.background = isPearl ? 'rgba(246,249,252,.94)' : 'rgba(21,24,30,.92)';
+
+        const wake = document.createElement('span');
+        wake.className = 'orb-layer orb-wake';
+        const bevel = document.createElement('span');
+        bevel.className = 'orb-layer';
+        bevel.style.cssText = `opacity:.7;border:1px solid ${isPearl ? 'rgba(255,255,255,.92)' : 'rgba(234,241,255,.16)'};background:linear-gradient(145deg,rgba(255,255,255,.15),transparent 37%,rgba(255,255,255,.025) 70%,rgba(255,255,255,.09));box-shadow:inset 0 1px 2px rgba(255,255,255,.22),inset 0 -1px 3px rgba(0,0,0,.10);`;
+        const edgeGlow = document.createElement('span');
+        edgeGlow.className = 'orb-layer orb-edge orb-edge-glow';
+        const edgeMain = document.createElement('span');
+        edgeMain.className = 'orb-layer orb-edge';
+        const edgeRidge = document.createElement('span');
+        edgeRidge.className = 'orb-layer orb-edge orb-edge-ridge';
+        const hoverEdge = document.createElement('span');
+        hoverEdge.className = 'orb-layer orb-hover-edge';
+
+        const med = document.createElement('span');
+        med.className = 'orb-medallion';
+        const disc = document.createElement('span');
+        disc.style.cssText = 'position:absolute;inset:9.5%;border-radius:50%;background:linear-gradient(140deg,rgba(255,255,255,.12),transparent 48%,rgba(0,0,0,.18)),#353B43;box-shadow:inset 0 1px 3px rgba(255,255,255,.25),inset 0 -1px 3px rgba(0,0,0,.6),0 5px 8px -3px rgba(0,0,0,.38);';
+
+        const canvas = document.createElement('canvas');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(74 * dpr);
+        canvas.height = Math.round(74 * dpr);
+        canvas.style.cssText = 'position:absolute;top:-10%;left:-10%;width:120%;height:120%;pointer-events:none;';
+
+        const glyph = document.createElement('span');
+        glyph.style.cssText = 'position:relative;display:grid;place-items:center;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));';
+        glyph.innerHTML = `<svg width="25" height="25" viewBox="0 0 24 24" fill="none"><path d="M12 1.8C14.2 8.7 15.3 9.8 22.2 12 15.3 14.2 14.2 15.3 12 22.2 9.8 15.3 8.7 14.2 1.8 12 8.7 9.8 9.8 8.7 12 1.8Z" fill="url(#${gradId})"/></svg>`;
+
+        med.append(disc, canvas, glyph);
+
+        const lbl = document.createElement('span');
+        lbl.textContent = labelText;
+        lbl.style.cssText = 'font-size:19px;font-weight:500;letter-spacing:-0.025em;line-height:1.2em;position:relative;white-space:nowrap;';
+
+        face.append(wake, bevel, edgeGlow, edgeMain, edgeRidge, hoverEdge, med, lbl);
+        btn.append(defsSvg, face);
+        slot.appendChild(btn);
+
+        const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+        let u = {};
+        if (gl) {
+          const cS = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
+          const prog = gl.createProgram();
+          gl.attachShader(prog, cS(gl.VERTEX_SHADER, vs));
+          gl.attachShader(prog, cS(gl.FRAGMENT_SHADER, fs));
+          gl.linkProgram(prog);
+          gl.useProgram(prog);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(prog, 'position');
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+          ['time', 'pixels', 'tube', 'flow', 'dispersion', 'glow', 'warmth', 'hover', 'hoverTone', 'hoverIntensity', 'press', 'response', 'release', 'pointer'].forEach((k) => {
+            u[k] = gl.getUniformLocation(prog, k);
+          });
+        }
+
+        const st = {
+          hover: 0, hoverT: 0, press: 0, pressT: 0, release: 1,
+          x: -0.5, y: -0.5, tx: -0.5, ty: -0.5,
+          sx: 0.5, sy: 0.5, tsx: 0.5, tsy: 0.5,
+          phase: isPearl ? 2.6 : 1.4,
+        };
+
+        const updatePointer = (e) => {
+          const cb = canvas.getBoundingClientRect();
+          const px = ((e.clientX - cb.left) / Math.max(1, cb.width)) * 2 - 1;
+          const py = ((e.clientY - cb.top) / Math.max(1, cb.height)) * 2 - 1;
+          const len = Math.max(1, Math.hypot(px, py));
+          st.tx = px / len;
+          st.ty = py / len;
+          const fb = btn.getBoundingClientRect();
+          st.tsx = Math.min(1, Math.max(0, (e.clientX - fb.left) / Math.max(1, fb.width)));
+          st.tsy = Math.min(1, Math.max(0, (e.clientY - fb.top) / Math.max(1, fb.height)));
+        };
+
+        btn.onpointerenter = (e) => { st.hoverT = 1; btn.setAttribute('data-active', 'true'); updatePointer(e); };
+        btn.onpointermove = updatePointer;
+        btn.onpointerleave = () => { st.hoverT = 0; st.pressT = 0; btn.setAttribute('data-active', 'false'); btn.setAttribute('data-pressed', 'false'); };
+        btn.onpointerdown = (e) => { updatePointer(e); st.pressT = 1; btn.setAttribute('data-pressed', 'true'); };
+        btn.onpointerup = () => { st.pressT = 0; st.release = 0; btn.setAttribute('data-pressed', 'false'); };
+
+        instances.push({ btn, canvas, gl, u, st, gradEl, isPearl });
       }
 
-      let warmth = 0;
-      const st = { hover: 0, hoverT: 0, press: 0, pressT: 0, release: 1, px: 0.4, py: 0.4, tx: 0.4, ty: 0.4 };
-      btn.onpointerenter = () => { st.hoverT = 1; };
-      btn.onpointerleave = () => { st.hoverT = 0; st.pressT = 0; btn.style.transform = 'none'; };
-      btn.onpointermove = (e) => {
-        const r = orbWrap.getBoundingClientRect();
-        st.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-        st.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      buildOrbitBtn('obsidian', 'Make it flow', 'dark');
+      buildOrbitBtn('pearl', 'Make it flow', 'light');
+
+      let lightBg = false;
+      const applyBg = () => {
+        if (lightBg) {
+          wrap.style.background = '#e5e7ef';
+          head.querySelector('h2').style.color = '#18181b';
+          head.querySelector('p').style.color = '#52525b';
+          head.querySelector('div').style.color = '#71717a';
+        } else {
+          wrap.style.background = 'radial-gradient(circle at 50% 45%, #161820 0%, #090a0e 76%)';
+          head.querySelector('h2').style.color = '#f4f3ef';
+          head.querySelector('p').style.color = '#8e9099';
+          head.querySelector('div').style.color = '#a1a1aa';
+        }
       };
-      btn.onpointerdown = () => { st.pressT = 1; btn.style.transform = 'translateY(1px) scale(0.985)'; };
-      btn.onpointerup = () => { st.pressT = 0; st.release = 0; btn.style.transform = 'none'; };
 
       if (extraControls) {
+        const bgBtn = document.createElement('button');
+        bgBtn.textContent = '☀️ Fondo Claro';
+        bgBtn.onclick = () => {
+          lightBg = !lightBg;
+          bgBtn.textContent = lightBg ? '🌑 Fondo Oscuro' : '☀️ Fondo Claro';
+          bgBtn.classList.toggle('active', lightBg);
+          applyBg();
+        };
+        extraControls.appendChild(bgBtn);
+
         [
           { n: '❄️ Cromo Frío', w: -0.6 },
           { n: '⚪ Plata Neutro', w: 0 },
@@ -151,42 +259,70 @@ export const BUTTONS_PRO_EFFECTS = [
           if (i === 1) b.classList.add('active');
           b.onclick = () => {
             warmth = m.w;
-            extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            extraControls.querySelectorAll('button').forEach((x) => { if (x !== bgBtn) x.classList.remove('active'); });
             b.classList.add('active');
           };
           extraControls.appendChild(b);
         });
       }
 
-      let raf = 0, t0 = performance.now();
+      let raf = 0, last = performance.now();
       const loop = (now) => {
         raf = requestAnimationFrame(loop);
-        if (!gl) return;
-        const sec = (now - t0) * 0.001;
-        st.hover += (st.hoverT - st.hover) * 0.12;
-        st.press += (st.pressT - st.press) * 0.2;
-        st.px += (st.tx - st.px) * 0.14;
-        st.py += (st.ty - st.py) * 0.14;
-        if (st.release < 1) st.release = Math.min(1, st.release + 0.022);
+        const dt = Math.min(0.05, (now - last) * 0.001);
+        last = now;
+        const k = 1 - Math.exp(-dt * 10);
+        const kp = 1 - Math.exp(-dt * 18);
 
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform1f(u.time, sec * 1.15);
-        gl.uniform1f(u.pixels, 160);
-        gl.uniform1f(u.tube, 0.13);
-        gl.uniform1f(u.flow, 0.72);
-        gl.uniform1f(u.dispersion, 0.72);
-        gl.uniform1f(u.glow, 0.65);
-        gl.uniform1f(u.warmth, warmth);
-        gl.uniform1f(u.hover, st.hover);
-        gl.uniform1f(u.hoverTone, 1);
-        gl.uniform1f(u.hoverIntensity, 0.75);
-        gl.uniform1f(u.press, st.press);
-        gl.uniform1f(u.response, 0.75);
-        gl.uniform1f(u.release, st.release);
-        gl.uniform2f(u.pointer, st.px, st.py);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        for (const inst of instances) {
+          const { btn, canvas, gl, u, st, gradEl, isPearl } = inst;
+          st.hover += (st.hoverT - st.hover) * k;
+          st.press += (st.pressT - st.press) * kp;
+          st.x += (st.tx - st.x) * k;
+          st.y += (st.ty - st.y) * k;
+          st.sx += (st.tsx - st.sx) * k;
+          st.sy += (st.tsy - st.sy) * k;
+          if (st.release < 1) st.release = Math.min(1, st.release + dt * 1.35);
+          st.phase += dt * 0.8;
+
+          if (gl) {
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.uniform1f(u.time, st.phase);
+            gl.uniform1f(u.pixels, canvas.width);
+            gl.uniform1f(u.tube, 5.2 / 62);
+            gl.uniform1f(u.flow, 0.65);
+            gl.uniform1f(u.dispersion, 0.65);
+            gl.uniform1f(u.glow, 0.5);
+            gl.uniform1f(u.warmth, warmth);
+            gl.uniform1f(u.hover, st.hover * 0.7);
+            gl.uniform1f(u.hoverTone, isPearl ? -1 : 1);
+            gl.uniform1f(u.hoverIntensity, 0.72);
+            gl.uniform1f(u.press, st.press);
+            gl.uniform1f(u.response, 0.65);
+            gl.uniform1f(u.release, st.release);
+            gl.uniform2f(u.pointer, st.x, st.y);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+          }
+
+          const edgePhase = st.phase;
+          btn.style.setProperty('--orb-phase', `${edgePhase * 46 - 85}deg`);
+          btn.style.setProperty('--orb-counter', `${-edgePhase * 31 + 75}deg`);
+          btn.style.setProperty('--orb-pool-x', `${50 + Math.sin(edgePhase * 0.73) * 16 * 0.75}%`);
+          btn.style.setProperty('--orb-pool-y', `${50 + Math.cos(edgePhase * 0.57) * 22 * 0.75}%`);
+          const pull = st.hover * 0.7 * 0.72;
+          const lightX = 50 + Math.cos(edgePhase * 0.91) * 48;
+          const lightY = 50 + Math.sin(edgePhase * 0.91) * 48;
+          btn.style.setProperty('--orb-light-x', `${lightX + (st.sx * 100 - lightX) * pull}%`);
+          btn.style.setProperty('--orb-light-y', `${lightY + (st.sy * 100 - lightY) * pull}%`);
+          btn.style.setProperty('--orb-wake-x', `${st.sx * 100}%`);
+          btn.style.setProperty('--orb-wake-y', `${st.sy * 100}%`);
+          ['top', 'right', 'bottom', 'left'].forEach((side, idx) => {
+            const pooling = 1 + Math.sin(edgePhase * 1.13 + idx * Math.PI * 0.5) * 0.28 * 0.75;
+            btn.style.setProperty(`--orb-edge-${side}`, `${3.2 * pooling}px`);
+          });
+          const shift = Math.sin(st.phase * 0.8) * 35;
+          gradEl?.setAttribute('gradientTransform', `rotate(${45 + shift * 0.45} .5 .5)`);
+        }
       };
       raf = requestAnimationFrame(loop);
       return () => { cancelAnimationFrame(raf); wrap.remove(); };

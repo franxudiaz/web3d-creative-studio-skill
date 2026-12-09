@@ -79,14 +79,9 @@ let searchQuery = '';
 const initialEffectId = params.get('effect');
 const expandedCats = new Set();
 
-// Abrir por defecto la categoría pedida por URL, la del efecto inicial o la primera
+// Al abrir la web todas las categorías empiezan plegadas (salvo que venga ?category= explícito en la URL)
 if (initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
   expandedCats.add(initialCat);
-} else if (initialEffectId) {
-  const found = ALL_EFFECTS.find((e) => e.id === initialEffectId);
-  expandedCats.add(found ? found.category : CATEGORIES[0].id);
-} else {
-  expandedCats.add(CATEGORIES[0].id);
 }
 
 let activeCleanup = null;

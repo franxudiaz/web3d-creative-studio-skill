@@ -1,5 +1,5 @@
 // Pack modular: 14 Botones & Micro-interacciones 1:1 (WebGL Torus, Canvas Particles, Tactical, Wave, Magnetic, Bloom, Shader, Fluid, NovaGlow, GlassBack, CamoLiquid, LiquidMetal Chrome, EyeGlow Iris & Newsletter Pulse)
-import { LANDSCAPE_PHOTOS } from './gallery-media.js';
+import { LANDSCAPE_PHOTOS, PORTRAIT_PHOTOS } from './gallery-media.js';
 
 function createBtnStage(stage, badgeText, titleText, subText, bgCss = 'radial-gradient(circle at 50% 42%, #14151a 0%, #070709 72%)') {
   const wrap = document.createElement('div');
@@ -329,134 +329,285 @@ export const BUTTONS_PRO_EFFECTS = [
     },
   },
 
-  // 2. Particle Disintegrate Button (Codrops 1:1)
+  // 2. Particle Disintegrate Button (Codrops 1:1 — 12 Presets Grid)
   {
     id: 'particle-disintegrate-btn',
     name: 'Particle Disintegrate Button',
     category: 'buttons',
-    catLabel: 'Botón · Partículas Canvas 2D',
-    author: 'Luis Manuel (Codrops)',
-    desc: 'Al hacer clic, el botón se desintegra en una ráfaga de partículas Canvas 2D (círculos, triángulos o cuadrados) con barrido progresivo y se reconstruye automáticamente.',
+    catLabel: 'Botón · Partículas Canvas 2D 1:1',
+    desc: 'Port 1:1 de los 12 presets de desintegración y reconstrucción en partículas Canvas 2D (Circles, Triangles & Squares · Fill & Stroke) con barrido por doble transformación y curvas Codrops.',
     mount({ stage, extraControls }) {
-      const { wrap, slot } = createBtnStage(
+      const { wrap, head, slot } = createBtnStage(
         stage,
-        'CANVAS 2D · DISINTEGRATION',
+        'CANVAS 2D · 12 PRESETS DISINTEGRATION',
         'Particle Disintegrate Button',
-        'Haz clic en el botón para desintegrarlo en partículas y cambia la forma abajo'
+        'Haz clic en cualquier botón (o varios a la vez) para desintegrarlo y verlo reconstruirse desde partículas',
+        'radial-gradient(circle at 50% 42%, #14151a 0%, #070709 76%)'
       );
+      wrap.style.gap = '22px';
 
-      let shape = 'circle';
-      let color = '#34d399';
-      const holder = document.createElement('div');
-      holder.style.cssText = 'position:relative;width:360px;height:180px;display:flex;align-items:center;justify-content:center;';
-      const cv = document.createElement('canvas');
-      cv.width = 720; cv.height = 360;
-      cv.style.cssText = 'position:absolute;inset:0;width:360px;height:180px;pointer-events:none;z-index:4;';
-      const ctx = cv.getContext('2d');
+      const baseP = { shape: 'circle', drawStyle: 'fill', duration: 1000, easing: 'easeInOutCubic', size: 3, speed: 4, randomSpeed: true, amount: 3, oscillation: 20 };
+      const GRID_PRESETS = [
+        // Row 1
+        { label: 'Circles · Classic', ...baseP },
+        { label: 'Circles · Wave', ...baseP, duration: 500, easing: 'easeOutQuad', speed: 0.1, randomSpeed: false, amount: 10, oscillation: 80 },
+        { label: 'Triangles · Drift', ...baseP, shape: 'triangle', drawStyle: 'stroke', duration: 1400, size: 5, speed: 1.5, randomSpeed: false, oscillation: 15 },
+        // Row 2
+        { label: 'Circles · Calm', ...baseP, size: 4, speed: 1, randomSpeed: false, amount: 1.5, oscillation: 1 },
+        { label: 'Circles · Stream', ...baseP, duration: 1200, easing: 'easeInCubic', size: 4, speed: 0.4, randomSpeed: false, amount: 8, oscillation: 1 },
+        { label: 'Triangles · Fast', ...baseP, shape: 'triangle', duration: 800, easing: 'easeOutSine', size: 3, speed: 3, randomSpeed: false, amount: 7, oscillation: 1 },
+        // Row 3
+        { label: 'Circles · Burst', ...baseP, duration: 1300, easing: 'easeInExpo', size: 3, speed: 1, randomSpeed: false, amount: 10, oscillation: 1 },
+        { label: 'Circles · Rings', ...baseP, drawStyle: 'stroke', duration: 1200, easing: 'easeOutSine', speed: 0.7, randomSpeed: false, amount: 3, oscillation: 5 },
+        { label: 'Squares · Blocks', ...baseP, shape: 'rectangle', duration: 500, easing: 'easeOutQuad', size: 8 },
+        // Row 4
+        { label: 'Circles · Expo', ...baseP, duration: 1000, easing: 'easeInExpo' },
+        { label: 'Triangles · Bold', ...baseP, shape: 'triangle', easing: 'easeOutQuart', size: 6, amount: 4, oscillation: 2 },
+        { label: 'Squares · Frames', ...baseP, shape: 'rectangle', drawStyle: 'stroke', duration: 600, easing: 'codropsBezier', size: 15, amount: 2, oscillation: 5 },
+      ];
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = 'Disintegrate Me';
-      btn.style.cssText = `position:relative;z-index:2;padding:16px 38px;border-radius:12px;border:none;background:${color};color:#051014;font-size:17px;font-weight:800;letter-spacing:-0.01em;cursor:pointer;box-shadow:0 16px 40px rgba(52,211,153,0.32);transition:transform 0.2s ease,opacity 0.25s ease;`;
-      holder.append(btn, cv);
-      slot.appendChild(holder);
-
-      const particles = [];
-      let animating = false, progress = 0, raf = 0;
-
-      const trigger = () => {
-        if (animating) return;
-        animating = true;
-        progress = 0;
-        particles.length = 0;
-        const bw = btn.offsetWidth, bh = btn.offsetHeight;
-        const bx = (360 - bw) / 2, by = (180 - bh) / 2;
-
-        const step = () => {
-          progress += 0.032;
-          const wipe = Math.min(1, progress);
-          btn.style.clipPath = `inset(0 0 0 ${(wipe * 100).toFixed(1)}%)`;
-
-          if (wipe < 1) {
-            const emitX = bx + wipe * bw;
-            for (let i = 0; i < 9; i++) {
-              particles.push({
-                x: emitX + (Math.random() - 0.5) * 8,
-                y: by + Math.random() * bh,
-                vx: (Math.random() - 0.35) * 4.2,
-                vy: (Math.random() - 0.5) * 3.8,
-                r: 2.5 + Math.random() * 5,
-                life: 1,
-                rot: Math.random() * Math.PI * 2,
-                vr: (Math.random() - 0.5) * 0.2,
-              });
-            }
-          }
-
-          ctx.setTransform(2, 0, 0, 2, 0, 0);
-          ctx.clearRect(0, 0, 360, 180);
-          for (let i = particles.length - 1; i >= 0; i--) {
-            const p = particles[i];
-            p.x += p.vx;
-            p.y += p.vy + Math.sin(p.life * 10) * 0.35;
-            p.rot += p.vr;
-            p.life -= 0.022;
-            if (p.life <= 0) { particles.splice(i, 1); continue; }
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, p.life);
-            ctx.fillStyle = color;
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.rot);
-            const sz = p.r * p.life;
-            if (shape === 'circle') {
-              ctx.beginPath(); ctx.arc(0, 0, sz, 0, Math.PI * 2); ctx.fill();
-            } else if (shape === 'square') {
-              ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
-            } else {
-              ctx.beginPath();
-              ctx.moveTo(0, -sz * 1.2); ctx.lineTo(sz * 1.1, sz); ctx.lineTo(-sz * 1.1, sz);
-              ctx.closePath(); ctx.fill();
-            }
-            ctx.restore();
-          }
-
-          if (wipe < 1 || particles.length > 0) {
-            raf = requestAnimationFrame(step);
-          } else {
-            setTimeout(() => {
-              btn.style.transition = 'clip-path 0.55s cubic-bezier(0.22,1,0.36,1)';
-              btn.style.clipPath = 'inset(0 0 0 0%)';
-              setTimeout(() => {
-                btn.style.transition = 'transform 0.2s ease,opacity 0.25s ease';
-                animating = false;
-              }, 560);
-            }, 350);
-          }
-        };
-        raf = requestAnimationFrame(step);
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const bez = (t, p1, p2) => { const inv = 1 - t; return 3 * inv * inv * t * p1 + 3 * inv * t * t * p2 + t * t * t; };
+      const cubicBez = (p, x1, y1, x2, y2) => {
+        let lo = 0, hi = 1, t = p;
+        for (let i = 0; i < 12; i++) { if (bez(t, x1, x2) < p) lo = t; else hi = t; t = (lo + hi) / 2; }
+        return bez(t, y1, y2);
       };
-      btn.onclick = trigger;
+      const easeFn = (name, p) => {
+        const t = clamp01(p);
+        if (name === 'easeOutQuart') return 1 - Math.pow(1 - t, 4);
+        if (name === 'easeOutQuad') return 1 - (1 - t) * (1 - t);
+        if (name === 'easeInExpo') return t === 0 ? 0 : Math.pow(2, 10 * t - 10);
+        if (name === 'easeInCubic') return t * t * t;
+        if (name === 'easeOutSine') return Math.sin((t * Math.PI) / 2);
+        if (name === 'codropsBezier') return cubicBez(t, 0.2, 1, 0.7, 1);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(175px,240px));gap:20px 26px;max-width:92vw;align-items:center;justify-content:center;';
+      slot.appendChild(grid);
+
+      let lightMode = false;
+      let direction = 'left';
+      const activeRafs = new Set();
+      const activeTimers = new Set();
+      const pillRefs = [];
+
+      const getColors = () => lightMode
+        ? { btnBg: '#121019', btnFg: '#ffffff', particle: '#121019' }
+        : { btnBg: '#f4f3ef', btnFg: '#0c0c0f', particle: '#f4f3ef' };
+
+      function drawParticle(ctx, pt, cfg, now) {
+        const age = now - pt.born;
+        const lifeP = clamp01(age / pt.life);
+        const frameDist = age / (1000 / 60);
+        const travel = pt.speed * frameDist;
+        const wave = cfg.oscillation * Math.sin(frameDist * ((Math.PI * 2) / 100));
+        const c = Math.cos(pt.angle), s = Math.sin(pt.angle);
+        const x = pt.startX + c * travel - s * wave;
+        const y = pt.startY + s * travel + c * wave;
+        const sz = pt.size;
+        ctx.save();
+        ctx.globalAlpha = 1 - lifeP;
+        ctx.translate(x, y);
+        ctx.rotate(pt.angle);
+        ctx.fillStyle = pt.color;
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = Math.max(1, sz * 0.18);
+        ctx.beginPath();
+        if (cfg.shape === 'circle') ctx.arc(0, 0, sz, 0, Math.PI * 2);
+        else if (cfg.shape === 'triangle') { ctx.moveTo(-sz, sz); ctx.lineTo(sz, sz); ctx.lineTo(sz, -sz); ctx.closePath(); }
+        else ctx.rect(-sz / 2, -sz / 2, sz, sz);
+        if (cfg.drawStyle === 'stroke') ctx.stroke();
+        else ctx.fill();
+        ctx.restore();
+      }
+
+      GRID_PRESETS.forEach((preset) => {
+        const root = document.createElement('div');
+        root.style.cssText = 'position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:54px;overflow:visible;isolation:isolate;';
+
+        const cv = document.createElement('canvas');
+        cv.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate3d(-50%,-50%,0);pointer-events:none;z-index:5;display:none;';
+
+        const hit = document.createElement('button');
+        hit.type = 'button';
+        hit.setAttribute('aria-label', preset.label);
+        hit.style.cssText = 'position:absolute;inset:0;z-index:3;cursor:pointer;background:transparent;border:none;padding:0;margin:0;';
+
+        const clip = document.createElement('div');
+        clip.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;will-change:transform;z-index:1;';
+
+        const face = document.createElement('div');
+        face.textContent = preset.label;
+        const col0 = getColors();
+        face.style.cssText = `width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:40px;background:${col0.btnBg};color:${col0.btnFg};font-size:14.5px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap;pointer-events:none;will-change:transform;`;
+        pillRefs.push(face);
+
+        clip.appendChild(face);
+        root.append(cv, hit, clip);
+        grid.appendChild(root);
+
+        let running = false;
+        let particles = [];
+        const pad = 135;
+
+        const applySweep = (prog, dir) => {
+          const sp = prog * 101;
+          const pos = dir === 'left' || dir === 'top';
+          const val = pos ? sp : -sp;
+          const ax = dir === 'left' || dir === 'right' ? 'X' : 'Y';
+          clip.style.transform = `translate${ax}(${val}%)`;
+          face.style.transform = `translate${ax}(${-val}%)`;
+        };
+
+        const runPhase = (disintegrating, cfg, dir, onDone) => {
+          const rect = root.getBoundingClientRect();
+          const bw = Math.max(1, rect.width), bh = Math.max(1, rect.height);
+          const cw = bw + pad * 2, ch = bh + pad * 2;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cv.style.width = `${cw}px`; cv.style.height = `${ch}px`;
+          if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) {
+            cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+          }
+          const ctx = cv.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          cv.style.display = 'block';
+          clip.style.visibility = 'visible';
+          clip.style.opacity = '1';
+          particles = [];
+
+          const startT = performance.now();
+          let lastP = disintegrating ? 0 : 1;
+          let sweepDone = false;
+          applySweep(lastP, dir);
+          const pColor = getColors().particle;
+
+          const frame = (now) => {
+            const elapsed = now - startT;
+            const tProg = clamp01(elapsed / cfg.duration);
+            const eProg = easeFn(cfg.easing, tProg);
+            const prog = disintegrating ? eProg : 1 - eProg;
+            const diff = Math.abs(prog - lastP);
+
+            if (!sweepDone) {
+              applySweep(prog, dir);
+              if (diff > 0) {
+                const horiz = dir === 'left' || dir === 'right';
+                const x0 = pad + (horiz ? (dir === 'left' ? bw * prog : bw * (1 - prog)) : 0);
+                const y0 = pad + (!horiz ? (dir === 'top' ? bh * prog : bh * (1 - prog)) : 0);
+                const req = Math.max(1, Math.floor(cfg.amount * (diff * 100 + 1)));
+                const cnt = Math.min(req, Math.max(0, 1200 - particles.length));
+                for (let i = 0; i < cnt; i++) {
+                  const spd = cfg.randomSpeed ? rand(-cfg.speed / 2, cfg.speed / 2) : cfg.speed;
+                  particles.push({
+                    startX: horiz ? x0 : pad + Math.random() * bw,
+                    startY: horiz ? pad + Math.random() * bh : y0,
+                    angle: Math.random() * Math.PI * 2,
+                    born: now,
+                    life: cfg.duration * rand(0.65, 1.05),
+                    speed: spd,
+                    size: cfg.randomSpeed ? rand(1, Math.max(2, cfg.size)) : cfg.size,
+                    color: pColor,
+                  });
+                }
+              }
+              lastP = prog;
+              if (tProg >= 1) {
+                sweepDone = true;
+                applySweep(disintegrating ? 1 : 0, dir);
+                if (disintegrating) clip.style.opacity = '0';
+              }
+            }
+
+            ctx.clearRect(0, 0, cw, ch);
+            particles = particles.filter((pt) => now - pt.born < pt.life);
+            for (let i = 0; i < particles.length; i++) drawParticle(ctx, particles[i], cfg, now);
+
+            if (!sweepDone || particles.length > 0) {
+              const id = requestAnimationFrame((t) => { activeRafs.delete(id); frame(t); });
+              activeRafs.add(id);
+            } else {
+              cv.style.display = 'none';
+              onDone();
+            }
+          };
+          const id = requestAnimationFrame((t) => { activeRafs.delete(id); frame(t); });
+          activeRafs.add(id);
+        };
+
+        hit.onclick = () => {
+          if (running) return;
+          running = true;
+          const dir = direction;
+          runPhase(true, preset, dir, () => {
+            const tm = setTimeout(() => {
+              activeTimers.delete(tm);
+              runPhase(false, { ...preset, duration: Math.min(800, preset.duration), easing: 'easeOutSine' }, dir, () => {
+                clip.style.opacity = '1';
+                clip.style.transform = 'translate3d(0,0,0)';
+                face.style.transform = 'translate3d(0,0,0)';
+                running = false;
+              });
+            }, 350);
+            activeTimers.add(tm);
+          });
+        };
+      });
+
+      const applyTheme = () => {
+        const c = getColors();
+        pillRefs.forEach((el) => { el.style.background = c.btnBg; el.style.color = c.btnFg; });
+        if (lightMode) {
+          wrap.style.background = '#f6f5f2';
+          head.querySelector('h2').style.color = '#121019';
+          head.querySelector('p').style.color = '#52525b';
+          head.querySelector('div').style.color = '#71717a';
+        } else {
+          wrap.style.background = 'radial-gradient(circle at 50% 42%, #14151a 0%, #070709 76%)';
+          head.querySelector('h2').style.color = '#f4f3ef';
+          head.querySelector('p').style.color = '#8e9099';
+          head.querySelector('div').style.color = '#a1a1aa';
+        }
+      };
 
       if (extraControls) {
+        const thBtn = document.createElement('button');
+        thBtn.textContent = '☀️ Fondo Claro';
+        thBtn.onclick = () => {
+          lightMode = !lightMode;
+          thBtn.textContent = lightMode ? '🌑 Fondo Oscuro' : '☀️ Fondo Claro';
+          thBtn.classList.toggle('active', lightMode);
+          applyTheme();
+        };
+        extraControls.appendChild(thBtn);
+
         [
-          { n: '● Círculos', s: 'circle', c: '#34d399' },
-          { n: '▲ Triángulos', s: 'triangle', c: '#38bdf8' },
-          { n: '■ Cuadrados', s: 'square', c: '#f43f5e' },
+          { n: '← Left', d: 'left' },
+          { n: '→ Right', d: 'right' },
+          { n: '↑ Top', d: 'top' },
+          { n: '↓ Bottom', d: 'bottom' },
         ].forEach((m, i) => {
           const b = document.createElement('button');
           b.textContent = m.n;
           if (i === 0) b.classList.add('active');
           b.onclick = () => {
-            shape = m.s; color = m.c;
-            btn.style.background = color;
-            extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            direction = m.d;
+            extraControls.querySelectorAll('button').forEach((x) => { if (x !== thBtn) x.classList.remove('active'); });
             b.classList.add('active');
           };
           extraControls.appendChild(b);
         });
       }
 
-      return () => { cancelAnimationFrame(raf); wrap.remove(); };
+      return () => {
+        activeRafs.forEach((id) => cancelAnimationFrame(id));
+        activeTimers.forEach((tm) => clearTimeout(tm));
+        wrap.remove();
+      };
     },
   },
 
@@ -515,48 +666,6 @@ export const BUTTONS_PRO_EFFECTS = [
       });
 
       return () => { timers.forEach(clearInterval); style.remove(); wrap.remove(); };
-    },
-  },
-
-  // 4. Wave Reveal Button (Ola líquida ascendente + flecha cinética)
-  {
-    id: 'wave-reveal-btn',
-    name: 'Wave Reveal Button',
-    category: 'buttons',
-    catLabel: 'Botón · Ola Líquida CSS/SVG',
-    desc: 'Botón pill con ola líquida orgánica que sube desde la base al hacer hover invirtiendo el contraste del texto y deslizando la flecha.',
-    mount({ stage }) {
-      const { wrap, slot } = createBtnStage(
-        stage,
-        'LIQUID FILL · WAVE REVEAL',
-        'Wave Reveal Button',
-        'Pasa el cursor por encima para activar la ola ascendente'
-      );
-
-      const style = document.createElement('style');
-      style.textContent = `
-        .wv-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:12px;padding:16px 32px;border-radius:999px;border:1.5px solid rgba(255,255,255,0.28);background:#0b0f17;color:#f8fafc;font-size:16px;font-weight:700;cursor:pointer;transition:border-color 0.4s,transform 0.25s;}
-        .wv-btn:active{transform:scale(0.96);}
-        .wv-fill{position:absolute;left:-15%;right:-15%;top:115%;height:240%;border-radius:42%;background:#34d399;transition:top 0.65s cubic-bezier(0.22,1,0.36,1),transform 0.65s ease;pointer-events:none;}
-        .wv-btn:hover .wv-fill{top:-45%;transform:rotate(14deg);}
-        .wv-btn:hover{border-color:#34d399;color:#05130f;}
-        .wv-txt,.wv-arr{position:relative;z-index:2;transition:color 0.35s,transform 0.4s cubic-bezier(0.22,1,0.36,1);}
-        .wv-btn:hover .wv-arr{transform:translateX(5px);}
-      `;
-      document.head.appendChild(style);
-
-      [
-        { t: 'Start a Project', c: '#34d399' },
-        { t: 'View Case Study', c: '#f8fafc' },
-      ].forEach((item) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'wv-btn';
-        b.innerHTML = `<span class="wv-fill" style="background:${item.c}"></span><span class="wv-txt">${item.t}</span><span class="wv-arr">→</span>`;
-        slot.appendChild(b);
-      });
-
-      return () => { style.remove(); wrap.remove(); };
     },
   },
 
@@ -767,401 +876,1105 @@ export const BUTTONS_PRO_EFFECTS = [
     },
   },
 
-  // 8. Fluid Pulse Button (Onda fluida que nace exactamente en el punto de entrada del cursor)
+  // 8. Fluid Pulse Button (1:1 Domo fluido ascendente + texto dual deslizable + pulse)
   {
     id: 'fluid-pulse-btn',
     name: 'Fluid Pulse Button',
     category: 'buttons',
-    catLabel: 'Botón · Fluido Reactivo',
-    desc: 'Botón fluido cuya onda de color nace en la coordenada exacta donde entra el cursor y late orgánicamente al pasar por encima.',
-    mount({ stage }) {
+    catLabel: 'Botón · Domo Fluido 1:1',
+    desc: 'Port 1:1 de Fluid Button: píldora con borde fino de 2px cuyo domo blanco curvo (border-radius 50% → 0%) asciende desde la base al hover mientras el texto hace roll vertical blanco → negro y late suavemente.',
+    mount({ stage, extraControls }) {
       const { wrap, slot } = createBtnStage(
         stage,
-        'ORIGIN-AWARE RIPPLE · PULSE',
+        'RISING DOME · DUAL LABEL ROLL · PULSE',
         'Fluid Pulse Button',
-        'Entra por cualquier borde del botón: el fluido se expande desde el punto exacto del cursor'
+        'Pasa el cursor por encima para ver el domo líquido subir y el cambio vertical de tipografía',
+        'radial-gradient(ellipse 75% 65% at 38% 58%, rgba(124, 58, 237, 0.34), transparent 62%), radial-gradient(ellipse 60% 55% at 68% 42%, rgba(88, 28, 135, 0.28), transparent 60%), #050508'
       );
 
       const style = document.createElement('style');
       style.textContent = `
-        .fl-btn{position:relative;overflow:hidden;padding:18px 38px;border-radius:999px;border:1.5px solid rgba(255,255,255,0.22);background:#0c1018;color:#f8fafc;font-size:17px;font-weight:700;cursor:pointer;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1),color 0.35s,border-color 0.35s;}
-        .fl-btn:hover{transform:scale(1.05);color:#05070b;border-color:#f8fafc;}
-        .fl-blob{position:absolute;width:12px;height:12px;border-radius:50%;background:#f8fafc;transform:translate(-50%,-50%) scale(0);transition:transform 0.6s cubic-bezier(0.22,1,0.36,1);pointer-events:none;}
-        .fl-btn:hover .fl-blob{transform:translate(-50%,-50%) scale(34);}
-        .fl-lbl{position:relative;z-index:2;pointer-events:none;}
+        @keyframes flPulseIdle {
+          0%, 100% { transform: scale(1.05); }
+          50% { transform: scale(1.025); }
+        }
+        .fl-btn{
+          position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;
+          padding:24px 52px;border-radius:100px;border:2px solid rgb(250,250,250);
+          background:transparent;cursor:pointer;user-select:none;isolation:isolate;
+          font-family:Inter,system-ui,-apple-system,sans-serif;
+          transition:transform 0.5s cubic-bezier(0.4,0,0.2,1);
+        }
+        .fl-btn:hover{ transform:scale(1.05); }
+        .fl-btn.has-pulse:hover{ animation:flPulseIdle 1.6s ease-in-out 0.45s infinite; }
+        .fl-btn:active{ transform:scale(0.985) !important; animation:none !important; }
+
+        .fl-overlay{
+          position:absolute;left:-8%;right:-8%;bottom:-125%;height:125%;
+          background:rgb(250,250,250);border-radius:50%;pointer-events:none;z-index:0;
+          transition:bottom 0.5s cubic-bezier(0.4,0,0.2,1), border-radius 0.5s cubic-bezier(0.4,0,0.2,1);
+        }
+        .fl-btn:hover .fl-overlay{ bottom:0; border-radius:0%; }
+
+        .fl-viewport{
+          position:relative;z-index:2;height:22px;overflow:hidden;
+          display:flex;flex-direction:column;align-items:center;pointer-events:none;
+        }
+        .fl-stack{
+          display:flex;flex-direction:column;align-items:center;
+          transition:transform 0.5s cubic-bezier(0.4,0,0.2,1);
+        }
+        .fl-btn:hover .fl-stack{ transform:translateY(-22px); }
+        .fl-lbl{
+          height:22px;line-height:22px;font-size:18px;font-weight:500;letter-spacing:-0.01em;white-space:nowrap;
+        }
+        .fl-lbl-top{ color:rgb(250,250,250); }
+        .fl-lbl-bot{ color:rgb(5,5,8); }
       `;
       document.head.appendChild(style);
 
-      ['Book a Call', 'Watch Demo'].forEach((t, idx) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'fl-btn';
-        const col = idx === 0 ? '#f8fafc' : '#34d399';
-        b.innerHTML = `<span class="fl-blob" style="background:${col}"></span><span class="fl-lbl">${t}</span>`;
-        const blob = b.querySelector('.fl-blob');
-        b.onpointerenter = (e) => {
-          const r = b.getBoundingClientRect();
-          blob.style.left = `${e.clientX - r.left}px`;
-          blob.style.top = `${e.clientY - r.top}px`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fl-btn has-pulse';
+      btn.innerHTML = `
+        <span class="fl-overlay" aria-hidden="true"></span>
+        <span class="fl-viewport">
+          <span class="fl-stack">
+            <span class="fl-lbl fl-lbl-top">Get in touch</span>
+            <span class="fl-lbl fl-lbl-bot" aria-hidden="true">Get in touch</span>
+          </span>
+        </span>
+      `;
+      slot.appendChild(btn);
+
+      if (extraControls) {
+        const pBtn = document.createElement('button');
+        pBtn.textContent = '💓 Pulse ON';
+        pBtn.classList.add('active');
+        pBtn.onclick = () => {
+          const on = btn.classList.toggle('has-pulse');
+          pBtn.textContent = on ? '💓 Pulse ON' : '⏸️ Pulse OFF';
+          pBtn.classList.toggle('active', on);
         };
-        slot.appendChild(b);
-      });
+        extraControls.appendChild(pBtn);
+      }
 
       return () => { style.remove(); wrap.remove(); };
     },
   },
 
-  // 9. Nova Glow Button (1:1 Borde cónico giratorio triple acento + aura + brillo diagonal)
+  // 9. Nova Glow Button (1:1 Borde cónico giratorio + aurora interior difusa + shine)
   {
     id: 'nova-glow-btn',
     name: 'Nova Glow Button',
     category: 'buttons',
     catLabel: 'Botón · Aura Cónica 1:1',
-    desc: 'Port 1:1 de NovaGlowButton: cápsula oscura con borde cónico giratorio en 3 tonos (#9C43FE, #4CC2E9, #111499), halo difuso exterior y destello diagonal al hover.',
-    mount({ stage }) {
+    desc: 'Port 1:1 de NovaGlowButton: cápsula oscura con aurora cónica interior difusa (#9C43FE, #4CC2E9, #111499), borde luminoso con máscara exclude y destello diagonal al pasar el cursor.',
+    mount({ stage, extraControls }) {
       const { wrap, slot } = createBtnStage(
         stage,
-        'ROTATING CONIC AURA · SHINE',
+        'ROTATING CONIC AURORA · SHINE',
         'Nova Glow Button',
-        'Borde cónico rotatorio 1:1 con halo exterior y barrido especular al pasar el cursor'
+        'Aurora cónica rotatoria interior 1:1 con borde luminoso y barrido especular al hover',
+        '#000000'
       );
 
-      const outer = document.createElement('div');
-      outer.style.cssText = 'position:relative;display:inline-block;';
-
-      const aura = document.createElement('div');
-      aura.style.cssText = 'position:absolute;inset:-4px;border-radius:999px;filter:blur(18px);opacity:0.85;pointer-events:none;';
+      let pal = { a1: '#9C43FE', a2: '#4CC2E9', a3: '#111499', shadow: 'rgba(124, 92, 255,' };
+      let hovered = false;
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.style.cssText = 'position:relative;display:inline-flex;align-items:center;justify-content:center;padding:2px;border-radius:999px;border:none;background:transparent;cursor:pointer;overflow:hidden;isolation:isolate;transition:transform 0.25s cubic-bezier(.2,.8,.2,1);';
+      btn.style.cssText = 'position:relative;width:240px;height:62px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;cursor:pointer;border:1px solid rgba(255,255,255,0.14);border-radius:999px;background:#070711;color:#FFFFFF;font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:1;padding:0 28px;user-select:none;outline:none;-webkit-clip-path:inset(0 round 999px);clip-path:inset(0 round 999px);box-shadow:0 0 10px rgba(124,92,255,0.16),inset 0 1px 0 rgba(255,255,255,0.08);transition:transform 0.22s ease,box-shadow 220ms ease,border-color 220ms ease;';
 
+      // Layer 0: Blurred internal ambient conic aurora (clipped inside pill)
+      const glowLayer = document.createElement('span');
+      glowLayer.setAttribute('aria-hidden', 'true');
+      glowLayer.style.cssText = 'position:absolute;inset:-18px;border-radius:calc(999px + 18px);opacity:0.5;filter:blur(18px);pointer-events:none;transition:opacity 220ms ease,filter 220ms ease;z-index:0;';
+
+      // Layer 1: Crisp 2px conic border ring (mask-composite: exclude)
       const borderLayer = document.createElement('span');
-      borderLayer.style.cssText = 'position:absolute;inset:0;border-radius:999px;pointer-events:none;';
+      borderLayer.setAttribute('aria-hidden', 'true');
+      borderLayer.style.cssText = 'position:absolute;inset:0;border-radius:999px;padding:2px;opacity:0.9;pointer-events:none;transition:opacity 220ms ease;z-index:1;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;';
 
-      const inner = document.createElement('span');
-      inner.style.cssText = 'position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;padding:16px 36px;border-radius:999px;background:#070711;color:#ffffff;font-size:16px;font-weight:700;overflow:hidden;';
-
+      // Layer 2: Diagonal glass shine sweep
       const shine = document.createElement('span');
-      shine.style.cssText = 'position:absolute;inset:0;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,0.03) 35%,rgba(255,255,255,0.16) 50%,rgba(255,255,255,0.03) 65%,transparent 100%);transform:translateX(-42%);opacity:0.45;pointer-events:none;transition:transform 650ms cubic-bezier(.2,.8,.2,1),opacity 220ms ease;';
+      shine.setAttribute('aria-hidden', 'true');
+      shine.style.cssText = 'position:absolute;inset:2px;border-radius:997px;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,0.03) 35%,rgba(255,255,255,0.13) 50%,rgba(255,255,255,0.03) 65%,transparent 100%);transform:translateX(-38%);opacity:0.45;pointer-events:none;transition:transform 650ms cubic-bezier(.2,.8,.2,1),opacity 220ms ease;z-index:2;';
 
+      // Layer 3: Text
       const txt = document.createElement('span');
       txt.textContent = 'Explore now';
-      txt.style.cssText = 'position:relative;z-index:2;';
+      txt.style.cssText = 'position:relative;z-index:3;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;';
 
-      inner.append(shine, txt);
-      btn.append(borderLayer, inner);
-      outer.append(aura, btn);
-      slot.appendChild(outer);
+      btn.append(glowLayer, borderLayer, shine, txt);
+      slot.appendChild(btn);
 
-      btn.onmouseenter = () => { btn.style.transform = 'scale(1.03)'; shine.style.transform = 'translateX(42%)'; shine.style.opacity = '1'; };
-      btn.onmouseleave = () => { btn.style.transform = 'none'; shine.style.transform = 'translateX(-42%)'; shine.style.opacity = '0.45'; };
+      const syncHover = () => {
+        btn.style.transform = hovered ? 'translateY(-1px) scale(1.02)' : 'none';
+        btn.style.boxShadow = hovered
+          ? `0 0 23px ${pal.shadow}0.34), inset 0 1px 0 rgba(255,255,255,0.14)`
+          : `0 0 10px ${pal.shadow}0.16), inset 0 1px 0 rgba(255,255,255,0.08)`;
+        glowLayer.style.opacity = hovered ? '0.92' : '0.50';
+        borderLayer.style.opacity = hovered ? '1' : '0.90';
+        shine.style.transform = hovered ? 'translateX(38%)' : 'translateX(-38%)';
+        shine.style.opacity = hovered ? '1' : '0.45';
+      };
+
+      btn.onmouseenter = () => { hovered = true; syncHover(); };
+      btn.onmouseleave = () => { hovered = false; syncHover(); };
+
+      if (extraControls) {
+        [
+          { n: '🌌 Nova Original', a1: '#9C43FE', a2: '#4CC2E9', a3: '#111499', shadow: 'rgba(124, 92, 255,' },
+          { n: '🔥 Solar Ember', a1: '#f97316', a2: '#facc15', a3: '#991b1b', shadow: 'rgba(249, 115, 22,' },
+          { n: '❄️ Arctic Ice', a1: '#38bdf8', a2: '#e0f2fe', a3: '#1e3a8a', shadow: 'rgba(56, 189, 248,' },
+        ].forEach((m, i) => {
+          const b = document.createElement('button');
+          b.textContent = m.n;
+          if (i === 0) b.classList.add('active');
+          b.onclick = () => {
+            pal = m;
+            syncHover();
+            extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+      }
 
       let raf = 0, rot = 0, last = performance.now();
       const loop = (now) => {
         raf = requestAnimationFrame(loop);
-        const dt = (now - last) / 1000; last = now;
-        rot = (rot + dt * 120) % 360;
-        const g1 = `conic-gradient(from ${rot.toFixed(1)}deg, #111499 0deg, #9C43FE 70deg, #4CC2E9 135deg, transparent 190deg, #111499 260deg, #9C43FE 360deg)`;
-        const g2 = `conic-gradient(from ${rot.toFixed(1)}deg, transparent 0deg, #9C43FE 72deg, #4CC2E9 135deg, transparent 210deg, #111499 290deg, transparent 360deg)`;
-        borderLayer.style.background = g1;
-        aura.style.background = g2;
+        const dt = (now - last) / 1000;
+        last = now;
+        rot = (rot + dt * 5 * 24) % 360;
+        const deg = `${rot.toFixed(2)}deg`;
+        borderLayer.style.background = `conic-gradient(from ${deg}, ${pal.a3} 0deg, ${pal.a1} 70deg, ${pal.a2} 135deg, transparent 190deg, ${pal.a3} 260deg, ${pal.a1} 360deg)`;
+        glowLayer.style.background = `conic-gradient(from ${deg}, transparent 0deg, ${pal.a1} 72deg, ${pal.a2} 135deg, transparent 210deg, ${pal.a3} 290deg, transparent 360deg)`;
       };
       raf = requestAnimationFrame(loop);
       return () => { cancelAnimationFrame(raf); wrap.remove(); };
     },
   },
 
-  // 10. Glass Back Button (Apple Frosted Back Pill 1:1)
-  {
-    id: 'glass-back-btn',
-    name: 'Glass Back Button (Apple)',
-    category: 'buttons',
-    catLabel: 'Botón · Apple Glass Back 1:1',
-    desc: 'Port 1:1 de LiquidGlassBackButton: botón de retorno estilo Apple con cristal esmerilado direccional, borde iluminado por ángulo de luz y pulsación táctil sobre fondo fotográfico.',
-    mount({ stage }) {
-      const { wrap, slot } = createBtnStage(
-        stage,
-        'APPLE GLASSMORPHISM · DIRECTIONAL RIM',
-        'Glass Back Button',
-        'Pasa el cursor y haz clic para sentir la compresión táctil y el brillo direccional',
-        '#08090d'
-      );
-
-      const bg = document.createElement('img');
-      bg.src = LANDSCAPE_PHOTOS[1];
-      bg.alt = '';
-      bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.55) saturate(1.1);pointer-events:none;z-index:0;';
-      wrap.prepend(bg);
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.style.cssText = 'position:relative;display:inline-flex;align-items:center;gap:10px;padding:14px 24px 14px 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:linear-gradient(135deg,rgba(255,255,255,0.18) 0%,rgba(255,255,255,0.05) 55%,rgba(255,255,255,0.12) 100%);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);color:#ffffff;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 14px 36px rgba(0,0,0,0.45),inset 0 1px 1px rgba(255,255,255,0.45),inset 0 -1px 1px rgba(0,0,0,0.25);transition:transform 0.22s cubic-bezier(0.22,1,0.36,1),background 0.25s,box-shadow 0.25s;';
-      btn.innerHTML = `<svg class="gb-arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.25s ease;"><polyline points="15 18 9 12 15 6"/></svg><span>Back to Gallery</span>`;
-      const arr = btn.querySelector('.gb-arr');
-      btn.onmouseenter = () => { btn.style.transform = 'scale(1.04)'; arr.style.transform = 'translateX(-3px)'; };
-      btn.onmouseleave = () => { btn.style.transform = 'none'; arr.style.transform = 'none'; };
-      btn.onmousedown = () => { btn.style.transform = 'scale(0.95)'; };
-      btn.onmouseup = () => { btn.style.transform = 'scale(1.04)'; };
-      slot.appendChild(btn);
-
-      return () => { wrap.remove(); };
-    },
-  },
-
-  // 11. Camo Liquid Glass Button (Ondas topo líquidas + cristal + puntos searching)
+  // 10. Camo Liquid Glass Button (1:1 Shader Camo Diagonal + Liquid Glass + Borde Glow + Medallón)
   {
     id: 'camo-liquid-btn',
     name: 'Camo Liquid Glass Button',
     category: 'buttons',
-    catLabel: 'Botón · Camo Líquido & Glass',
-    desc: 'Botón con textura líquida camuflaje animada en Canvas bajo una cápsula de cristal esmerilado y puntos pulsantes de búsqueda.',
-    mount({ stage }) {
-      const { wrap, slot } = createBtnStage(
+    catLabel: 'Botón · Camo Líquido & Glass 1:1',
+    desc: 'Port 1:1 de Camo Liquid Button: cápsula de cristal líquido con brillo perimetral verde giratorio, medallón circular con shader camo diagonal animado e icono planeta; al hover el camo fluido inunda toda la cápsula bajo el cristal.',
+    mount({ stage, extraControls }) {
+      const { wrap, head, slot } = createBtnStage(
         stage,
-        'LIQUID CAMO · FROSTED SHELL',
-        'Camo Liquid Button',
-        'Patrón orgánico líquido en tiempo real bajo cristal esmerilado'
+        'WEBGL CAMO SHADER · LIQUID GLASS SHELL',
+        'Camo Liquid Glass Button',
+        'Pasa el cursor para inundar la cápsula de cristal con el shader camo líquido animado',
+        'radial-gradient(circle at 50% 45%, #191d16 0%, #090b08 76%)'
       );
 
       const style = document.createElement('style');
       style.textContent = `
-        @keyframes camoDot { 0%,80%,100%{transform:scale(0.6);opacity:0.35} 40%{transform:scale(1.15);opacity:1} }
-        .cm-d{width:6px;height:6px;border-radius:50%;background:#d9f99d;animation:camoDot 1.2s infinite ease-in-out;}
+        @keyframes camoSearchDot {
+          0%, 100% { opacity: 0.32; transform: translateY(0); }
+          35% { opacity: 1; transform: translateY(-2px); }
+          70% { opacity: 0.32; transform: translateY(0); }
+        }
+        .cm-pill{
+          position:relative;display:inline-flex;align-items:center;gap:22px;height:88px;
+          padding:0 40px 0 6px;border-radius:100px;border:none;cursor:pointer;overflow:hidden;
+          isolation:isolate;background:rgba(184,194,156,0.14);
+          box-shadow:0 24px 44px -8px rgba(36,42,28,0.42), 0 4px 10px rgba(36,42,28,0.18);
+          transition:transform 0.55s cubic-bezier(0.22,1,0.36,1), box-shadow 0.4s ease;
+        }
+        .cm-pill:active{ transform:scale(0.98); }
+        .cm-reveal{
+          position:absolute;inset:0;border-radius:100px;overflow:hidden;opacity:0;z-index:0;
+          transition:opacity 0.5s cubic-bezier(0.4,0,0.2,1);pointer-events:none;
+        }
+        .cm-pill:hover .cm-reveal{ opacity:1; }
+        .cm-glass{
+          position:absolute;inset:0;border-radius:100px;z-index:1;pointer-events:none;
+          background:linear-gradient(180deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.06) 24%, rgba(184,194,156,0.08) 60%, rgba(255,255,255,0.26) 100%);
+          backdrop-filter:blur(12px) saturate(1.18);-webkit-backdrop-filter:blur(12px) saturate(1.18);
+          box-shadow:inset 0 2px 3px rgba(255,255,255,0.72), inset 0 -3px 6px rgba(30,36,22,0.24), inset 0 0 0 1px rgba(255,255,255,0.35);
+          transition:background 0.45s ease;
+        }
+        .cm-pill:hover .cm-glass{
+          background:linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.04) 22%, rgba(184,194,156,0.12) 60%, rgba(255,255,255,0.22) 100%);
+          backdrop-filter:blur(2px) saturate(1.22);-webkit-backdrop-filter:blur(2px) saturate(1.22);
+        }
+        .cm-stroke{
+          position:absolute;inset:0;border-radius:100px;padding:3px;z-index:2;pointer-events:none;
+          -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite:exclude;
+        }
+        .cm-bezel{
+          position:relative;z-index:3;width:76px;height:76px;border-radius:100px;overflow:hidden;flex-shrink:0;
+          border:3px solid rgba(242,246,228,0.9);
+          box-shadow:0 6px 14px rgba(34,40,26,0.35), inset 0 2px 3px rgba(255,255,255,0.9), inset 0 -2px 4px rgba(30,36,22,0.35);
+          display:flex;align-items:center;justify-content:center;
+          transition:border-color 0.4s ease;
+        }
+        .cm-pill:hover .cm-bezel{ border-color:rgb(250,252,240); }
+        .cm-icon{
+          position:relative;z-index:4;width:34px;height:34px;display:grid;place-items:center;
+          filter:drop-shadow(0 2px 4px rgba(20,24,18,0.45));pointer-events:none;
+        }
+        .cm-label-row{
+          position:relative;z-index:3;display:inline-flex;align-items:flex-end;gap:6px;pointer-events:none;
+        }
+        .cm-label{
+          font-size:30px;font-weight:500;letter-spacing:-0.3px;line-height:1;
+          color:#fbfcfe;text-shadow:0 1px 3px rgba(20,24,32,0.32);
+        }
+        .cm-dots{
+          display:inline-flex;align-items:center;gap:5px;padding-bottom:4px;
+        }
+        .cm-dot{
+          width:6px;height:6px;border-radius:50%;background:#fbfcfe;
+          box-shadow:0 1px 2px rgba(20,24,32,0.28);
+          animation:camoSearchDot 2.2s ease-in-out infinite;
+        }
       `;
       document.head.appendChild(style);
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.style.cssText = 'position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:14px;padding:16px 30px;border-radius:18px;border:1px solid rgba(217,249,157,0.3);background:#121712;color:#f7fee7;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 20px 50px rgba(0,0,0,0.6);transition:transform 0.25s ease;';
+      btn.className = 'cm-pill';
 
-      const cv = document.createElement('canvas');
-      cv.width = 260; cv.height = 80;
-      cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0.75;pointer-events:none;';
-      const ctx = cv.getContext('2d');
+      const reveal = document.createElement('span');
+      reveal.className = 'cm-reveal';
+      const cvFull = document.createElement('canvas');
+      cvFull.width = 560; cvFull.height = 176;
+      cvFull.style.cssText = 'width:100%;height:100%;display:block;';
+      reveal.appendChild(cvFull);
 
       const glass = document.createElement('span');
-      glass.style.cssText = 'position:absolute;inset:0;backdrop-filter:blur(8px);background:linear-gradient(180deg,rgba(255,255,255,0.12),rgba(0,0,0,0.32));pointer-events:none;';
+      glass.className = 'cm-glass';
 
-      const txt = document.createElement('span');
-      txt.textContent = 'Scanning Sector';
-      txt.style.cssText = 'position:relative;z-index:2;';
-      const dots = document.createElement('span');
-      dots.style.cssText = 'position:relative;z-index:2;display:inline-flex;gap:4px;';
-      dots.innerHTML = '<span class="cm-d"></span><span class="cm-d" style="animation-delay:0.2s"></span><span class="cm-d" style="animation-delay:0.4s"></span>';
+      const stroke = document.createElement('span');
+      stroke.className = 'cm-stroke';
 
-      btn.append(cv, glass, txt, dots);
+      const bezel = document.createElement('span');
+      bezel.className = 'cm-bezel';
+      const cvMed = document.createElement('canvas');
+      cvMed.width = 160; cvMed.height = 160;
+      cvMed.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+      const icon = document.createElement('span');
+      icon.className = 'cm-icon';
+      icon.innerHTML = `<svg width="34" height="34" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="8.2" fill="#fbfcfe"/><ellipse cx="18" cy="18" rx="15.5" ry="4.4" transform="rotate(-24 18 18)" stroke="#fbfcfe" stroke-width="2.6"/></svg>`;
+      bezel.append(cvMed, icon);
+
+      const labelRow = document.createElement('span');
+      labelRow.className = 'cm-label-row';
+      labelRow.innerHTML = `<span class="cm-label">Search</span><span class="cm-dots"><span class="cm-dot"></span><span class="cm-dot" style="animation-delay:0.34s"></span><span class="cm-dot" style="animation-delay:0.68s"></span></span>`;
+
+      btn.append(reveal, glass, stroke, bezel, labelRow);
       slot.appendChild(btn);
 
-      btn.onmouseenter = () => { btn.style.transform = 'scale(1.04)'; };
-      btn.onmouseleave = () => { btn.style.transform = 'none'; };
+      // WebGL diagonal wavy camo liquid shader (1:1 palette: #232a1a, #5a6b3b, #b4a878)
+      const vs = 'attribute vec2 p; varying vec2 v; void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+      const fs = `
+        precision highp float;
+        varying vec2 v;
+        uniform float t;
+        uniform vec2 res;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p), f=fract(p);
+          f=f*f*(3.-2.*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float s=0., a=.5;
+          for(int i=0;i<4;i++){s+=a*noise(p); p*=2.05; a*=.5;}
+          return s;
+        }
+        vec3 camoAt(vec2 uv, float phase){
+          vec2 p = uv * vec2(res.x/res.y, 1.0);
+          float ang = 0.52; // ~30deg diagonal bands
+          mat2 R = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+          vec2 q = R * (p * 2.2);
+          float n1 = fbm(q * 2.1 + vec2(phase * 0.25, -phase * 0.18));
+          float n2 = fbm(q * 4.4 - vec2(phase * 0.16, phase * 0.22));
+          float band = sin((q.x * 5.2 + n1 * 2.4 + n2 * 0.9 - phase * 0.45) * 3.14159);
+          float grain = (noise(q * 18.0 + phase * 0.3) - 0.5) * 0.18;
+          float m = clamp(band * 0.5 + 0.5 + grain, 0.0, 1.0);
+          vec3 darkCol = vec3(35./255., 42./255., 26./255.);
+          vec3 midCol  = vec3(90./255., 107./255., 59./255.);
+          vec3 litCol  = vec3(186./255., 176./255., 130./255.);
+          vec3 c = mix(darkCol, midCol, smoothstep(0.18, 0.56, m));
+          c = mix(c, litCol, smoothstep(0.62, 0.88, m));
+          return c;
+        }
+        void main(){
+          float r = camoAt(v + vec2(0.004, 0.0), t).r;
+          float g = camoAt(v, t).g;
+          float b = camoAt(v - vec2(0.004, 0.0), t).b;
+          gl_FragColor = vec4(r, g, b, 1.0);
+        }
+      `;
 
-      let raf = 0, t = 0;
-      const loop = () => {
+      function initCamoGL(canvas) {
+        const gl = canvas.getContext('webgl', { alpha: false, antialias: true });
+        if (!gl) return null;
+        const cS = (tp, src) => { const s = gl.createShader(tp); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+        const pr = gl.createProgram();
+        gl.attachShader(pr, cS(gl.VERTEX_SHADER, vs));
+        gl.attachShader(pr, cS(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(pr);
+        gl.useProgram(pr);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(pr, 'p');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        return { gl, uT: gl.getUniformLocation(pr, 't'), uRes: gl.getUniformLocation(pr, 'res'), w: canvas.width, h: canvas.height };
+      }
+
+      const glFull = initCamoGL(cvFull);
+      const glMed = initCamoGL(cvMed);
+
+      let lightMode = false;
+      const applyTheme = () => {
+        if (lightMode) {
+          wrap.style.background = '#d8dcd0';
+          head.querySelector('h2').style.color = '#1b2016';
+          head.querySelector('p').style.color = '#4a5242';
+          head.querySelector('div').style.color = '#5a6b3b';
+        } else {
+          wrap.style.background = 'radial-gradient(circle at 50% 45%, #191d16 0%, #090b08 76%)';
+          head.querySelector('h2').style.color = '#f4f3ef';
+          head.querySelector('p').style.color = '#8e9099';
+          head.querySelector('div').style.color = '#a1a1aa';
+        }
+      };
+
+      if (extraControls) {
+        const thBtn = document.createElement('button');
+        thBtn.textContent = '☀️ Fondo Claro';
+        thBtn.onclick = () => {
+          lightMode = !lightMode;
+          thBtn.textContent = lightMode ? '🌑 Fondo Oscuro' : '☀️ Fondo Claro';
+          thBtn.classList.toggle('active', lightMode);
+          applyTheme();
+        };
+        extraControls.appendChild(thBtn);
+      }
+
+      let raf = 0, t0 = performance.now();
+      const loop = (now) => {
         raf = requestAnimationFrame(loop);
-        t += 0.025;
-        ctx.fillStyle = '#182419';
-        ctx.fillRect(0, 0, 260, 80);
-        const blobs = [
-          { x: 60 + Math.sin(t) * 40, y: 40 + Math.cos(t * 0.8) * 18, r: 52, c: '#365314' },
-          { x: 165 + Math.cos(t * 1.1) * 45, y: 36 + Math.sin(t * 0.9) * 20, r: 58, c: '#4d7c0f' },
-          { x: 215 + Math.sin(t * 0.7) * 30, y: 50 + Math.cos(t * 1.2) * 16, r: 44, c: '#84cc16' },
-        ];
-        blobs.forEach((b) => {
-          const g = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, b.r);
-          g.addColorStop(0, b.c); g.addColorStop(1, 'transparent');
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-        });
+        const sec = (now - t0) * 0.001;
+        const deg = (sec * 60) % 360;
+        stroke.style.background = `conic-gradient(from ${deg.toFixed(1)}deg, transparent 0deg, transparent 210deg, #587e32 255deg, #aad260 295deg, #ffffff 322deg, transparent 352deg)`;
+        if (glFull) {
+          glFull.gl.viewport(0, 0, glFull.w, glFull.h);
+          glFull.gl.uniform1f(glFull.uT, sec);
+          glFull.gl.uniform2f(glFull.uRes, glFull.w, glFull.h);
+          glFull.gl.drawArrays(glFull.gl.TRIANGLE_STRIP, 0, 4);
+        }
+        if (glMed) {
+          glMed.gl.viewport(0, 0, glMed.w, glMed.h);
+          glMed.gl.uniform1f(glMed.uT, sec);
+          glMed.gl.uniform2f(glMed.uRes, glMed.w, glMed.h);
+          glMed.gl.drawArrays(glMed.gl.TRIANGLE_STRIP, 0, 4);
+        }
       };
       raf = requestAnimationFrame(loop);
       return () => { cancelAnimationFrame(raf); style.remove(); wrap.remove(); };
     },
   },
 
-  // 12. Liquid Metal Chrome Pill (Borde mercurio líquido animado + bisel metálico)
-  {
-    id: 'liquid-metal-chrome-btn',
-    name: 'Liquid Metal Chrome Pill',
-    category: 'buttons',
-    catLabel: 'Botón · Mercurio Cromado',
-    desc: 'Cápsula cromada con borde de mercurio líquido en movimiento continuo, bisel metálico pulido y flecha derecha cinética.',
-    mount({ stage }) {
-      const { wrap, slot } = createBtnStage(
-        stage,
-        'LIQUID MERCURY · CHROME BEVEL',
-        'Liquid Metal Chrome Pill',
-        'Borde de mercurio fluido con reflejo metálico especular al hover'
-      );
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.style.cssText = 'position:relative;padding:3px;border-radius:999px;border:none;cursor:pointer;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.75);transition:transform 0.25s cubic-bezier(0.22,1,0.36,1);';
-
-      const mercury = document.createElement('span');
-      mercury.style.cssText = 'position:absolute;inset:-120%;pointer-events:none;';
-
-      const core = document.createElement('span');
-      core.style.cssText = 'position:relative;z-index:2;display:inline-flex;align-items:center;gap:14px;padding:16px 32px;border-radius:999px;background:linear-gradient(180deg,#262930 0%,#121418 52%,#1c1f26 100%);color:#f8fafc;font-size:17px;font-weight:700;letter-spacing:-0.015em;box-shadow:inset 0 1px 1px rgba(255,255,255,0.45),inset 0 -2px 4px rgba(0,0,0,0.7);';
-      core.innerHTML = `<span>Get Early Access</span><span class="lm-a" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ffffff,#94a3b8);color:#090b10;font-size:15px;font-weight:900;transition:transform 0.3s ease;">→</span>`;
-      const arr = core.querySelector('.lm-a');
-
-      btn.append(mercury, core);
-      slot.appendChild(btn);
-
-      let spd = 1;
-      btn.onmouseenter = () => { spd = 2.6; btn.style.transform = 'scale(1.03)'; arr.style.transform = 'translateX(4px)'; };
-      btn.onmouseleave = () => { spd = 1; btn.style.transform = 'none'; arr.style.transform = 'none'; };
-
-      let raf = 0, a = 0;
-      const loop = () => {
-        raf = requestAnimationFrame(loop);
-        a = (a + 0.9 * spd) % 360;
-        mercury.style.background = `conic-gradient(from ${a.toFixed(1)}deg,#1e293b 0deg,#f8fafc 45deg,#94a3b8 95deg,#0f172a 160deg,#e2e8f0 225deg,#64748b 290deg,#1e293b 360deg)`;
-      };
-      raf = requestAnimationFrame(loop);
-      return () => { cancelAnimationFrame(raf); wrap.remove(); };
-    },
-  },
-
-  // 13. Eye Glow Iris Button (1:1 botón obsidiana con visor iris que sigue al ratón + haz orbital)
+  // 11. Eye Glow Iris Button (1:1 botón obsidiana/perla con par de ojos que siguen al ratón + haz orbital + spotlight)
   {
     id: 'eye-glow-iris-btn',
     name: 'Eye Glow Iris Button',
     category: 'buttons',
-    catLabel: 'Botón · Iris Tracker 1:1',
-    desc: 'Port 1:1 de EyeGlowButton: botón obsidiana con lente/visor incrustado cuya pupila sigue suavemente al ratón, haz cónico orbital y foco especular al hover.',
-    mount({ stage }) {
-      const { wrap, slot } = createBtnStage(
+    catLabel: 'Botón · Ojos Iris Tracker 1:1',
+    desc: 'Port 1:1 de EyeGlowButton: cápsula Obsidian/Pearl con visor horizontal de doble ojo SVG que sigue suavemente al cursor con física tanh/spring, haz orbital idle y hover, y foco especular interior.',
+    mount({ stage, extraControls }) {
+      const { wrap, head, slot } = createBtnStage(
         stage,
-        'IRIS TRACKER · ORBITAL BEAM',
+        'DUAL EYE TRACKER · ORBITAL BEAM',
         'Eye Glow Iris Button',
-        'Mueve el cursor por toda la pantalla: el visor del botón te sigue con la mirada'
+        'Mueve el cursor por la pantalla: los dos ojos del visor siguen tu mirada y el haz orbital se activa al pasar encima',
+        '#0c0d11'
       );
 
       const style = document.createElement('style');
       style.textContent = `
-        @keyframes irisOrbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .eg-beam{position:absolute;inset:-140%;background:conic-gradient(from 90deg,transparent 0deg,transparent 240deg,#A9D7F5 300deg,#FFFFFF 326deg,transparent 345deg);animation:irisOrbit 4.2s linear infinite;pointer-events:none;}
+        @keyframes dsIrisOrbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .ds-iris-btn{
+          position:relative;display:inline-flex;align-items:center;justify-content:space-between;
+          gap:22px;padding:12px 14px 12px 26px;min-width:238px;min-height:64px;border-radius:999px;
+          border:1px solid rgba(255,255,255,0.16);background:#171B21;color:#F3F5F7;
+          font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15.5px;font-weight:500;
+          letter-spacing:-0.02em;cursor:pointer;user-select:none;isolation:isolate;
+          box-shadow:0 2px 3px #00000050, 0 6px 18px #00000040, inset 0 1px 0 #FFFFFF22, inset 0 -1px 0 #00000055;
+          transition:transform 0.14s ease, box-shadow 0.3s ease, background 0.3s ease, color 0.3s ease;
+        }
+        .ds-iris-btn:hover{
+          box-shadow:0 2px 3px #00000050, 0 12px 28px #00000055, inset 0 1px 0 #FFFFFF2a, inset 0 -1px 0 #00000055;
+        }
+        .ds-iris-btn:active{ transform:scale(0.98); }
+        .ds-iris-btn.is-pearl{
+          background:#EAECEE;color:#242B34;border-color:rgba(34,45,60,0.22);
+          box-shadow:0 3px 8px #111C2D18, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 #6A768312;
+        }
+        .ds-iris-btn.is-pearl:hover{
+          box-shadow:0 6px 16px #111C2D24, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 #6A768312;
+        }
+        .ds-iris-decor{ position:absolute;inset:0;border-radius:inherit;pointer-events:none; }
+        .ds-iris-rim{
+          padding:1px;z-index:0;opacity:0.48;transition:opacity 0.3s ease;
+          background:linear-gradient(115deg,#A9D7F5 0%,#AD99CF 25%,rgba(255,255,255,0.12) 47%,#AD99CF 72%,#A9D7F5 100%);
+          -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite:exclude;
+        }
+        .ds-iris-btn:hover .ds-iris-rim{ opacity:0.65; }
+        .ds-iris-glow{
+          inset:-2px;z-index:-1;filter:blur(10px);opacity:0.14;transition:opacity 0.3s ease;
+          background:linear-gradient(115deg,#A9D7F5,transparent 40%,#AD99CF 75%,#A9D7F5);
+        }
+        .ds-iris-btn:hover .ds-iris-glow{ opacity:0.28; }
+        .ds-iris-halo{
+          z-index:-1;box-shadow:0 0 22px 1px #A9D7F5;opacity:0.06;transition:opacity 0.3s ease;
+        }
+        .ds-iris-btn:hover .ds-iris-halo{ opacity:0.22; }
+        .ds-iris-orbit-wrap{
+          overflow:hidden;padding:1px;z-index:0;transition:opacity 0.3s ease;
+          -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite:exclude;
+        }
+        .ds-iris-idle-wrap{ opacity:0.55; }
+        .ds-iris-btn:hover .ds-iris-idle-wrap{ opacity:0.18; }
+        .ds-iris-hover-wrap{ opacity:0; }
+        .ds-iris-btn:hover .ds-iris-hover-wrap{ opacity:0.92; }
+        .ds-iris-beam{
+          position:absolute;width:180%;aspect-ratio:1;left:-40%;top:50%;margin-top:-90%;
+          animation:dsIrisOrbit 4s linear infinite;
+        }
+        .ds-iris-beam-idle{
+          background:conic-gradient(from 90deg,transparent 0deg,#AD99CF 110deg,transparent 180deg,transparent 240deg,#A9D7F5 300deg,#FFFFFF 326deg,transparent 350deg);
+          animation-duration:12s;
+        }
+        .ds-iris-beam-hover{
+          background:conic-gradient(from 90deg,transparent 0deg,transparent 240deg,#A9D7F5 300deg,#FFFFFF 326deg,transparent 345deg);
+        }
+        .ds-iris-sheen{
+          background:linear-gradient(165deg,#FFFFFF14 0%,#FFFFFF03 43%,transparent 55%,#00000028 100%);z-index:0;
+        }
+        .ds-iris-btn.is-pearl .ds-iris-sheen{
+          background:linear-gradient(170deg,#FFFFFF80,transparent 52%,#6874850A);
+        }
+        .ds-iris-inner-rim{
+          inset:1px;padding:1px;z-index:0;opacity:0.42;
+          background:linear-gradient(110deg,transparent 13%,rgba(255,255,255,0.28) 34%,rgba(255,255,255,0.04) 66%,transparent 84%);
+          -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite:exclude;
+        }
+        .ds-iris-spot-wrap{ overflow:hidden;z-index:0; }
+        .ds-iris-spot{
+          position:absolute;left:50%;top:50%;width:180px;height:150px;margin-left:-90px;margin-top:-75px;
+          background:radial-gradient(ellipse,rgba(220,235,250,0.16),transparent 72%);
+          opacity:0;transition:opacity 0.3s ease;pointer-events:none;
+        }
+        .ds-iris-btn.is-pearl .ds-iris-spot{
+          background:radial-gradient(ellipse,rgba(255,255,255,0.75),transparent 72%);
+        }
+        .ds-iris-btn:hover .ds-iris-spot{ opacity:1; }
+        .ds-iris-visor{
+          position:relative;flex:0 0 auto;width:58px;height:38px;border-radius:999px;
+          display:grid;place-items:center;background:#12171E;z-index:1;
+          border:1px solid rgba(255,255,255,0.2);
+          box-shadow:inset 0 1px 4px #00000090, 0 1px 0 #FFFFFF14;
+          transition:transform 0.3s cubic-bezier(0.22,1,0.36,1), border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .ds-iris-btn:hover .ds-iris-visor{
+          transform:translateY(-1px);border-color:rgba(190,214,237,0.38);
+          box-shadow:inset 0 1px 4px #00000070, inset 0 -1px 0 #FFFFFF12, 0 2px 5px #00000038;
+        }
+        .ds-iris-visor::before{
+          content:"";position:absolute;inset:0;border-radius:inherit;
+          background:linear-gradient(160deg,#FFFFFF0e,transparent 55%);pointer-events:none;
+        }
       `;
       document.head.appendChild(style);
 
+      const clipId = `iris-eye-clip-${Math.random().toString(36).slice(2, 8)}`;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.style.cssText = 'position:relative;padding:1.5px;border-radius:999px;border:none;background:rgba(255,255,255,0.12);cursor:pointer;overflow:hidden;box-shadow:0 20px 55px rgba(0,0,0,0.7),0 0 28px rgba(169,215,245,0.18);transition:transform 0.28s cubic-bezier(0.22,1,0.36,1);';
-
-      const beam = document.createElement('span');
-      beam.className = 'eg-beam';
-
-      const core = document.createElement('span');
-      core.style.cssText = 'position:relative;z-index:2;display:inline-flex;align-items:center;gap:22px;padding:10px 12px 10px 26px;border-radius:999px;background:#16191F;color:#F3F5F7;font-size:15.5px;font-weight:600;letter-spacing:-0.02em;overflow:hidden;';
-
-      const spot = document.createElement('span');
-      spot.style.cssText = 'position:absolute;inset:0;opacity:0;transition:opacity 0.25s ease;pointer-events:none;';
-
-      const lbl = document.createElement('span');
-      lbl.textContent = 'Explore more';
-      lbl.style.cssText = 'position:relative;z-index:2;';
-
-      // Visor con ojo/pupila interactiva
-      const visor = document.createElement('span');
-      visor.style.cssText = 'position:relative;z-index:2;width:40px;height:40px;border-radius:50%;background:#12171E;border:1px solid rgba(169,215,245,0.35);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 8px rgba(0,0,0,0.8),0 0 16px rgba(169,215,245,0.22);';
-
-      const eye = document.createElement('span');
-      eye.style.cssText = 'width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffffff,#E7EAE6 65%,#b9c4cf);display:flex;align-items:center;justify-content:center;overflow:hidden;';
-
-      const pupil = document.createElement('span');
-      pupil.style.cssText = 'width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#4f6d8a 0%,#161B21 55%,#07090c 100%);box-shadow:0 0 6px rgba(169,215,245,0.45);will-change:transform;';
-
-      eye.appendChild(pupil);
-      visor.appendChild(eye);
-      core.append(spot, lbl, visor);
-      btn.append(beam, core);
+      btn.className = 'ds-iris-btn';
+      btn.innerHTML = `
+        <span class="ds-iris-decor ds-iris-rim" aria-hidden="true"></span>
+        <span class="ds-iris-decor ds-iris-glow" aria-hidden="true"></span>
+        <span class="ds-iris-decor ds-iris-orbit-wrap ds-iris-idle-wrap" aria-hidden="true"><span class="ds-iris-beam ds-iris-beam-idle"></span></span>
+        <span class="ds-iris-decor ds-iris-orbit-wrap ds-iris-hover-wrap" aria-hidden="true"><span class="ds-iris-beam ds-iris-beam-hover"></span></span>
+        <span class="ds-iris-decor ds-iris-halo" aria-hidden="true"></span>
+        <span class="ds-iris-decor ds-iris-sheen" aria-hidden="true"></span>
+        <span class="ds-iris-decor ds-iris-spot-wrap" aria-hidden="true"><span class="ds-iris-spot"></span></span>
+        <span class="ds-iris-decor ds-iris-inner-rim" aria-hidden="true"></span>
+        <span style="position:relative;z-index:1;">Explore more</span>
+        <span class="ds-iris-visor" aria-hidden="true">
+          <svg width="100%" height="100%" viewBox="0 0 56 36" style="overflow:visible;">
+            <defs>
+              <clipPath id="${clipId}">
+                <rect x="12" y="8.5" width="14" height="19" rx="7"/>
+                <rect x="30" y="8.5" width="14" height="19" rx="7"/>
+              </clipPath>
+            </defs>
+            <g>
+              <rect x="12" y="8.5" width="14" height="19" rx="7" fill="#E7EAE6"/>
+              <rect x="30" y="8.5" width="14" height="19" rx="7" fill="#E7EAE6"/>
+              <g clip-path="url(#${clipId})">
+                <g class="ds-iris-gaze">
+                  <rect x="15.75" y="13.5" width="6.5" height="9" rx="3.25" fill="#161B21"/>
+                  <rect x="33.75" y="13.5" width="6.5" height="9" rx="3.25" fill="#161B21"/>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </span>
+      `;
       slot.appendChild(btn);
 
+      const visor = btn.querySelector('.ds-iris-visor');
+      const gaze = btn.querySelector('.ds-iris-gaze');
+      const spot = btn.querySelector('.ds-iris-spot');
+
       let tx = 0, ty = 0, cx = 0, cy = 0;
+      let lx = 0, ly = 0, clx = 0, cly = 0;
+
       const onMove = (e) => {
         const r = visor.getBoundingClientRect();
-        const vx = r.left + r.width / 2, vy = r.top + r.height / 2;
-        const ang = Math.atan2(e.clientY - vy, e.clientX - vx);
-        const dist = Math.min(6, Math.hypot(e.clientX - vx, e.clientY - vy) * 0.04);
-        tx = Math.cos(ang) * dist;
-        ty = Math.sin(ang) * dist;
-
-        const br = core.getBoundingClientRect();
-        const sx = e.clientX - br.left, sy = e.clientY - br.top;
-        spot.style.background = `radial-gradient(140px circle at ${sx}px ${sy}px, rgba(169,215,245,0.22), transparent 70%)`;
+        const b = btn.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        tx = Math.tanh(dx / 115) * 3.1;
+        ty = Math.tanh(dy / 140) * 2.9;
+        lx = Math.max(-b.width / 2, Math.min(b.width / 2, e.clientX - b.left - b.width / 2));
+        ly = Math.max(-b.height / 2, Math.min(b.height / 2, e.clientY - b.top - b.height / 2));
       };
-      btn.onmouseenter = () => { btn.style.transform = 'translateY(-1px) scale(1.02)'; spot.style.opacity = '1'; };
-      btn.onmouseleave = () => { btn.style.transform = 'none'; spot.style.opacity = '0'; };
-      btn.onmousedown = () => { btn.style.transform = 'scale(0.98)'; };
-      btn.onmouseup = () => { btn.style.transform = 'translateY(-1px) scale(1.02)'; };
-      addEventListener('mousemove', onMove, { passive: true });
+      const onLeaveDoc = () => { tx = 0; ty = 0; lx = 0; ly = 0; };
+      window.addEventListener('pointermove', onMove, { passive: true });
+      document.documentElement.addEventListener('pointerleave', onLeaveDoc);
+
+      if (extraControls) {
+        [
+          { n: '🌑 Obsidian', pearl: false },
+          { n: '⚪ Pearl', pearl: true },
+        ].forEach((m, i) => {
+          const b = document.createElement('button');
+          b.textContent = m.n;
+          if (i === 0) b.classList.add('active');
+          b.onclick = () => {
+            btn.classList.toggle('is-pearl', m.pearl);
+            wrap.style.background = m.pearl ? '#e5e7ec' : '#0c0d11';
+            head.querySelector('h2').style.color = m.pearl ? '#171B21' : '#f4f3ef';
+            head.querySelector('p').style.color = m.pearl ? '#52525b' : '#8e9099';
+            extraControls.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+      }
 
       let raf = 0;
       const loop = () => {
         raf = requestAnimationFrame(loop);
         cx += (tx - cx) * 0.16;
         cy += (ty - cy) * 0.16;
-        pupil.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
+        clx += (lx - clx) * 0.14;
+        cly += (ly - cly) * 0.14;
+        gaze.setAttribute('transform', `translate(${cx.toFixed(2)}, ${cy.toFixed(2)})`);
+        spot.style.transform = `translate3d(${clx.toFixed(1)}px, ${cly.toFixed(1)}px, 0)`;
       };
       raf = requestAnimationFrame(loop);
-      return () => { cancelAnimationFrame(raf); removeEventListener('mousemove', onMove); style.remove(); wrap.remove(); };
+      return () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('pointermove', onMove);
+        document.documentElement.removeEventListener('pointerleave', onLeaveDoc);
+        style.remove();
+        wrap.remove();
+      };
     },
   },
 
-  // 14. Newsletter Pulse Input & Send Button (Campo interactivo con pulso + estado enviado)
+  // 12. Newsletter Pulse Input & Send (1:1 PaperPlaneFlight Loop-the-Loop + Smoke Trail + Email Check)
   {
     id: 'newsletter-pulse-btn',
     name: 'Newsletter Pulse Input & Send',
     category: 'buttons',
-    catLabel: 'Botón · Newsletter Pulse',
-    desc: 'Barra interactiva de suscripción con anillo pulsante reactivo al foco, botón Send cinético y morph automático a confirmación ✓ Subscribed.',
-    mount({ stage }) {
-      const { wrap, slot } = createBtnStage(
+    catLabel: 'Botón · Paper Plane Flight 1:1',
+    desc: 'Port 1:1 de Newsletter Buttons + PaperPlaneFlight: barra de suscripción con validación ✓ en vivo; al enviar cambia a "Folding..." y el avión de papel despega haciendo un looping 360° con estela de humo difuminada.',
+    mount({ stage, extraControls }) {
+      const { wrap, head, slot } = createBtnStage(
         stage,
-        'MICRO-FORM · PULSE GLOW',
-        'Newsletter Pulse Button',
-        'Escribe cualquier correo y pulsa Subscribe para ver la transición de confirmación'
+        'PAPER PLANE FLIGHT · LOOP-THE-LOOP',
+        'Newsletter Paper Plane Button',
+        'Escribe un correo (o pulsa Demo Vuelo) y haz clic en Subscribe para ver despegar el avión de papel',
+        '#f4f3ef'
       );
+      head.querySelector('h2').style.color = '#181614';
+      head.querySelector('p').style.color = '#6b6863';
+      head.querySelector('div').style.color = '#8a867f';
 
       const style = document.createElement('style');
       style.textContent = `
-        @keyframes nlPulse { 0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,0.35),0 18px 46px rgba(0,0,0,0.55)} 50%{box-shadow:0 0 0 6px rgba(52,211,153,0.08),0 18px 46px rgba(0,0,0,0.55)} }
-        .nl-form{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border-radius:999px;background:rgba(15,23,42,0.86);border:1px solid rgba(148,163,184,0.28);width:min(90vw,440px);transition:border-color 0.25s,box-shadow 0.25s;}
-        .nl-form:focus-within{border-color:#34d399;animation:nlPulse 2s infinite;}
-        .nl-inp{flex:1;min-width:0;border:none;background:transparent;color:#f8fafc;font-size:14.5px;outline:none;}
-        .nl-inp::placeholder{color:#64748b;}
-        .nl-send{padding:12px 22px;border-radius:999px;border:none;background:#34d399;color:#05140f;font-size:14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:transform 0.2s,background 0.25s,color 0.25s;white-space:nowrap;}
-        .nl-send:hover{transform:scale(1.04);background:#6ee7b7;}
-        .nl-send:active{transform:scale(0.96);}
+        .nl-pill{
+          position:relative;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;
+          border-radius:100px;background:#ffffff;width:min(90vw,540px);
+          box-shadow:0 16px 40px -16px rgba(24,22,20,0.22), 0 1px 3px rgba(24,22,20,0.06);
+          overflow:visible;transition:background 0.3s ease, box-shadow 0.3s ease;
+        }
+        .nl-pill.is-dark{
+          background:#16171d;box-shadow:0 20px 50px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+        }
+        .nl-inp-wrap{ position:relative;flex:1;min-width:0;display:flex;align-items:center; }
+        .nl-inp{
+          width:100%;height:48px;padding:0 42px 0 18px;border-radius:100px;
+          border:1px solid rgba(136,136,136,0.14);background:transparent;
+          color:#181614;font-family:Inter,system-ui,sans-serif;font-size:15.5px;outline:none;
+          transition:border-color 0.2s ease, background 0.2s ease, color 0.25s ease;
+        }
+        .nl-pill.is-dark .nl-inp{ color:#f4f3ef;border-color:rgba(255,255,255,0.1); }
+        .nl-inp::placeholder{ color:rgba(24,22,20,0.38); }
+        .nl-pill.is-dark .nl-inp::placeholder{ color:rgba(244,243,239,0.38); }
+        .nl-inp:focus{ border-color:#0099ff;background:rgba(24,22,20,0.03); }
+        .nl-pill.is-dark .nl-inp:focus{ border-color:#38bdf8;background:rgba(255,255,255,0.04); }
+        .nl-check{
+          position:absolute;right:14px;width:20px;height:20px;display:grid;place-items:center;
+          color:rgba(24,22,20,0.28);opacity:0;transform:scale(0.6);pointer-events:none;
+          transition:opacity 0.25s ease, transform 0.3s cubic-bezier(0.22,1,0.36,1), color 0.25s ease;
+        }
+        .nl-check.is-valid{ opacity:1;transform:scale(1);color:rgba(24,22,20,0.58); }
+        .nl-pill.is-dark .nl-check.is-valid{ color:rgba(244,243,239,0.75); }
+        .nl-send{
+          position:relative;height:48px;min-width:138px;padding:0 22px;border-radius:100px;border:none;
+          background:#181614;color:#ffffff;font-family:Inter,system-ui,sans-serif;
+          font-size:15px;font-weight:600;letter-spacing:-0.01em;cursor:pointer;
+          display:inline-flex;align-items:center;justify-content:center;gap:9px;
+          white-space:nowrap;overflow:visible;
+          transition:background 0.22s ease, transform 0.18s ease, color 0.22s ease;
+        }
+        .nl-send:hover{ background:rgba(24,22,20,0.84); }
+        .nl-send:active{ transform:scale(0.97); }
+        .nl-pill.is-dark .nl-send{ background:#f4f3ef;color:#0c0c0f; }
+        .nl-pill.is-dark .nl-send:hover{ background:#ffffff; }
+        .nl-plane-anchor{
+          position:relative;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;
+          overflow:visible;flex-shrink:0;
+        }
       `;
       document.head.appendChild(style);
 
       const form = document.createElement('form');
-      form.className = 'nl-form';
+      form.className = 'nl-pill';
       form.innerHTML = `
-        <input class="nl-inp" type="email" placeholder="hola@franxudiaz.es" required />
-        <button class="nl-send" type="submit"><span>Subscribe</span><span>→</span></button>
+        <div class="nl-inp-wrap">
+          <input class="nl-inp" type="email" placeholder="Enter your email to see it fly" autocomplete="email" required />
+          <span class="nl-check" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>
+          </span>
+        </div>
+        <button class="nl-send" type="submit">
+          <span class="nl-lbl">Subscribe</span>
+          <span class="nl-plane-anchor" aria-hidden="true"></span>
+        </button>
       `;
-      const inp = form.querySelector('.nl-inp');
-      const btn = form.querySelector('.nl-send');
-
-      let resetT = 0;
-      form.onsubmit = (e) => {
-        e.preventDefault();
-        btn.style.background = '#f8fafc';
-        btn.style.color = '#05140f';
-        btn.innerHTML = '<span>✓ Subscribed!</span>';
-        inp.value = '';
-        clearTimeout(resetT);
-        resetT = setTimeout(() => {
-          btn.style.background = '#34d399';
-          btn.innerHTML = '<span>Subscribe</span><span>→</span>';
-        }, 2200);
-      };
       slot.appendChild(form);
 
-      return () => { clearTimeout(resetT); style.remove(); wrap.remove(); };
+      const inp = form.querySelector('.nl-inp');
+      const chk = form.querySelector('.nl-check');
+      const btn = form.querySelector('.nl-send');
+      const lbl = form.querySelector('.nl-lbl');
+      const anchor = form.querySelector('.nl-plane-anchor');
+
+      let darkMode = false;
+      let flying = false;
+      let raf = 0;
+      const timers = new Set();
+
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      const smoothStep = (t) => t * t * (3 - 2 * t);
+      const smootherStep = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+      const INTRINSIC_NOSE = (Math.atan2(9 - 26, 43 - 22) * 180) / Math.PI;
+      const START_ROT = -8;
+
+      function catmullRom(p0, p1, p2, p3, t) {
+        const t2 = t * t, t3 = t2 * t;
+        return {
+          x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+          y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+        };
+      }
+      function pointOnSpline(pts, u) {
+        const segs = pts.length - 1;
+        const s = clamp(u, 0, 1) * segs;
+        const i = Math.min(segs - 1, Math.floor(s));
+        return catmullRom(pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)], s - i);
+      }
+      function remapProgress(t) {
+        const a = 0.12 * smootherStep(t);
+        const b = 0.5 * (t * t);
+        const c = 1 - Math.pow(1 - t, 1.15);
+        const m1 = smoothStep(clamp((t - 0.18) / 0.3, 0, 1));
+        const ab = a * (1 - m1) + b * m1;
+        const m2 = smoothStep(clamp((t - 0.56) / 0.34, 0, 1));
+        return clamp(ab * (1 - m2) + c * m2, 0, 1);
+      }
+      function buildFlight(dist, size) {
+        const d = clamp(dist, 260, 1400);
+        const r = clamp(size * 1.85, 34, 62);
+        const cx = Math.min(106, d * 0.32);
+        const cy = -Math.min(72, d * 0.24);
+        const glideRise = Math.min(d * 0.24, 150);
+        const pts = [{ x: 0, y: 0 }, { x: -1, y: 1.2 }, { x: 11, y: -8.5 }, { x: cx - r * 0.95, y: cy + r * 0.48 }];
+        const startA = (214 * Math.PI) / 180;
+        const firstGlide = { x: d * 0.5, y: -glideRise * (0.32 / 0.22) };
+        const angDiff = (a, b) => { let dl = a - b; while (dl > Math.PI) dl -= Math.PI * 2; while (dl < -Math.PI) dl += Math.PI * 2; return Math.abs(dl); };
+        let bestTurns = 2 * Math.PI * 1.12, bestErr = Infinity;
+        for (let m = 1.08; m <= 1.16; m += 0.002) {
+          const tr = 2 * Math.PI * m, ea = startA - tr;
+          const ex = cx + r * Math.cos(ea), ey = cy + r * Math.sin(ea);
+          const err = angDiff(Math.atan2(-Math.cos(ea), Math.sin(ea)), Math.atan2(firstGlide.y - ey, firstGlide.x - ex));
+          if (err < bestErr) { bestErr = err; bestTurns = tr; }
+        }
+        for (let i = 1; i <= 16; i++) {
+          const a = startA - bestTurns * (i / 16);
+          pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+        }
+        const ea = startA - bestTurns;
+        pts.push({ x: cx + r * Math.cos(ea) + Math.sin(ea) * r * 0.9, y: cy + r * Math.sin(ea) - Math.cos(ea) * r * 0.9 });
+        pts.push(firstGlide, { x: d * 0.74, y: -glideRise * (0.25 / 0.22) }, { x: d, y: -glideRise });
+
+        const N = 180, h = 0.0018;
+        const xs = [], ys = [], rots = [], sxs = [], sys = [];
+        let lastA = START_ROT;
+        for (let i = 0; i < N; i++) {
+          const t = i / (N - 1);
+          const p = remapProgress(t);
+          const pt = pointOnSpline(pts, p);
+          const pr = pointOnSpline(pts, clamp(p - h, 0, 1));
+          const nx = pointOnSpline(pts, clamp(p + h, 0, 1));
+          let deg = (Math.atan2(nx.y - pr.y, nx.x - pr.x) * 180) / Math.PI - INTRINSIC_NOSE;
+          while (deg - lastA > 180) deg -= 360;
+          while (deg - lastA < -180) deg += 360;
+          const blend = smoothStep(clamp(t / 0.14, 0, 1));
+          deg = START_ROT * (1 - blend) + deg * blend;
+          lastA = deg;
+          const lp = Math.exp(-Math.pow((t - 0.17) / 0.07, 2)) * 0.018;
+          const growth = smootherStep(clamp((t - 0.04) / 0.22, 0, 1));
+          const glide = smootherStep(clamp((t - 0.62) / 0.38, 0, 1));
+          const sc = 1 + 0.45 * growth - 0.32 * glide;
+          xs.push(pt.x); ys.push(pt.y); rots.push(deg);
+          sxs.push(sc * (1 + lp)); sys.push(sc * (1 - lp * 0.7));
+        }
+        return { xs, ys, rots, sxs, sys, N };
+      }
+
+      const renderIdlePlane = () => {
+        const stroke = darkMode ? '#0c0c0f' : '#ffffff';
+        const fill = darkMode ? '#0c0c0f' : '#ffffff';
+        anchor.innerHTML = `<svg width="18" height="18" viewBox="0 0 48 48" style="display:block;transform:rotate(${START_ROT}deg);overflow:visible;">
+          <path d="M8 26L43 9L25 30L8 26Z" fill="${fill}"/>
+          <path d="M25 30L43 9L30.5 38L25 30Z" fill="${fill}" opacity="0.82"/>
+          <path d="M8 26L25 30L30.5 38L19.8 31.7L8 26Z" fill="${fill}" opacity="0.62"/>
+          <path d="M25 30L43 9" stroke="${stroke}" stroke-width="1.2" opacity="0.35"/>
+        </svg>`;
+      };
+      renderIdlePlane();
+
+      const validateEmail = () => {
+        const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inp.value.trim());
+        chk.classList.toggle('is-valid', ok);
+      };
+      inp.addEventListener('input', validateEmail);
+
+      // Full-stage canvas for fading smoke vapor trail + crisp folded plane
+      const flightCv = document.createElement('canvas');
+      flightCv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;';
+      wrap.appendChild(flightCv);
+
+      const launchFlight = () => {
+        if (flying) return;
+        flying = true;
+        lbl.textContent = 'Folding...';
+        anchor.style.opacity = '0';
+
+        const wrapR = wrap.getBoundingClientRect();
+        const anchR = anchor.getBoundingClientRect();
+        const ox = anchR.left - wrapR.left + anchR.width / 2;
+        const oy = anchR.top - wrapR.top + anchR.height / 2;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        flightCv.width = Math.round(wrapR.width * dpr);
+        flightCv.height = Math.round(wrapR.height * dpr);
+        const ctx = flightCv.getContext('2d');
+
+        const dist = Math.max(380, wrapR.width - ox + 160);
+        const fl = buildFlight(dist, 22);
+        const dur = 2400;
+        const t0 = performance.now();
+        const trail = [];
+
+        const drawOrigamiPlane = (x, y, rotDeg, sx, sy) => {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate((rotDeg * Math.PI) / 180);
+          ctx.scale((sx * 24) / 48, (sy * 24) / 48);
+          ctx.translate(-24, -24);
+          // Soft drop shadow
+          ctx.save();
+          ctx.translate(1.2, 2.2);
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          ctx.beginPath(); ctx.moveTo(8, 26); ctx.lineTo(43, 9); ctx.lineTo(30.5, 38); ctx.lineTo(19.8, 31.7); ctx.closePath(); ctx.fill();
+          ctx.restore();
+          // Folded wings
+          ctx.fillStyle = darkMode ? '#ffffff' : '#ffffff';
+          ctx.beginPath(); ctx.moveTo(8, 26); ctx.lineTo(43, 9); ctx.lineTo(25, 30); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = darkMode ? '#d4d4d8' : '#e6e4df';
+          ctx.beginPath(); ctx.moveTo(25, 30); ctx.lineTo(43, 9); ctx.lineTo(30.5, 38); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = darkMode ? '#a1a1aa' : '#c9c6be';
+          ctx.beginPath(); ctx.moveTo(8, 26); ctx.lineTo(25, 30); ctx.lineTo(30.5, 38); ctx.lineTo(19.8, 31.7); ctx.closePath(); ctx.fill();
+          // Crisp origami outline
+          ctx.strokeStyle = darkMode ? 'rgba(24,22,20,0.55)' : 'rgba(24,22,20,0.82)';
+          ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(8, 26); ctx.lineTo(43, 9); ctx.lineTo(30.5, 38); ctx.lineTo(19.8, 31.7); ctx.closePath(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(25, 30); ctx.lineTo(43, 9); ctx.lineTo(20.9, 28.7); ctx.stroke();
+          ctx.restore();
+        };
+
+        const step = (now) => {
+          const el = now - t0;
+          const u = clamp(el / dur, 0, 1);
+          const fIdx = u * (fl.N - 1);
+          const i0 = Math.floor(fIdx), i1 = Math.min(fl.N - 1, i0 + 1), fr = fIdx - i0;
+          const px = ox + fl.xs[i0] + (fl.xs[i1] - fl.xs[i0]) * fr;
+          const py = oy + fl.ys[i0] + (fl.ys[i1] - fl.ys[i0]) * fr;
+          const rot = fl.rots[i0] + (fl.rots[i1] - fl.rots[i0]) * fr;
+          const sx = fl.sxs[i0] + (fl.sxs[i1] - fl.sxs[i0]) * fr;
+          const sy = fl.sys[i0] + (fl.sys[i1] - fl.sys[i0]) * fr;
+
+          if (u < 1) trail.push({ x: px, y: py, born: now });
+
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, wrapR.width, wrapR.height);
+
+          const smokeRGB = darkMode ? '244,243,239' : '24,22,20';
+          const lifeMs = 1150;
+          for (let i = 1; i < trail.length; i++) {
+            const p0 = trail[i - 1], p1 = trail[i];
+            const age = (now - p1.born) / lifeMs;
+            if (age >= 1) continue;
+            const fade = Math.pow(1 - age, 1.5);
+            const driftY = -age * 6;
+            // Soft outer smoke halo
+            ctx.strokeStyle = `rgba(${smokeRGB},${(fade * 0.16).toFixed(3)})`;
+            ctx.lineWidth = 4.2 + age * 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y + driftY); ctx.lineTo(p1.x, p1.y + driftY); ctx.stroke();
+            // Crisp inner ribbon
+            ctx.strokeStyle = `rgba(${smokeRGB},${(fade * 0.42).toFixed(3)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y + driftY); ctx.lineTo(p1.x, p1.y + driftY); ctx.stroke();
+          }
+
+          if (u < 1) drawOrigamiPlane(px, py, rot, sx, sy);
+
+          const stillSmoke = trail.some((pt) => now - pt.born < lifeMs);
+          if (u < 1 || stillSmoke) {
+            raf = requestAnimationFrame(step);
+          } else {
+            ctx.clearRect(0, 0, wrapR.width, wrapR.height);
+            lbl.textContent = 'Sent ✓';
+            const tm = setTimeout(() => {
+              timers.delete(tm);
+              lbl.textContent = 'Subscribe';
+              anchor.style.opacity = '1';
+              inp.value = '';
+              validateEmail();
+              flying = false;
+            }, 1300);
+            timers.add(tm);
+          }
+        };
+        raf = requestAnimationFrame(step);
+      };
+
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        launchFlight();
+      };
+
+      if (extraControls) {
+        const demoBtn = document.createElement('button');
+        demoBtn.textContent = '✈️ Lanzar Avión';
+        demoBtn.onclick = () => {
+          if (!inp.value.trim()) { inp.value = 'hola@franxudiaz.es'; validateEmail(); }
+          launchFlight();
+        };
+        extraControls.appendChild(demoBtn);
+
+        const thBtn = document.createElement('button');
+        thBtn.textContent = '🌑 Fondo Oscuro';
+        thBtn.onclick = () => {
+          darkMode = !darkMode;
+          thBtn.textContent = darkMode ? '☀️ Fondo Claro' : '🌑 Fondo Oscuro';
+          thBtn.classList.toggle('active', darkMode);
+          form.classList.toggle('is-dark', darkMode);
+          wrap.style.background = darkMode ? 'radial-gradient(circle at 50% 42%, #14151a 0%, #070709 76%)' : '#f4f3ef';
+          head.querySelector('h2').style.color = darkMode ? '#f4f3ef' : '#181614';
+          head.querySelector('p').style.color = darkMode ? '#8e9099' : '#6b6863';
+          head.querySelector('div').style.color = darkMode ? '#a1a1aa' : '#8a867f';
+          renderIdlePlane();
+        };
+        extraControls.appendChild(thBtn);
+      }
+
+      return () => {
+        cancelAnimationFrame(raf);
+        timers.forEach((tm) => clearTimeout(tm));
+        style.remove();
+        wrap.remove();
+      };
+    },
+  },
+
+  // 13. Instagram Post Fan Button (1:1 3 mini-tarjetas de post emergiendo en abanico + gradiente Instagram)
+  {
+    id: 'instagram-post-fan-btn',
+    name: 'Instagram Post Fan Button',
+    category: 'buttons',
+    catLabel: 'Botón · Social Post Fan 1:1',
+    desc: 'Port 1:1 de Instagram Button: píldora minimalista (Dark & White) que al hover enciende el degradado oficial de Instagram y despliega en abanico 3 mini-tarjetas de post con foto e iconos.',
+    mount({ stage, extraControls }) {
+      const { wrap, head, slot } = createBtnStage(
+        stage,
+        'SPRING POST FAN · SOCIAL MICRO-UI',
+        'Instagram Post Fan Button',
+        'Pasa el cursor sobre cualquiera de los dos botones para desplegar las 3 mini-tarjetas de post',
+        'radial-gradient(circle at 50% 42%, #14151a 0%, #070709 76%)'
+      );
+      slot.style.gap = '48px';
+      slot.style.paddingTop = '54px';
+
+      const style = document.createElement('style');
+      style.textContent = `
+        .ig-btn{
+          position:relative;display:inline-flex;align-items:center;justify-content:center;
+          padding:13px 28px;border-radius:100px;border:none;cursor:pointer;overflow:visible;
+          background:transparent;user-select:none;text-decoration:none;
+          font-family:Inter,system-ui,-apple-system,sans-serif;
+        }
+        .ig-bg{
+          position:absolute;inset:0;border-radius:100px;z-index:2;
+          background:rgb(46,46,38);
+          box-shadow:0 12px 28px -10px rgba(0,0,0,0.45);
+          transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);
+        }
+        .ig-btn.is-white .ig-bg{ background:#ffffff;box-shadow:0 12px 28px -10px rgba(0,0,0,0.22); }
+        .ig-grad{
+          position:absolute;inset:0;border-radius:100px;z-index:3;opacity:0;
+          background:linear-gradient(45deg, rgb(255,190,11) -9%, rgb(251,86,7) 22%, rgb(255,0,110) 51.6%, rgb(131,56,236) 95%, rgb(58,134,255) 147%);
+          transition:opacity 0.36s cubic-bezier(0.22,1,0.36,1);
+        }
+        .ig-btn:hover .ig-grad{ opacity:1; }
+        .ig-lbl{
+          position:relative;z-index:4;font-size:15px;font-weight:600;letter-spacing:0.02em;
+          color:#ffffff;transition:color 0.3s ease;
+        }
+        .ig-btn.is-white .ig-lbl{ color:#1a1a1a; }
+        .ig-btn.is-white:hover .ig-lbl{ color:#ffffff; }
+
+        .ig-fan{
+          position:absolute;left:50%;bottom:50%;width:142px;height:78px;
+          transform:translate(-50%, 10px) scale(0.86);
+          opacity:0;pointer-events:none;z-index:1;
+          transition:transform 0.45s cubic-bezier(0.22,1.18,0.36,1), opacity 0.32s ease;
+        }
+        .ig-btn:hover .ig-fan{
+          transform:translate(-50%, -26px) scale(1);
+          opacity:1;
+        }
+        .ig-card{
+          position:absolute;width:54px;padding:2.5px 2.5px 4px;border-radius:5px;
+          background:#ffffff;display:flex;flex-direction:column;gap:2.5px;
+          box-shadow:0 1px 2px rgba(31,30,29,0.12), 0 4px 10px rgba(31,30,29,0.16), 0 10px 24px -4px rgba(31,30,29,0.28);
+          transition:transform 0.48s cubic-bezier(0.22,1.22,0.36,1);
+        }
+        .ig-card-l{ left:6px;top:8px;z-index:1;transform:rotate(-4deg) translateX(10px); }
+        .ig-card-m{ left:50%;top:0;z-index:2;transform:translateX(-50%) translateY(6px); }
+        .ig-card-r{ right:6px;top:8px;z-index:1;transform:rotate(4deg) translateX(-10px); }
+        .ig-btn:hover .ig-card-l{ transform:rotate(-10deg) translate(-6px, 2px); }
+        .ig-btn:hover .ig-card-m{ transform:translateX(-50%) translateY(-5px); }
+        .ig-btn:hover .ig-card-r{ transform:rotate(10deg) translate(6px, 2px); }
+
+        .ig-img{
+          width:100%;height:52px;border-radius:3.5px;object-fit:cover;display:block;
+        }
+        .ig-icons{
+          display:flex;align-items:center;gap:2.5px;padding:0 1px;color:#111111;
+        }
+        .ig-cap{
+          width:72%;height:2.5px;border-radius:2px;background:#e4e4e7;margin-left:1px;
+        }
+      `;
+      document.head.appendChild(style);
+
+      const miniIcons = `
+        <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg>
+        <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      `;
+
+      const photosA = [PORTRAIT_PHOTOS[0], PORTRAIT_PHOTOS[1], PORTRAIT_PHOTOS[2]];
+      const photosB = [PORTRAIT_PHOTOS[3], PORTRAIT_PHOTOS[4], PORTRAIT_PHOTOS[5]];
+
+      [
+        { white: false, imgs: photosA },
+        { white: true, imgs: photosB },
+      ].forEach((cfg) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = cfg.white ? 'ig-btn is-white' : 'ig-btn';
+        btn.innerHTML = `
+          <span class="ig-fan" aria-hidden="true">
+            <span class="ig-card ig-card-l"><img class="ig-img" src="${cfg.imgs[0]}" alt=""/><span class="ig-icons">${miniIcons}</span><span class="ig-cap"></span></span>
+            <span class="ig-card ig-card-m"><img class="ig-img" src="${cfg.imgs[1]}" alt=""/><span class="ig-icons">${miniIcons}</span><span class="ig-cap"></span></span>
+            <span class="ig-card ig-card-r"><img class="ig-img" src="${cfg.imgs[2]}" alt=""/><span class="ig-icons">${miniIcons}</span><span class="ig-cap"></span></span>
+          </span>
+          <span class="ig-bg" aria-hidden="true"></span>
+          <span class="ig-grad" aria-hidden="true"></span>
+          <span class="ig-lbl">instagram</span>
+        `;
+        slot.appendChild(btn);
+      });
+
+      let lightMode = false;
+      if (extraControls) {
+        const thBtn = document.createElement('button');
+        thBtn.textContent = '☀️ Fondo Claro';
+        thBtn.onclick = () => {
+          lightMode = !lightMode;
+          thBtn.textContent = lightMode ? '🌑 Fondo Oscuro' : '☀️ Fondo Claro';
+          thBtn.classList.toggle('active', lightMode);
+          wrap.style.background = lightMode ? '#f4f3ef' : 'radial-gradient(circle at 50% 42%, #14151a 0%, #070709 76%)';
+          head.querySelector('h2').style.color = lightMode ? '#181614' : '#f4f3ef';
+          head.querySelector('p').style.color = lightMode ? '#6b6863' : '#8e9099';
+          head.querySelector('div').style.color = lightMode ? '#8a867f' : '#a1a1aa';
+        };
+        extraControls.appendChild(thBtn);
+      }
+
+      return () => { style.remove(); wrap.remove(); };
     },
   },
 ];

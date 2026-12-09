@@ -107,21 +107,28 @@
 | `featured-works-gallery` | Featured Works Gallery | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L755-L797` |
 | `parallax-gallery-pro` | Parallax Gallery Pro | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L799-L843` |
 | `coverflow-3d-gallery` | Coverflow 3D Gallery | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L845-L895` |
+| `scroll-zoom-reveal` | Scroll Zoom Showreel Reveal | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L2691-L2825` |
+| `scroll-ink-burn` | Scroll Ink Burn Transition (SVG) | scroll | Ultra-Low | Native | `showcase/effects/galleries-pro.js#L2827-L2965` |
+| `voltglass-orb` | VoltGlass Plasma Orb (Interactive) | backgrounds | Low | Touch Ready | `showcase/effects/voltglass.js` |
+| `mascot-3d-companion` | 3D Mascot Companion (Pip / Puff / Botty / Spook) | cursors | Low | Touch Ready | `showcase/effects/mascot-3d.js` |
+| `spider-web-cursor` | Spider Web Cursor (Canvas 2D) | cursors | Ultra-Low | Touch Ready | `showcase/effects/cursors.js#L40-L185` |
+| `spider-orbit-matrix` | Spider Orbit Matrix (Canvas 2D) | cursors | Ultra-Low | Touch Ready | `showcase/effects/cursors.js#L187-L385` |
+| `maree-water-footer` | Marée Water Reflection Footer (WebGL) | typography | Low | Touch Ready | `showcase/effects/water-footer.js` |
+| `venom-symbiote-btn` | Venom Symbiote Button (WebGL2) | buttons | Med | Touch Ready | `showcase/effects/venom-button.js` |
+| `motion-submit-mailbox` | Motion Submit Mailbox (3D Envelope) | buttons | Ultra-Low | Native | `showcase/effects/motion-submit.js` |
 | `liquid-glass-buttons` | Liquid Glass Buttons (Optical) | buttons | Low | Native | `showcase/effects/buttons.js#L118-L370` |
 | `liquid-metal-orbit-btn` | Liquid Metal Orbit Button (WebGL) | buttons | Low | Native | `showcase/effects/buttons-pro.js` |
 | `particle-disintegrate-btn` | Particle Disintegrate Button | buttons | Low | Native | `showcase/effects/buttons-pro.js` |
 | `tactical-scramble-btn` | Tactical HUD Scramble Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
-| `wave-reveal-btn` | Wave Reveal Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 | `magnetic-interaction-btn` | Magnetic Interaction Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 | `bloom-precision-btn` | Bloom Precision Light Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 | `shader-gradient-btn` | Shader Liquid Gradient Button | buttons | Low | Native | `showcase/effects/buttons-pro.js` |
 | `fluid-pulse-btn` | Fluid Pulse Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 | `nova-glow-btn` | Nova Glow Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
-| `glass-back-btn` | Glass Back Button (Apple) | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 | `camo-liquid-btn` | Camo Liquid Glass Button | buttons | Low | Native | `showcase/effects/buttons-pro.js` |
-| `liquid-metal-chrome-btn` | Liquid Metal Chrome Pill | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 | `eye-glow-iris-btn` | Eye Glow Iris Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 | `newsletter-pulse-btn` | Newsletter Pulse Input & Send | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
+| `instagram-post-fan-btn` | Instagram Post Fan Button | buttons | Ultra-Low | Native | `showcase/effects/buttons-pro.js` |
 
 ---
 

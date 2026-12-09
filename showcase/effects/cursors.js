@@ -37,6 +37,384 @@ const PSRDNOISE3_GLSL = `
 `;
 
 export const CURSORS_EFFECTS = [
+  // 0. Spider Web Cursor (1:1 Canvas 2D Procedural Arachnid Silk Tracker)
+  {
+    id: 'spider-web-cursor',
+    name: 'Spider Web Cursor (Canvas 2D)',
+    category: 'cursors',
+    catLabel: 'Cursor & Fondo · Canvas 2D 1:1',
+    desc: 'Port 1:1 de Spider Cursor: arañas procedurales en Canvas 2D cuyas 9 articulaciones lanzan patas orgánicas con ruido trigonométrico hacia los nodos cercanos al seguir tu cursor.',
+    mount({ stage, extraControls }) {
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;background:#000;';
+      stage.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+
+      let w = (canvas.width = innerWidth);
+      let h = (canvas.height = innerHeight);
+      const { sin, cos, PI, hypot, min, max } = Math;
+      const rnd = (a = 1, b = 0) => Math.random() * a + b;
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
+      const noise = (x, y, t = 101) => {
+        const w0 = sin(0.3 * x + 1.4 * t + 2.0 + 2.5 * sin(0.4 * y - 1.3 * t + 1.0));
+        const w1 = sin(0.2 * y + 1.5 * t + 2.8 + 2.3 * sin(0.5 * x - 1.2 * t + 0.5));
+        return w0 + w1;
+      };
+      const drawCircle = (x, y, r) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r, 0, 0, PI * 2);
+        ctx.fill();
+      };
+      const drawLine = (x0, y0, x1, y1) => {
+        const dist = hypot(x1 - x0, y1 - y0);
+        const steps = min(30, max(10, dist / 10));
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const x = lerp(x0, x1, t);
+          const y = lerp(y0, y1, t);
+          const k = noise(x / 5 + x0, y / 5 + y0) * 1.2;
+          ctx.lineTo(x + k, y + k);
+        }
+        ctx.stroke();
+      };
+
+      const pointCount = 500;
+      let spiderCount = 2;
+      let lineColor = '#ffffff';
+      let lastX = w * 0.5, lastY = h * 0.5;
+
+      function spawnSpider(sx, sy) {
+        const pts = many(pointCount, () => ({ x: rnd(w), y: rnd(h), len: 0, r: 0 }));
+        const joints = many(9, (i) => ({ x: cos((i / 9) * PI * 2), y: sin((i / 9) * PI * 2) }));
+        let tx = sx, ty = sy, x = sx, y = sy;
+        const kx = rnd(0.5, 0.5), ky = rnd(0.5, 0.5);
+        const walkR = { x: rnd(50, 50), y: rnd(50, 50) };
+        const bodyR = w / rnd(100, 150);
+
+        const paintPt = (pt) => {
+          if (hypot(pt.x - x, pt.y - y) > w / 2) return;
+          joints.forEach((j) => {
+            if (pt.len) {
+              const jx = x + j.x * bodyR;
+              const jy = y + j.y * bodyR;
+              drawLine(lerp(jx, pt.x, pt.len * pt.len), lerp(jy, pt.y, pt.len * pt.len), jx, jy);
+            }
+          });
+          drawCircle(pt.x, pt.y, pt.r);
+        };
+
+        return {
+          follow(nx, ny) { tx = nx; ty = ny; },
+          tick(t) {
+            const gx = tx + cos(t * kx + 42) * walkR.x;
+            const gy = ty + sin(t * ky + 42) * walkR.y;
+            x += min(w / 100, (gx - x) / 10);
+            y += min(w / 100, (gy - y) / 10);
+            let active = 0;
+            pts.forEach((pt) => {
+              const d = hypot(pt.x - x, pt.y - y);
+              if (d > w / 1.5) return;
+              let r = min(2, w / Math.max(1, d) / 5);
+              const hit = d < w / 10 && active++ < 8;
+              const dir = hit ? 0.1 : -0.1;
+              if (hit) r *= 1.5;
+              pt.r = r;
+              pt.len = max(0, min(pt.len + dir, 1));
+              paintPt(pt);
+            });
+          },
+        };
+      }
+
+      let spiders = many(spiderCount, () => spawnSpider(rnd(w), rnd(h)));
+      const rebuildSpiders = () => {
+        spiders = many(spiderCount, () => {
+          const sp = spawnSpider(lastX + rnd(80, -40), lastY + rnd(80, -40));
+          sp.follow(lastX, lastY);
+          return sp;
+        });
+      };
+
+      const onMove = (e) => {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        spiders.forEach((sp) => sp.follow(lastX, lastY));
+      };
+      window.addEventListener('pointermove', onMove, { passive: true });
+
+      if (extraControls) {
+        [1, 2, 4].forEach((cnt) => {
+          const b = document.createElement('button');
+          b.textContent = `🕷️ ${cnt}`;
+          if (cnt === 2) b.classList.add('active');
+          b.dataset.grp = 'cnt';
+          b.onclick = () => {
+            spiderCount = cnt;
+            rebuildSpiders();
+            extraControls.querySelectorAll('[data-grp="cnt"]').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+
+        [
+          { n: '⚪ Blanco', c: '#ffffff' },
+          { n: '🌊 Cyan', c: '#38bdf8' },
+          { n: '🔴 Carmesí', c: '#f43f5e' },
+          { n: '✨ Oro', c: '#fbbf24' },
+        ].forEach((m, i) => {
+          const b = document.createElement('button');
+          b.textContent = m.n;
+          if (i === 0) b.classList.add('active');
+          b.dataset.grp = 'col';
+          b.onclick = () => {
+            lineColor = m.c;
+            extraControls.querySelectorAll('[data-grp="col"]').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+      }
+
+      let raf = 0;
+      const loop = (t) => {
+        raf = requestAnimationFrame(loop);
+        if (w !== innerWidth || h !== innerHeight) {
+          w = canvas.width = innerWidth;
+          h = canvas.height = innerHeight;
+          rebuildSpiders();
+        }
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = ctx.fillStyle = lineColor;
+        const sec = t / 1000;
+        spiders.forEach((sp) => sp.tick(sec));
+      };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('pointermove', onMove);
+        canvas.remove();
+      };
+    },
+  },
+
+  // 0b. Spider Orbit Matrix (1:1 Fondo Tech full-screen de puntos + núcleo cuadrado compacto + hilos dinámicos)
+  {
+    id: 'spider-orbit-matrix',
+    name: 'Spider Orbit Matrix (Canvas 2D)',
+    category: 'cursors',
+    catLabel: 'Cursor & Fondo Tech · Matriz 1:1',
+    desc: 'Fondo tech a pantalla completa lleno de micro-nodos reactivos: un núcleo cuadrado compacto sigue al cursor (u orbita en reposo) lanzando hilos pulsantes a los puntos más cercanos con ligera repulsión.',
+    mount({ stage, extraControls }) {
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;background:#000000;';
+      stage.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+
+      let palette = { bg: '#000000', dot: [235, 240, 245], main: '#e8381c', line: [232, 56, 28] };
+      let cellGap = 62;
+      const dotSize = 2;
+      const mainSize = 12;
+      const lineOpacity = 0.85;
+      const connectionDistance = 165;
+      const reactionDistance = 125;
+      const speed = 2.4;
+
+      let width = innerWidth, height = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+      let dots = [];
+      let pointerTarget = null;
+      let pointerPos = null;
+      let lastCore = null;
+      let lastMoved = 0;
+
+      const easeOut = (v, pow) => 1 - Math.pow(1 - Math.max(0, Math.min(1, v)), pow);
+
+      // Full-screen tech dot field (organic jittered grid covering 100% of viewport)
+      const buildDots = () => {
+        dots = [];
+        const cols = Math.ceil(width / cellGap) + 1;
+        const rows = Math.ceil(height / cellGap) + 1;
+        const offX = (width - (cols - 1) * cellGap) * 0.5;
+        const offY = (height - (rows - 1) * cellGap) * 0.5;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const jx = (Math.sin(r * 12.9898 + c * 78.233) * 43758.5453) % 1;
+            const jy = (Math.sin(r * 39.346 + c * 11.135) * 24634.6345) % 1;
+            const x = offX + c * cellGap + (jx - 0.5) * cellGap * 0.62;
+            const y = offY + r * cellGap + (jy - 0.5) * cellGap * 0.62;
+            dots.push({ x, y, ring: (r + c) % 8, pulse: Math.random() * Math.PI * 2 });
+          }
+        }
+      };
+
+      const resize = () => {
+        width = innerWidth;
+        height = innerHeight;
+        dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildDots();
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const onMove = (e) => {
+        pointerTarget = { x: e.clientX, y: e.clientY };
+        lastMoved = performance.now();
+      };
+      const onLeave = () => { pointerTarget = null; };
+      window.addEventListener('pointermove', onMove, { passive: true });
+      document.documentElement.addEventListener('pointerleave', onLeave);
+
+      const rgba = (rgb, a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+
+      const getCore = (time) => {
+        if (pointerTarget) {
+          if (!pointerPos) pointerPos = { ...pointerTarget };
+          const idle = time - lastMoved;
+          const crawlR = Math.max(mainSize * 1.4, Math.min(width, height) * 0.025);
+          const ct = idle * speed * 0.00028;
+          const tgt = idle > 3000
+            ? { x: pointerTarget.x + Math.cos(ct) * crawlR + Math.cos(ct * 2.1) * crawlR * 0.22, y: pointerTarget.y + Math.sin(ct * 1.18) * crawlR * 0.72 + Math.sin(ct * 2.4) * crawlR * 0.16 }
+            : pointerTarget;
+          const k = easeOut(0.09, 1.4);
+          pointerPos.x += (tgt.x - pointerPos.x) * k;
+          pointerPos.y += (tgt.y - pointerPos.y) * k;
+          lastCore = { ...pointerPos };
+          return pointerPos;
+        }
+        const cx = width * 0.5, cy = height * 0.5;
+        const orbX = width * 0.24, orbY = height * 0.22;
+        const t = time * speed * 0.00008;
+        const wob = Math.sin(t * 2.7) * 0.22;
+        const op = { x: cx + Math.cos(t) * orbX + Math.cos(t * 2.1) * orbX * wob, y: cy + Math.sin(t * 1.18) * orbY + Math.sin(t * 2.4) * orbY * 0.16 };
+        if (lastCore) {
+          const kr = easeOut(0.045, 1.4);
+          lastCore.x += (op.x - lastCore.x) * kr;
+          lastCore.y += (op.y - lastCore.y) * kr;
+        } else lastCore = { ...op };
+        pointerPos = null;
+        return lastCore;
+      };
+
+      const reactDot = (dot, core, time) => {
+        const dx = dot.x - core.x, dy = dot.y - core.y;
+        const dist = Math.max(Math.hypot(dx, dy), 1);
+        const raw = Math.max(0, 1 - dist / reactionDistance);
+        const inf = easeOut(raw, 1.6);
+        const pull = inf * inf * dotSize * 5.5;
+        const rip = Math.sin(time * 0.008 + dot.ring * 0.8) * inf * dotSize * 1.1;
+        const off = pull + rip;
+        return { x: dot.x + (dx / dist) * off, y: dot.y + (dy / dist) * off, influence: inf };
+      };
+
+      if (extraControls) {
+        [
+          { n: '· Sutil', g: 78 },
+          { n: '⬡ Tech', g: 62 },
+          { n: '▦ Denso', g: 46 },
+        ].forEach((m, i) => {
+          const b = document.createElement('button');
+          b.textContent = m.n;
+          if (i === 1) b.classList.add('active');
+          b.dataset.grp = 'dn';
+          b.onclick = () => {
+            cellGap = m.g;
+            buildDots();
+            extraControls.querySelectorAll('[data-grp="dn"]').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+
+        [
+          { n: '🔴 Tech Red', bg: '#000000', dot: [235, 240, 245], main: '#e8381c', line: [232, 56, 28] },
+          { n: '⚪ Mono', bg: '#000000', dot: [245, 248, 248], main: '#F5F8F8', line: [184, 192, 194] },
+          { n: '🌊 Cyan', bg: '#05080d', dot: [186, 230, 253], main: '#38bdf8', line: [56, 189, 248] },
+        ].forEach((m, i) => {
+          const b = document.createElement('button');
+          b.textContent = m.n;
+          if (i === 0) b.classList.add('active');
+          b.dataset.grp = 'pl';
+          b.onclick = () => {
+            palette = m;
+            canvas.style.background = m.bg;
+            extraControls.querySelectorAll('[data-grp="pl"]').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+      }
+
+      let raf = 0;
+      const loop = (time) => {
+        raf = requestAnimationFrame(loop);
+        ctx.clearRect(0, 0, width, height);
+        const core = getCore(time);
+
+        const connected = [];
+        const reactiveList = [];
+        for (let i = 0; i < dots.length; i++) {
+          const d = dots[i];
+          const rd = reactDot(d, core, time);
+          reactiveList.push(rd);
+          const dist = Math.hypot(rd.x - core.x, rd.y - core.y);
+          if (dist < connectionDistance) connected.push({ idx: i, rd, strength: 1 - dist / connectionDistance });
+        }
+
+        const connSet = new Set();
+        connected.sort((a, b) => b.strength - a.strength).slice(0, 10).forEach(({ idx, rd, strength }, k) => {
+          connSet.add(idx);
+          const prog = (Math.sin(time * 0.004 + k * 0.72) + 1) * 0.5;
+          const tx = core.x + (rd.x - core.x) * prog;
+          const ty = core.y + (rd.y - core.y) * prog;
+          ctx.beginPath();
+          ctx.moveTo(core.x, core.y);
+          ctx.lineTo(rd.x, rd.y);
+          ctx.strokeStyle = rgba(palette.line, lineOpacity * (0.22 + strength * 0.7));
+          ctx.lineWidth = 0.65 + strength * 0.65;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(core.x, core.y);
+          ctx.lineTo(tx, ty);
+          ctx.strokeStyle = rgba(palette.line, lineOpacity * (0.25 + strength * 0.45));
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        for (let i = 0; i < dots.length; i++) {
+          const d = dots[i], rd = reactiveList[i];
+          const pulse = (Math.sin(time * 0.0025 + d.pulse) + 1) * 0.5;
+          const alpha = connSet.has(i) ? 0.95 : Math.min(0.75, 0.36 + pulse * 0.14 + rd.influence * 0.45);
+          ctx.fillStyle = rgba(palette.dot, alpha);
+          const sz = dotSize * (connSet.has(i) ? 1.25 : 1);
+          ctx.fillRect(rd.x - sz / 2, rd.y - sz / 2, sz, sz);
+        }
+
+        const breath = Math.sin(time * 0.006) * 0.7;
+        const cSz = mainSize + breath;
+        ctx.fillStyle = palette.main;
+        ctx.fillRect(core.x - cSz / 2, core.y - cSz / 2, cSz, cSz);
+      };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resize);
+        window.removeEventListener('pointermove', onMove);
+        document.documentElement.removeEventListener('pointerleave', onLeave);
+        canvas.remove();
+      };
+    },
+  },
+
   // 1. REAL 1:1 KKQaGrE Particles Cursor (exact Three.js GPUComputationRenderer + z=50 camera!)
   {
     id: 'plasma-ribbon-kkqagre',

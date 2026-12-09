@@ -1,21 +1,31 @@
+import { MASCOT_3D_EFFECT } from './effects/mascot-3d.js';
 import { CURSORS_EFFECTS } from './effects/cursors.js';
+import { VOLTGLASS_EFFECT } from './effects/voltglass.js';
 import { BACKGROUNDS_EFFECTS } from './effects/backgrounds.js';
 import { TRANSITIONS_RINGS_EFFECTS } from './effects/transitions-rings.js';
 import { SCROLL_GALLERIES_TEXT_EFFECTS } from './effects/scroll-galleries-text.js';
 import { TEXT_FX_PRO_EFFECTS } from './effects/text-fx-pro.js';
 import { GALLERIES_PRO_EFFECTS } from './effects/galleries-pro.js';
+import { WATER_FOOTER_EFFECT } from './effects/water-footer.js';
+import { VENOM_BUTTON_EFFECT } from './effects/venom-button.js';
+import { MOTION_SUBMIT_EFFECT } from './effects/motion-submit.js';
 import { BUTTONS_EFFECTS } from './effects/buttons.js';
 import { BUTTONS_PRO_EFFECTS } from './effects/buttons-pro.js';
 
 // Registro modular extensible: para añadir nuevos efectos en el futuro,
 // solo añade una entrada en su pack ./effects/*.js (o importa un pack nuevo aquí).
 const ALL_EFFECTS = [
+  MASCOT_3D_EFFECT,
   ...CURSORS_EFFECTS,
+  VOLTGLASS_EFFECT,
   ...BACKGROUNDS_EFFECTS,
   ...TRANSITIONS_RINGS_EFFECTS,
+  WATER_FOOTER_EFFECT,
   ...SCROLL_GALLERIES_TEXT_EFFECTS,
   ...TEXT_FX_PRO_EFFECTS,
   ...GALLERIES_PRO_EFFECTS,
+  VENOM_BUTTON_EFFECT,
+  MOTION_SUBMIT_EFFECT,
   ...BUTTONS_EFFECTS,
   ...BUTTONS_PRO_EFFECTS,
 ];
@@ -63,6 +73,12 @@ const EXTRA_CATEGORIES = {
   'animated-ascii-art': ['backgrounds', 'cursors'],
   'tracking-eyes': ['cursors'],
   'text-ring-3d': ['typography'],
+  'maree-water-footer': ['cursors', 'backgrounds'],
+  'spider-web-cursor': ['backgrounds'],
+  'spider-orbit-matrix': ['backgrounds'],
+  'scroll-ink-burn': ['transitions'],
+  'mascot-3d-companion': ['typography'],
+  'voltglass-orb': ['cursors'],
 };
 
 function getEffectCategories(ef) {

@@ -2686,4 +2686,305 @@ export const GALLERIES_PRO_EFFECTS = [
       return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
     },
   },
+
+  // 15. Scroll Zoom Showreel Reveal (1:1 Portal Píldora → Fullscreen 100vw×100vh con Play Showreel)
+  {
+    id: 'scroll-zoom-reveal',
+    name: 'Scroll Zoom Showreel Reveal',
+    category: 'scroll',
+    catLabel: 'Scroll · Portal Showreel 1:1',
+    desc: 'Port 1:1 de Scroll Zoom Reveal: cápsula central 15vw×5vh flanqueada por "©2026" y "Showreel" que al hacer scroll abre una ventana cinematográfica hasta 100vw×100vh sin deformar la foto y revela "Play showreel ▶".',
+    mount({ stage, extraControls }) {
+      const scroller = document.createElement('div');
+      scroller.style.cssText = 'position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:#09090b;color:#f4f3ef;font-family:Inter,system-ui,-apple-system,sans-serif;scrollbar-width:none;';
+
+      const track = document.createElement('div');
+      track.style.cssText = 'position:relative;height:360vh;width:100%;';
+
+      const sticky = document.createElement('div');
+      sticky.style.cssText = 'position:sticky;top:0;height:100vh;width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,24px);overflow:hidden;';
+
+      const leftTxt = document.createElement('div');
+      leftTxt.textContent = 'franxudiaz';
+      leftTxt.style.cssText = 'white-space:nowrap;width:clamp(120px,24vw,380px);text-align:right;font-weight:500;font-size:clamp(22px,3.6vw,52px);letter-spacing:-0.03em;flex-shrink:0;transition:color 0.3s ease;';
+
+      const portal = document.createElement('div');
+      portal.style.cssText = 'position:relative;flex-shrink:0;overflow:hidden;background:#000;width:15vw;height:5vh;border-radius:50px;will-change:width,height,border-radius;';
+
+      let photoIdx = 2;
+      const img = document.createElement('img');
+      img.src = LANDSCAPE_PHOTOS[photoIdx];
+      img.alt = 'Showreel poster';
+      img.style.cssText = 'position:absolute;left:50%;top:50%;width:100vw;height:100vh;object-fit:cover;transform:translate(-50%,-50%);pointer-events:none;transition:opacity 0.4s ease;';
+
+      const veil = document.createElement('div');
+      veil.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0.12), rgba(0,0,0,0.42));pointer-events:none;';
+
+      const cta = document.createElement('button');
+      cta.type = 'button';
+      cta.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) translateY(60px);opacity:0;display:inline-flex;align-items:center;justify-content:center;gap:14px;border:none;background:transparent;color:#ffffff;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(24px,4vw,56px);letter-spacing:-0.03em;white-space:nowrap;cursor:pointer;z-index:10;text-shadow:0 4px 24px rgba(0,0,0,0.45);';
+      cta.innerHTML = `<span class="sz-lbl">Play showreel</span><span class="sz-play" style="display:inline-flex;align-items:center;justify-content:center;width:clamp(42px,4.2vw,60px);height:clamp(42px,4.2vw,60px);border-radius:50%;background:#09090b;box-shadow:0 12px 30px rgba(0,0,0,0.45);transition:transform 0.25s ease;"><span style="position:relative;left:2px;border-style:solid;border-width:9px 0 9px 16px;border-color:transparent transparent transparent #ffffff;"></span></span>`;
+
+      const rightTxt = document.createElement('div');
+      rightTxt.textContent = 'creative studio';
+      rightTxt.style.cssText = 'white-space:nowrap;width:clamp(120px,24vw,380px);text-align:left;font-weight:500;font-size:clamp(22px,3.6vw,52px);letter-spacing:-0.03em;flex-shrink:0;transition:color 0.3s ease;';
+
+      const hint = document.createElement('div');
+      hint.textContent = '↓ Haz scroll para abrir el showreel';
+      hint.style.cssText = 'position:absolute;bottom:28px;left:50%;transform:translateX(-50%);font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;opacity:0.55;pointer-events:none;transition:opacity 0.3s ease;';
+
+      portal.append(img, veil, cta);
+      sticky.append(leftTxt, portal, rightTxt, hint);
+      track.appendChild(sticky);
+      scroller.appendChild(track);
+      stage.appendChild(scroller);
+
+      let playing = false;
+      const playCircle = cta.querySelector('.sz-play');
+      const playLbl = cta.querySelector('.sz-lbl');
+      cta.onmouseenter = () => { playCircle.style.transform = 'scale(1.1)'; };
+      cta.onmouseleave = () => { playCircle.style.transform = 'scale(1)'; };
+      cta.onclick = () => {
+        playing = !playing;
+        if (playing) {
+          playLbl.textContent = 'Playing · Pause';
+          img.style.filter = 'saturate(1.25) contrast(1.06)';
+          playCircle.innerHTML = '<span style="display:flex;gap:4px;"><span style="width:4px;height:15px;background:#fff;border-radius:1px;"></span><span style="width:4px;height:15px;background:#fff;border-radius:1px;"></span></span>';
+        } else {
+          playLbl.textContent = 'Play showreel';
+          img.style.filter = 'none';
+          playCircle.innerHTML = '<span style="position:relative;left:2px;border-style:solid;border-width:9px 0 9px 16px;border-color:transparent transparent transparent #ffffff;"></span>';
+        }
+      };
+
+      let targetP = 0, curP = 0, radCur = 50, radVel = 0;
+      const onScroll = () => {
+        const maxS = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+        targetP = Math.max(0, Math.min(1, scroller.scrollTop / maxS));
+      };
+      scroller.addEventListener('scroll', onScroll, { passive: true });
+
+      let lightMode = false;
+      if (extraControls) {
+        const thBtn = document.createElement('button');
+        thBtn.textContent = '☀️ Fondo Claro';
+        thBtn.onclick = () => {
+          lightMode = !lightMode;
+          thBtn.textContent = lightMode ? '🌑 Fondo Oscuro' : '☀️ Fondo Claro';
+          thBtn.classList.toggle('active', lightMode);
+          scroller.style.background = lightMode ? '#f5f4f0' : '#09090b';
+          scroller.style.color = lightMode ? '#111111' : '#f4f3ef';
+        };
+        extraControls.appendChild(thBtn);
+
+        const autoBtn = document.createElement('button');
+        autoBtn.textContent = '▶ Auto Abrir';
+        autoBtn.onclick = () => {
+          const maxS = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+          const open = scroller.scrollTop < maxS * 0.5;
+          scroller.scrollTo({ top: open ? maxS : 0, behavior: 'smooth' });
+          autoBtn.textContent = open ? '↺ Cerrar Portal' : '▶ Auto Abrir';
+        };
+        extraControls.appendChild(autoBtn);
+
+        const nextImgBtn = document.createElement('button');
+        nextImgBtn.textContent = '🖼 Siguiente Foto';
+        nextImgBtn.onclick = () => {
+          photoIdx = (photoIdx + 1) % LANDSCAPE_PHOTOS.length;
+          img.src = LANDSCAPE_PHOTOS[photoIdx];
+        };
+        extraControls.appendChild(nextImgBtn);
+      }
+
+      let raf = 0, lastT = performance.now(), kenT = 0;
+      const loop = (now) => {
+        raf = requestAnimationFrame(loop);
+        const dt = Math.min(0.05, (now - lastT) * 0.001);
+        lastT = now;
+
+        curP += (targetP - curP) * 0.14;
+        // Spring-damped border radius (stiffness: 90, damping: 25, mass: 0.6)
+        const radTarget = 50 * (1 - curP);
+        const acc = (90 * (radTarget - radCur) - 25 * radVel) / 0.6;
+        radVel += acc * dt;
+        radCur = Math.max(0, radCur + radVel * dt);
+
+        const wVw = 15 + 85 * curP;
+        const hVh = 5 + 95 * curP;
+        portal.style.width = `${wVw.toFixed(3)}vw`;
+        portal.style.height = `${hVh.toFixed(3)}vh`;
+        portal.style.borderRadius = `${radCur.toFixed(2)}px`;
+
+        const cProg = Math.max(0, Math.min(1, (curP - 0.45) / 0.18));
+        cta.style.opacity = cProg.toFixed(3);
+        cta.style.transform = `translate(-50%, -50%) translateY(${(60 * (1 - cProg)).toFixed(2)}px)`;
+        cta.style.pointerEvents = cProg > 0.25 ? 'auto' : 'none';
+        hint.style.opacity = String(Math.max(0, 0.55 * (1 - curP * 3)));
+
+        if (playing) {
+          kenT += dt;
+          const sc = 1 + 0.06 * Math.sin(kenT * 0.65);
+          img.style.transform = `translate(-50%,-50%) scale(${sc.toFixed(4)})`;
+        } else {
+          img.style.transform = 'translate(-50%,-50%)';
+        }
+      };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        scroller.removeEventListener('scroll', onScroll);
+        scroller.remove();
+      };
+    },
+  },
+
+  // 16. Scroll Ink Burn Transition (1:1 SVG feTurbulence + feDisplacementMap + Discrete Threshold)
+  {
+    id: 'scroll-ink-burn',
+    name: 'Scroll Ink Burn Transition (SVG)',
+    category: 'scroll',
+    catLabel: 'Scroll & Transición · Ink Burn 1:1',
+    desc: 'Port 1:1 de Scroll Burn: al hacer scroll, una mancha orgánica de tinta líquida (feTurbulence + feDisplacementMap 220px + umbral discreto SVG) quema y funde la foto hero en la siguiente sección.',
+    mount({ stage, extraControls }) {
+      const uid = `ink-burn-${Math.random().toString(36).slice(2, 8)}`;
+      const scroller = document.createElement('div');
+      scroller.style.cssText = 'position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:#0e0e0e;font-family:Inter,system-ui,-apple-system,sans-serif;scrollbar-width:none;';
+
+      let inkColor = '#ffffff';
+      let nextTextColor = '#0e0e0e';
+      let photoIdx = 5;
+
+      // Section 1: Hero photo + Ink Burn Reveal overlay anchored at bottom
+      const hero = document.createElement('section');
+      hero.style.cssText = 'position:relative;width:100%;height:135vh;min-height:820px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:34vh;box-sizing:border-box;background:#0e0e0e;';
+
+      const bgImg = document.createElement('img');
+      bgImg.src = LANDSCAPE_PHOTOS[photoIdx];
+      bgImg.alt = '';
+      bgImg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;';
+
+      const shade = document.createElement('div');
+      shade.style.cssText = 'position:absolute;inset:0;background:rgba(0,0,0,0.36);z-index:1;pointer-events:none;';
+
+      const heroTitle = document.createElement('h2');
+      heroTitle.textContent = 'Scroll down.';
+      heroTitle.style.cssText = 'position:relative;z-index:2;margin:0;padding:0 24px;font-size:clamp(46px,7.5vw,98px);font-weight:700;letter-spacing:-0.035em;color:#f0f0f8;text-align:center;text-shadow:0 8px 32px rgba(0,0,0,0.35);pointer-events:none;';
+
+      const displacement = 220;
+      const pad = Math.max(300, displacement + 80);
+      const edgePad = Math.ceil(displacement / 2) + 6;
+
+      const burnWrap = document.createElement('div');
+      burnWrap.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:100vh;overflow:hidden;pointer-events:none;z-index:5;';
+      burnWrap.innerHTML = `
+        <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none;">
+          <defs>
+            <filter id="${uid}" x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.015 0.02" numOctaves="3" seed="7" result="noise"/>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="${displacement}" xChannelSelector="R" yChannelSelector="G" result="displaced"/>
+              <feGaussianBlur in="displaced" stdDeviation="1.8" result="presmooth"/>
+              <feComponentTransfer in="presmooth" result="cut">
+                <feFuncA type="discrete" tableValues="0 0 0 0 0 1 1 1 1 1"/>
+              </feComponentTransfer>
+              <feGaussianBlur in="cut" stdDeviation="0.4"/>
+            </filter>
+          </defs>
+        </svg>
+      `;
+
+      const filterBox = document.createElement('div');
+      filterBox.style.cssText = `position:absolute;top:${-pad}px;left:${-pad}px;right:${-pad}px;bottom:${-pad}px;filter:url(#${uid});will-change:transform;`;
+
+      const inkBar = document.createElement('div');
+      inkBar.style.cssText = `position:absolute;left:0;width:100%;height:calc(100% - ${pad * 2}px);bottom:${pad - edgePad}px;background:${inkColor};transform-origin:center bottom;will-change:transform;transform:translate3d(0,0,0) scaleY(0);`;
+      filterBox.appendChild(inkBar);
+      burnWrap.appendChild(filterBox);
+
+      hero.append(bgImg, shade, heroTitle, burnWrap);
+
+      // Section 2: Next clean section seamlessly matching inkColor
+      const nextSec = document.createElement('section');
+      nextSec.style.cssText = `position:relative;width:100%;height:88vh;background:${inkColor};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 28px;box-sizing:border-box;z-index:10;`;
+
+      const nextTitle = document.createElement('h2');
+      nextTitle.textContent = 'Cooool right?!';
+      nextTitle.style.cssText = `margin:0;font-size:clamp(40px,6.2vw,84px);font-weight:700;letter-spacing:-0.035em;color:${nextTextColor};text-align:center;opacity:0;transform:translateY(54px);transition:opacity 0.9s cubic-bezier(0.22,1,0.36,1), transform 1.1s cubic-bezier(0.22,1,0.36,1);`;
+
+      const nextSub = document.createElement('p');
+      nextSub.textContent = 'Transición orgánica SVG feTurbulence + feDisplacementMap · 0 KB de WebGL';
+      nextSub.style.cssText = 'margin:0;font-size:14px;opacity:0.55;text-align:center;color:#0e0e0e;';
+
+      nextSec.append(nextTitle, nextSub);
+      scroller.append(hero, nextSec);
+      stage.appendChild(scroller);
+
+      const applyInk = (bg, fg) => {
+        inkColor = bg;
+        nextTextColor = fg;
+        inkBar.style.background = bg;
+        nextSec.style.background = bg;
+        nextTitle.style.color = fg;
+        nextSub.style.color = fg;
+      };
+
+      if (extraControls) {
+        const autoBtn = document.createElement('button');
+        autoBtn.textContent = '↓ Auto Quemar';
+        autoBtn.onclick = () => {
+          const maxS = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+          const atTop = scroller.scrollTop < maxS * 0.45;
+          scroller.scrollTo({ top: atTop ? maxS : 0, behavior: 'smooth' });
+          autoBtn.textContent = atTop ? '↑ Volver Arriba' : '↓ Auto Quemar';
+        };
+        extraControls.appendChild(autoBtn);
+
+        [
+          { n: '⬜ Blanco', bg: '#ffffff', fg: '#0e0e0e' },
+          { n: '⬛ Obsidiana', bg: '#09090b', fg: '#f4f3ef' },
+          { n: '🟡 Crema', bg: '#f3efe6', fg: '#181614' },
+        ].forEach((m, i) => {
+          const b = document.createElement('button');
+          b.textContent = m.n;
+          if (i === 0) b.classList.add('active');
+          b.dataset.grp = 'ink';
+          b.onclick = () => {
+            applyInk(m.bg, m.fg);
+            extraControls.querySelectorAll('[data-grp="ink"]').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+          };
+          extraControls.appendChild(b);
+        });
+
+        const photoBtn = document.createElement('button');
+        photoBtn.textContent = '🖼 Siguiente Foto';
+        photoBtn.onclick = () => {
+          photoIdx = (photoIdx + 1) % LANDSCAPE_PHOTOS.length;
+          bgImg.src = LANDSCAPE_PHOTOS[photoIdx];
+        };
+        extraControls.appendChild(photoBtn);
+      }
+
+      let cur = 0, raf = 0;
+      const loop = () => {
+        raf = requestAnimationFrame(loop);
+        const maxBurnScroll = Math.max(1, hero.offsetHeight * 0.78);
+        const target = Math.min(1, Math.max(0, scroller.scrollTop / maxBurnScroll));
+        cur += (target - cur) * 0.12;
+        if (Math.abs(target - cur) < 0.0005) cur = target;
+        burnWrap.style.opacity = cur < 0.002 ? '0' : '1';
+        inkBar.style.transform = `translate3d(0,0,0) scaleY(${cur.toFixed(4)})`;
+
+        const showNext = cur > 0.78;
+        nextTitle.style.opacity = showNext ? '1' : '0';
+        nextTitle.style.transform = showNext ? 'translateY(0)' : 'translateY(54px)';
+      };
+      raf = requestAnimationFrame(loop);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        scroller.remove();
+      };
+    },
+  },
 ];

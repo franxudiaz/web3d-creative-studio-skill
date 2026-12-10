@@ -386,7 +386,7 @@ export const BUTTONS_PRO_EFFECTS = [
       };
 
       const grid = document.createElement('div');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(175px,240px));gap:20px 26px;max-width:92vw;align-items:center;justify-content:center;';
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(148px,41vw),1fr));gap:14px 16px;width:min(760px,92vw);max-height:52dvh;overflow-y:auto;padding:6px 4px;align-items:center;justify-content:center;';
       slot.appendChild(grid);
 
       let lightMode = false;

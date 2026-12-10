@@ -237,7 +237,7 @@ export const MASCOT_3D_EFFECT = {
 
     // Top pill mascot switcher (mirrors original floating nav)
     const nav = document.createElement('div');
-    nav.style.cssText = 'position:absolute;top:24px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:14px;background:rgba(20,22,28,0.72);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(16px);z-index:20;';
+    nav.style.cssText = 'position:absolute;top:72px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:14px;background:rgba(20,22,28,0.78);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(16px);z-index:20;max-width:calc(100vw - 24px);';
 
     // Floating 3D-projected chat bubble
     const bubbleWrap = document.createElement('div');

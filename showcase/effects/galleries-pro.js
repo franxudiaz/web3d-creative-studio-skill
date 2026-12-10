@@ -2635,9 +2635,10 @@ export const GALLERIES_PRO_EFFECTS = [
 
       const cards = PROJECTS.map((p, i) => {
         const el = document.createElement('div');
-        el.style.cssText = `position:absolute;left:50%;top:50%;width:240px;height:300px;margin:-150px 0 0 -120px;border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:0 30px 70px rgba(0,0,0,0.65);transition:box-shadow 0.35s ease;${cardStyle(p)}`;
-        el.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">SLIDE ${p.id}</span><div><div style="font-size:24px;font-weight:900;color:#fff;">${p.title}</div><div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:4px;">${p.cat}</div></div>`;
-        el.onclick = () => {
+        el.style.cssText = `position:absolute;left:50%;top:50%;width:min(240px,56vw);height:min(300px,42dvh);transform-origin:center center;border-radius:18px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:0 30px 70px rgba(0,0,0,0.65);transition:box-shadow 0.35s ease;${cardStyle(p)}`;
+        el.innerHTML = `<span style="font-size:11px;font-family:monospace;color:${p.accent};">SLIDE ${p.id}</span><div><div style="font-size:clamp(18px,4.5vw,24px);font-weight:900;color:#fff;">${p.title}</div><div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:4px;">${p.cat}</div></div>`;
+        el.onclick = (e) => {
+          e.stopPropagation();
           if (zoomedIdx === i) {
             zoomedIdx = -1;
           } else if (Math.abs(target - i) < 0.35) {
@@ -2657,14 +2658,32 @@ export const GALLERIES_PRO_EFFECTS = [
         zoomedIdx = -1;
         target = Math.max(0, Math.min(PROJECTS.length - 1, target + Math.sign(e.deltaY) * 0.5));
       };
+      let touchStartX = null;
+      const onTouchStart = (e) => {
+        if (e.touches.length) touchStartX = e.touches[0].clientX;
+      };
+      const onTouchEnd = (e) => {
+        if (touchStartX === null || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) > 32) {
+          zoomedIdx = -1;
+          target = Math.max(0, Math.min(PROJECTS.length - 1, Math.round(target) + (dx < 0 ? 1 : -1)));
+        }
+      };
       stage.addEventListener('wheel', onWheel, { passive: false });
+      wrap.addEventListener('touchstart', onTouchStart, { passive: true });
+      wrap.addEventListener('touchend', onTouchEnd, { passive: true });
 
       let raf = 0;
       const loop = () => {
-        cur += (target - cur) * 0.11;
+        cur += (target - cur) * 0.12;
+        const isMob = innerWidth < 680;
+        const stepX = isMob ? Math.min(138, innerWidth * 0.36) : 170;
+        const stepZ = isMob ? 90 : 130;
         cards.forEach((el, i) => {
           if (zoomedIdx === i) {
-            el.style.transform = 'translate3d(0, 0, 260px) rotateY(0deg) scale(1.38)';
+            el.style.transform = `translate3d(-50%, -50%, ${isMob ? 120 : 260}px) rotateY(0deg) scale(${isMob ? 1.18 : 1.38})`;
             el.style.zIndex = '90';
             el.style.opacity = '1';
             el.style.cursor = 'zoom-out';
@@ -2672,18 +2691,24 @@ export const GALLERIES_PRO_EFFECTS = [
           }
           const d = i - cur;
           const absD = Math.abs(d);
-          const x = d * 170;
-          const z = -absD * 130;
+          const x = d * stepX;
+          const z = -absD * stepZ;
           const rotY = Math.max(-52, Math.min(52, -d * 38));
-          el.style.transform = `translate3d(${x}px, 0, ${z}px) rotateY(${rotY}deg) scale(${Math.max(0.75, 1 - absD * 0.08)})`;
+          el.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), -50%, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg) scale(${Math.max(0.76, 1 - absD * 0.08).toFixed(3)})`;
           el.style.zIndex = String(50 - Math.round(absD * 10));
-          el.style.opacity = String(zoomedIdx !== -1 ? 0.18 : Math.max(0.25, 1 - absD * 0.25));
+          el.style.opacity = String(zoomedIdx !== -1 ? 0.18 : Math.max(0.28, 1 - absD * 0.24));
           el.style.cursor = Math.abs(d) < 0.35 ? 'zoom-in' : 'pointer';
         });
         raf = requestAnimationFrame(loop);
       };
       loop();
-      return () => { cancelAnimationFrame(raf); stage.removeEventListener('wheel', onWheel); wrap.remove(); };
+      return () => {
+        cancelAnimationFrame(raf);
+        stage.removeEventListener('wheel', onWheel);
+        wrap.removeEventListener('touchstart', onTouchStart);
+        wrap.removeEventListener('touchend', onTouchEnd);
+        wrap.remove();
+      };
     },
   },
 

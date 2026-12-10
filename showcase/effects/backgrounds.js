@@ -16,22 +16,23 @@ export const BACKGROUNDS_EFFECTS = [
         'Vaporwave': ['#2A0A4A', '#FF2E97', '#00E5FF', '#B14EFF'],
         'Soft Bloom': ['#FDE7F3', '#C7D2FE', '#A7F3D0', '#FBCFE8'],
       };
+      const isMob = innerWidth < 768 || matchMedia('(pointer: coarse)').matches;
       const canvas = createFullCanvas(); const gl = canvas.getContext('webgl');
       const vs = `attribute vec2 a_pos; void main(){ gl_Position=vec4(a_pos,0,1); }`;
       const fs = `
         precision highp float; uniform float u_time; uniform vec2 u_resolution;
         uniform vec3 u_c0,u_c1,u_c2,u_c3;
-        float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-        float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
-        float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<5;i++){v+=a*noise(p);p*=2.0;a*=0.5;}return v;}
+        float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+        float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}
+        float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<${isMob ? 4 : 5};i++){v+=a*noise(p);p*=2.0;a*=0.5;}return v;}
         vec3 pal(float t){float s=clamp(t,0.0,1.0)*3.0;if(s<=1.0)return mix(u_c0,u_c1,smoothstep(0.0,1.0,s));if(s<=2.0)return mix(u_c1,u_c2,smoothstep(0.0,1.0,s-1.0));return mix(u_c2,u_c3,smoothstep(0.0,1.0,s-2.0));}
         void main(){
           vec2 uv=gl_FragCoord.xy/u_resolution.xy;
           vec2 p=vec2(uv.x*(u_resolution.x/u_resolution.y),uv.y)*1.6; float t=u_time*0.1;
-          vec2 q=vec2(fbm(p+vec2(0,t)),fbm(p+vec2(5.2,1.3-t)));
+          vec2 q=vec2(fbm(p+vec2(0.0,t)),fbm(p+vec2(5.2,1.3-t)));
           vec2 r=vec2(fbm(p+2.2*q+vec2(1.7,9.2)+0.15*t),fbm(p+2.2*q+vec2(8.3,2.8)-0.12*t));
           vec3 col=pal(clamp(fbm(p+2.2*r)*1.5,0.0,1.0))*(0.74+0.40*r.x);
-          col=(col-0.5)*1.08+0.5+(hash(gl_FragCoord.xy+fract(u_time))-0.5)*0.035;
+          col=(col-0.5)*1.08+0.5+(hash(gl_FragCoord.xy+fract(u_time)*17.0)-0.5)*0.03;
           gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);
         }
       `;
@@ -45,7 +46,7 @@ export const BACKGROUNDS_EFFECTS = [
         extraControls.appendChild(b);
       });
       applyP(initialPresetName);
-      const resize=()=>{ const dpr=Math.min(devicePixelRatio||1,2); canvas.width=innerWidth*dpr; canvas.height=innerHeight*dpr; gl.viewport(0,0,canvas.width,canvas.height); gl.uniform2f(uRes,canvas.width,canvas.height); };
+      const resize=()=>{ const dpr=Math.min(devicePixelRatio||1, isMob ? 1.25 : 2); canvas.width=Math.round(innerWidth*dpr); canvas.height=Math.round(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); gl.uniform2f(uRes,canvas.width,canvas.height); };
       resize(); addEventListener('resize',resize);
       let raf=0; const loop=(now)=>{ gl.uniform1f(uTime,now*0.001); gl.drawArrays(gl.TRIANGLES,0,3); raf=requestAnimationFrame(loop); }; raf=requestAnimationFrame(loop);
       return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); };
@@ -61,16 +62,17 @@ export const BACKGROUNDS_EFFECTS = [
     author: 'Domenico Barresi',
     desc: 'Vetas minerales de mármol / ágata líquida generadas en tiempo real con múltiples octavas y contraste cristalino.',
     mount({ createFullCanvas, compileQuadGL }) {
+      const isMob = innerWidth < 768 || matchMedia('(pointer: coarse)').matches;
       const canvas = createFullCanvas(); const gl = canvas.getContext('webgl');
       const vs = `attribute vec2 a_pos; varying vec2 vUv; void main(){ vUv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0,1); }`;
       const fs = `
         precision highp float; varying vec2 vUv; uniform float uTime; uniform vec2 uRes;
-        float hash(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+19.19);return fract(p.x*p.y);}
-        float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+        float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+        float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}
         void main(){
           vec2 uv = (vUv - 0.5) * vec2(uRes.x/max(1.0,uRes.y), 1.0) * 2.2;
           float acc = 0.0, amp = 0.55, sc = 1.6;
-          for(int i=1;i<=12;i++){
+          for(int i=1;i<=${isMob ? 7 : 12};i++){
             acc += noise(uv * sc + vec2(uTime*0.08*float(i)*0.2, -uTime*0.06)) * amp;
             sc *= 1.48; amp *= 0.62;
           }
@@ -83,7 +85,7 @@ export const BACKGROUNDS_EFFECTS = [
       `;
       const prog = compileQuadGL(gl, vs, fs);
       const uTime = gl.getUniformLocation(prog,'uTime'), uRes = gl.getUniformLocation(prog,'uRes');
-      const resize=()=>{ const dpr=Math.min(devicePixelRatio||1,2); canvas.width=innerWidth*dpr; canvas.height=innerHeight*dpr; gl.viewport(0,0,canvas.width,canvas.height); gl.uniform2f(uRes,canvas.width,canvas.height); };
+      const resize=()=>{ const dpr=Math.min(devicePixelRatio||1, isMob ? 1.25 : 2); canvas.width=Math.round(innerWidth*dpr); canvas.height=Math.round(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); gl.uniform2f(uRes,canvas.width,canvas.height); };
       resize(); addEventListener('resize',resize);
       let raf=0; const loop=(now)=>{ gl.uniform1f(uTime,now*0.001); gl.drawArrays(gl.TRIANGLES,0,3); raf=requestAnimationFrame(loop); }; raf=requestAnimationFrame(loop);
       return ()=>{ cancelAnimationFrame(raf); removeEventListener('resize',resize); };

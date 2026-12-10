@@ -32,4 +32,4 @@ foreach ($a in $Selected) {
   }
 }
 
-Write-Host "`nDone! Run 'npm run showcase' inside the installed folder to open the 42-effect Live Showcase." -ForegroundColor Green
+Write-Host "`nDone! Run 'npm run showcase' inside the installed folder to open the 88-effect Live Showcase." -ForegroundColor Green

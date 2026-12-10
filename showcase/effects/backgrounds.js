@@ -6,9 +6,10 @@ export const BACKGROUNDS_EFFECTS = [
     category: 'backgrounds',
     catLabel: 'Fondo · WebGL 1:1',
     desc: 'Degradado líquido fBm de 5 octavas con sombreado volumétrico, grano cinematográfico y paletas curadas (Framer Halcyon 1:1).',
-    mount({ createFullCanvas, compileQuadGL, hexToRgb, extraControls }) {
+    mount({ createFullCanvas, compileQuadGL, hexToRgb, extraControls, activePreset }) {
       const PRESETS = {
         'Midnight Aurora': ['#05060A', '#0EA5E9', '#6366F1', '#22D3EE'],
+        'Warm Terracotta': ['#FAF6F0', '#F1E8DC', '#E2A87E', '#C86D44'],
         'Acid Lime': ['#060807', '#0C1A08', '#74A30C', '#CCFF00'],
         'Neon Magenta': ['#0A0510', '#7C3AED', '#DB2777', '#06B6D4'],
         'Sunset Drive': ['#1A0B2E', '#F97316', '#DB2777', '#FACC15'],
@@ -37,12 +38,13 @@ export const BACKGROUNDS_EFFECTS = [
       const prog = compileQuadGL(gl, vs, fs);
       const uTime = gl.getUniformLocation(prog,'u_time'), uRes = gl.getUniformLocation(prog,'u_resolution');
       const applyP = (n) => PRESETS[n].forEach((hx,i)=>{ const c=hexToRgb(hx); gl.uniform3f(gl.getUniformLocation(prog,'u_c'+i),c[0],c[1],c[2]); });
-      Object.keys(PRESETS).forEach((n,i)=>{
-        const b=document.createElement('button'); b.textContent=n; if(i===0) b.classList.add('active');
+      const initialPresetName = activePreset?.id === 'warm-organic' ? 'Warm Terracotta' : 'Midnight Aurora';
+      Object.keys(PRESETS).forEach((n)=>{
+        const b=document.createElement('button'); b.textContent=n; if(n===initialPresetName) b.classList.add('active');
         b.onclick=()=>{ applyP(n); extraControls.querySelectorAll('button').forEach((x)=>x.classList.remove('active')); b.classList.add('active'); };
         extraControls.appendChild(b);
       });
-      applyP('Midnight Aurora');
+      applyP(initialPresetName);
       const resize=()=>{ const dpr=Math.min(devicePixelRatio||1,2); canvas.width=innerWidth*dpr; canvas.height=innerHeight*dpr; gl.viewport(0,0,canvas.width,canvas.height); gl.uniform2f(uRes,canvas.width,canvas.height); };
       resize(); addEventListener('resize',resize);
       let raf=0; const loop=(now)=>{ gl.uniform1f(uTime,now*0.001); gl.drawArrays(gl.TRIANGLES,0,3); raf=requestAnimationFrame(loop); }; raf=requestAnimationFrame(loop);
@@ -367,7 +369,7 @@ export const BACKGROUNDS_EFFECTS = [
     category: 'backgrounds',
     catLabel: 'Fondo · Homiot 1:1',
     source: 'https://homiot.es/',
-    desc: 'Port EXACTO 1:1 del Hero de HomiotV3 (150 partículas, paralaje suave 0.05, enlaces blancos 0.15 y conexiones azul hielo al puntero) con modos Atracción y Repulsión.',
+    desc: 'Constelación interactiva de 150 partículas inspirada en homiot.es (paralaje suave 0.05, enlaces blancos 0.15 y conexiones azul hielo al puntero) con modos Atracción y Repulsión.',
     mount({ createFullCanvas, extraControls }) {
       const canvas = createFullCanvas();
       const ctx = canvas.getContext('2d');

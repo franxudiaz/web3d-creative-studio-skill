@@ -22,7 +22,7 @@
         "body": "Plus Jakarta Sans"
       },
       "combo": {
-        "hero": "water-refraction",
+        "hero": "parallax-gallery-pro",
         "cursor": "curly-ribbon-3kb",
         "gallery": "focus-blur-gallery",
         "text": "svg-hand-draw"
@@ -50,9 +50,9 @@
         "body": "JetBrains Mono"
       },
       "combo": {
-        "hero": "homiot-constellation",
+        "hero": "animated-ascii-art",
         "cursor": "neon-cursor",
-        "gallery": "accordion-gallery",
+        "gallery": "accordion-gallery-pro",
         "text": "matrix-decrypt-text"
       }
     },
@@ -81,7 +81,7 @@
       "combo": {
         "hero": "halcyon-gradient",
         "cursor": "curly-ribbon-3kb",
-        "gallery": "accordion-gallery",
+        "gallery": "accordion-gallery-pro",
         "text": "svg-hand-draw"
       }
     },
@@ -124,17 +124,17 @@
         "brand"
       ],
       "palette": {
-        "bg": "#090a0d",
-        "surface": "#12141a",
-        "text": "#f6f5f0",
-        "accent": "#d4af37"
+        "bg": "#05080c",
+        "surface": "#0c131d",
+        "text": "#f4f8fb",
+        "accent": "#00d1ff"
       },
       "fonts": {
         "display": "Cinzel",
         "body": "Manrope"
       },
       "combo": {
-        "hero": "luxury-neuro-silk",
+        "hero": "homiot-liquid-reveal",
         "cursor": "spirit-smoke-fbo",
         "gallery": "focus-blur-gallery",
         "text": "spotlight-text"
@@ -152,10 +152,10 @@
         "app"
       ],
       "palette": {
-        "bg": "#090d16",
-        "surface": "#111827",
-        "text": "#f8fafc",
-        "accent": "#38bdf8"
+        "bg": "#0a0b0f",
+        "surface": "#151720",
+        "text": "#fafaf9",
+        "accent": "#facc15"
       },
       "fonts": {
         "display": "Bricolage Grotesque",
@@ -164,7 +164,7 @@
       "combo": {
         "hero": "quantum-nodes",
         "cursor": "curly-ribbon-3kb",
-        "gallery": "accordion-gallery",
+        "gallery": "accordion-gallery-pro",
         "text": "tagcloud-3d-sphere"
       }
     },
@@ -180,17 +180,17 @@
         "portfolio"
       ],
       "palette": {
-        "bg": "#03050a",
-        "surface": "#0b1120",
-        "text": "#ecfdf5",
-        "accent": "#34d399"
+        "bg": "#070506",
+        "surface": "#170d09",
+        "text": "#fff4ed",
+        "accent": "#ff5a1f"
       },
       "fonts": {
         "display": "Unbounded",
         "body": "Space Grotesk"
       },
       "combo": {
-        "hero": "omega-centauri-cluster",
+        "hero": "spectral-wraith",
         "cursor": "tubes-3d-cursor",
         "gallery": "stars-scroll-velocity",
         "text": "cinematic-intro-text"
@@ -207,17 +207,17 @@
         "art"
       ],
       "palette": {
-        "bg": "#0e0c14",
-        "surface": "#1a1626",
-        "text": "#ffffff",
-        "accent": "#f59e0b"
+        "bg": "#0a0408",
+        "surface": "#1a0613",
+        "text": "#fff0f7",
+        "accent": "#ff4fa3"
       },
       "fonts": {
         "display": "Fraunces",
         "body": "Plus Jakarta Sans"
       },
       "combo": {
-        "hero": "marble-noise",
+        "hero": "voltglass-orb",
         "cursor": "fireball-sparks",
         "gallery": "wheel-3d-image",
         "text": "tracking-eyes"

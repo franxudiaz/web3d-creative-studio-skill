@@ -11,6 +11,7 @@ import { VENOM_BUTTON_EFFECT } from './effects/venom-button.js';
 import { MOTION_SUBMIT_EFFECT } from './effects/motion-submit.js';
 import { BUTTONS_EFFECTS } from './effects/buttons.js';
 import { BUTTONS_PRO_EFFECTS } from './effects/buttons-pro.js';
+import { STUDIO_PRESETS, I18N } from './presets-data.js';
 
 // Registro modular extensible: para añadir nuevos efectos en el futuro,
 // solo añade una entrada en su pack ./effects/*.js (o importa un pack nuevo aquí).
@@ -36,19 +37,31 @@ const infoTitle = document.getElementById('infoTitle');
 const infoDesc = document.getElementById('infoDesc');
 const infoMeta = document.getElementById('infoMeta');
 const copyBtn = document.getElementById('copyBtn');
+const mixAddBtn = document.getElementById('mixAddBtn');
 const listEl = document.getElementById('effectList');
 const searchInput = document.getElementById('searchInput');
 const totalCountEl = document.getElementById('totalCount');
 
-// Categorías padre del menú vertical desplegable (Scroll & Galerías primero para mayor impacto visual)
-const CATEGORIES = [
-  { id: 'scroll', label: 'Scroll & Galerías' },
-  { id: 'buttons', label: 'Botones & Micro-UI' },
-  { id: 'cursors', label: 'Cursores & Partículas' },
-  { id: 'backgrounds', label: 'Fondos & WebGL' },
-  { id: 'transitions', label: 'Transiciones & Anillos' },
-  { id: 'typography', label: 'Tipografía & Widgets' },
-];
+const brandHomeBtn = document.getElementById('brandHomeBtn');
+const modeOverviewBtn = document.getElementById('modeOverviewBtn');
+const modeSandboxBtn = document.getElementById('modeSandboxBtn');
+const langToggleBtn = document.getElementById('langToggleBtn');
+const ovLaunchBtn = document.getElementById('ovLaunchBtn');
+const ovCopyCmdBtn = document.getElementById('ovCopyCmdBtn');
+const ovPresetsGrid = document.getElementById('ovPresetsGrid');
+const ovCatsGrid = document.getElementById('ovCatsGrid');
+
+const mixToggleBtn = document.getElementById('mixToggleBtn');
+const mixCloseBtn = document.getElementById('mixCloseBtn');
+const mixDrawer = document.getElementById('mixDrawer');
+const mixListEl = document.getElementById('mixList');
+const mixCountEl = document.getElementById('mixCount');
+const mixGpuDot = document.getElementById('mixGpuDot');
+const mixGpuStatus = document.getElementById('mixGpuStatus');
+const mixCopyBtn = document.getElementById('mixCopyBtn');
+const mixClearBtn = document.getElementById('mixClearBtn');
+
+const CATEGORY_IDS = ['scroll', 'buttons', 'cursors', 'backgrounds', 'transitions', 'typography'];
 
 // Efectos híbridos que encajan en más de una categoría (aparecen en ambas)
 const EXTRA_CATEGORIES = {
@@ -83,29 +96,46 @@ const EXTRA_CATEGORIES = {
 
 function getEffectCategories(ef) {
   const extras = EXTRA_CATEGORIES[ef.id] || [];
-  const merged = [ef.category, ...extras];
-  return [...new Set(merged)];
+  return [...new Set([ef.category, ...extras])];
 }
 
-totalCountEl.textContent = String(ALL_EFFECTS.length);
+// Language state (autodetected, persisted)
+const savedLang = (() => {
+  try { return localStorage.getItem('web3d_studio_lang'); } catch { return null; }
+})();
+let lang = savedLang === 'es' || savedLang === 'en'
+  ? savedLang
+  : (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
+
+const t = () => I18N[lang];
 
 const params = new URLSearchParams(location.search);
 const initialCat = params.get('category');
-let searchQuery = '';
 const initialEffectId = params.get('effect');
+const initialViewParam = params.get('view');
+let searchQuery = '';
 const expandedCats = new Set();
 
-// Al abrir la web todas las categorías empiezan plegadas (salvo que venga ?category= explícito en la URL)
-if (initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
+if (initialCat && CATEGORY_IDS.includes(initialCat)) {
   expandedCats.add(initialCat);
 }
 
+let viewMode = (initialCat || initialEffectId || initialViewParam === 'sandbox') ? 'sandbox' : 'overview';
 let activeCleanup = null;
 let currentEffect = null;
+let currentFiltered = [];
+const mixIds = [];
+
+totalCountEl.textContent = String(ALL_EFFECTS.length);
+const ovLaunchCount = document.getElementById('ovLaunchCount');
+const ovStatEffects = document.getElementById('ovStatEffects');
+if (ovLaunchCount) ovLaunchCount.textContent = String(ALL_EFFECTS.length);
+if (ovStatEffects) ovStatEffects.textContent = String(ALL_EFFECTS.length);
 
 export const studioHelpers = {
   stage,
   extraControls,
+  activePreset: null,
   createFullCanvas(id) {
     const c = document.createElement('canvas');
     if (id) c.id = id;
@@ -145,21 +175,35 @@ export const studioHelpers = {
 
 function getEffectRuntimeMeta(effect) {
   const lbl = (effect.catLabel || '').toLowerCase();
-  const isHoverCursor = effect.category === 'cursors' && effect.id !== 'water-refraction' && effect.id !== 'condensation-glass-webgl';
-  let gpu = 'GPU: Bajo';
+  const isHoverCursor =
+    effect.category === 'cursors' &&
+    effect.id !== 'water-refraction' &&
+    effect.id !== 'condensation-glass-webgl' &&
+    effect.id !== 'spider-web-cursor';
+
+  let gpuKey = 'low';
   if (lbl.includes('css') || lbl.includes('svg') || lbl.includes('widget') || lbl.includes('descifrado')) {
-    gpu = 'GPU: Ultra-Bajo';
-  } else if (lbl.includes('fbo') || lbl.includes('gpgpu') || lbl.includes('volum') || lbl.includes('navier') || effect.id === 'tubes-3d-cursor' || effect.id === 'legendary-cursor') {
-    gpu = 'GPU: Alto (FBO/3D)';
+    gpuKey = 'ultra-low';
+  } else if (
+    lbl.includes('fbo') ||
+    lbl.includes('gpgpu') ||
+    lbl.includes('volum') ||
+    lbl.includes('navier') ||
+    effect.id === 'tubes-3d-cursor' ||
+    effect.id === 'legendary-cursor'
+  ) {
+    gpuKey = 'high';
   } else if (lbl.includes('webgl') || lbl.includes('mármol') || effect.id === 'hyper-z-scroll') {
-    gpu = 'GPU: Medio (WebGL)';
+    gpuKey = 'med';
   }
-  const mobile = isHoverCursor
-    ? 'Móvil: Auto-OFF (solo PC)'
-    : gpu.includes('Ultra-Bajo')
-      ? 'Móvil: 1:1 Nativo'
-      : 'Móvil: Touch / Lite';
-  return { gpu, mobile };
+
+  const mobileKey = isHoverCursor ? 'auto-off' : gpuKey === 'ultra-low' ? 'native' : 'touch';
+  return {
+    gpuKey,
+    mobileKey,
+    gpu: t().gpuLabels[gpuKey],
+    mobile: t().mobileLabels[mobileKey],
+  };
 }
 
 function teardownActiveEffect() {
@@ -167,7 +211,6 @@ function teardownActiveEffect() {
     try { activeCleanup(); } catch {}
     activeCleanup = null;
   }
-  // Liberar cualquier contexto WebGL huérfano para evitar fugas de VRAM en sesiones largas
   stage.querySelectorAll('canvas').forEach((cv) => {
     try {
       const gl = cv.getContext('webgl2') || cv.getContext('webgl');
@@ -179,37 +222,100 @@ function teardownActiveEffect() {
   extraControls.innerHTML = '';
 }
 
-function selectEffect(effect) {
-  teardownActiveEffect();
-  currentEffect = effect;
+function updateMixAddButton() {
+  if (!mixAddBtn || !currentEffect) return;
+  const active = mixIds.includes(currentEffect.id);
+  mixAddBtn.classList.toggle('is-added', active);
+  mixAddBtn.textContent = active ? t().inMix : t().addToMix;
+}
+
+function renderInspector(effect) {
+  if (!effect) return;
   infoTitle.textContent = effect.name;
   infoDesc.textContent = effect.desc;
-  const { gpu, mobile } = getEffectRuntimeMeta(effect);
+  const { gpuKey, gpu, mobile } = getEffectRuntimeMeta(effect);
+  const badgeClass =
+    gpuKey === 'high' ? 'meta-badge is-high' : gpuKey === 'med' ? 'meta-badge is-med' : 'meta-badge is-low';
+
   const metaParts = [
-    `<span>${effect.catLabel}</span>`,
-    `<span>${gpu}</span>`,
-    `<span>${mobile}</span>`,
+    `<span class="meta-badge">${effect.catLabel}</span>`,
+    `<span class="${badgeClass}">${gpu}</span>`,
+    `<span class="meta-badge">${mobile}</span>`,
   ];
   if (effect.author) {
-    metaParts.push(`<span>Autor: ${effect.author}</span>`);
+    metaParts.push(`<span class="meta-text">${t().authorLabel}: ${effect.author}</span>`);
   }
   if (effect.source) {
     const label = effect.source.replace(/^https?:\/\//, '').replace(/\/+$/, '');
     metaParts.push(`<a href="${effect.source}" target="_blank" rel="noreferrer">${label} ↗</a>`);
   }
-  infoMeta.innerHTML = metaParts.join(' · ');
-  copyBtn.textContent = 'Copiar nombre';
+  infoMeta.innerHTML = metaParts.join(' ');
+  copyBtn.textContent = t().copyPrompt;
+  updateMixAddButton();
+}
+
+function selectEffect(effect) {
+  teardownActiveEffect();
+  currentEffect = effect;
+  renderInspector(effect);
   listEl.querySelectorAll('.item').forEach((el) => {
     el.classList.toggle('active', el.dataset.id === effect.id);
   });
-  if (!document.hidden) {
+  if (viewMode === 'sandbox' && !document.hidden) {
     activeCleanup = effect.mount(studioHelpers);
+  }
+}
+
+function setViewMode(mode, { categoryToOpen = null, effectIdToOpen = null, presetContext = null } = {}) {
+  studioHelpers.activePreset = presetContext;
+  viewMode = mode;
+  document.body.classList.toggle('view-overview', mode === 'overview');
+  document.body.classList.toggle('view-sandbox', mode === 'sandbox');
+  modeOverviewBtn?.classList.toggle('is-active', mode === 'overview');
+  modeSandboxBtn?.classList.toggle('is-active', mode === 'sandbox');
+  modeOverviewBtn?.setAttribute('aria-selected', String(mode === 'overview'));
+  modeSandboxBtn?.setAttribute('aria-selected', String(mode === 'sandbox'));
+
+  if (mode === 'overview') {
+    // 0% idle GPU while reading the editorial overview
+    teardownActiveEffect();
+    setDrawerOpen(false);
+    return;
+  }
+
+  if (categoryToOpen && CATEGORY_IDS.includes(categoryToOpen)) {
+    expandedCats.clear();
+    expandedCats.add(categoryToOpen);
+    renderList(false);
+    const firstInCat = ALL_EFFECTS.find((e) => getEffectCategories(e).includes(categoryToOpen));
+    if (firstInCat) {
+      selectEffect(firstInCat);
+      return;
+    }
+  }
+
+  if (effectIdToOpen) {
+    const found = ALL_EFFECTS.find((e) => e.id === effectIdToOpen);
+    if (found) {
+      expandedCats.clear();
+      expandedCats.add(found.category);
+      renderList(false);
+      selectEffect(found);
+      return;
+    }
+  }
+
+  if (currentEffect) {
+    selectEffect(currentEffect);
+  } else {
+    const fallback = ALL_EFFECTS.find((e) => e.id === 'parallax-gallery-pro') || ALL_EFFECTS[0];
+    if (fallback) selectEffect(fallback);
   }
 }
 
 // 0% GPU ociosa cuando la pestaña queda en segundo plano
 document.addEventListener('visibilitychange', () => {
-  if (!currentEffect) return;
+  if (viewMode !== 'sandbox' || !currentEffect) return;
   if (document.hidden) {
     teardownActiveEffect();
   } else if (!activeCleanup) {
@@ -217,8 +323,195 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-let currentFiltered = [];
+// Mix Cart logic (GPU traffic-light + copy full mix prompt)
+function renderMixDrawer() {
+  const dict = t();
+  const items = mixIds.map((id) => ALL_EFFECTS.find((e) => e.id === id)).filter(Boolean);
+  mixCountEl.textContent = String(items.length);
 
+  let heavyCount = 0;
+  for (const ef of items) {
+    const { gpuKey } = getEffectRuntimeMeta(ef);
+    if (gpuKey === 'high' || gpuKey === 'med') heavyCount++;
+  }
+
+  mixGpuDot.className = 'gpu-dot ' + (heavyCount >= 2 ? 'is-warn' : heavyCount === 1 ? 'is-mid' : 'is-ok');
+  mixGpuStatus.textContent = heavyCount >= 2 ? dict.gpuHeavy : heavyCount === 1 ? dict.gpuBalanced : dict.gpuOptimal;
+  mixGpuStatus.className = 'mix-gpu-status ' + (heavyCount >= 2 ? 'is-warn' : heavyCount === 1 ? 'is-mid' : 'is-ok');
+
+  if (!items.length) {
+    mixListEl.innerHTML = `<p class="mix-empty">${dict.mixEmpty}</p>`;
+    mixCopyBtn.disabled = true;
+    mixClearBtn.disabled = true;
+  } else {
+    mixCopyBtn.disabled = false;
+    mixClearBtn.disabled = false;
+    mixListEl.innerHTML = '';
+    items.forEach((ef) => {
+      const { gpu } = getEffectRuntimeMeta(ef);
+      const row = document.createElement('div');
+      row.className = 'mix-item';
+      row.innerHTML = `
+        <button class="mix-item-jump" type="button">
+          <strong>${ef.name}</strong>
+          <span>${gpu}</span>
+        </button>
+        <button class="mix-item-remove" type="button" aria-label="Remove">✕</button>
+      `;
+      row.querySelector('.mix-item-jump').onclick = () => {
+        setViewMode('sandbox', { effectIdToOpen: ef.id });
+        mixDrawer.classList.remove('is-open');
+      };
+      row.querySelector('.mix-item-remove').onclick = () => {
+        const idx = mixIds.indexOf(ef.id);
+        if (idx !== -1) mixIds.splice(idx, 1);
+        renderMixDrawer();
+        updateMixAddButton();
+      };
+      mixListEl.appendChild(row);
+    });
+  }
+}
+
+function toggleMixEffect(effect) {
+  if (!effect) return;
+  const idx = mixIds.indexOf(effect.id);
+  if (idx !== -1) {
+    mixIds.splice(idx, 1);
+  } else {
+    if (mixIds.length >= 4) mixIds.shift();
+    mixIds.push(effect.id);
+  }
+  renderMixDrawer();
+  updateMixAddButton();
+}
+
+mixAddBtn?.addEventListener('click', () => toggleMixEffect(currentEffect));
+mixToggleBtn?.addEventListener('click', () => mixDrawer?.classList.toggle('is-open'));
+mixCloseBtn?.addEventListener('click', () => mixDrawer?.classList.remove('is-open'));
+mixClearBtn?.addEventListener('click', () => {
+  mixIds.length = 0;
+  renderMixDrawer();
+  updateMixAddButton();
+});
+mixCopyBtn?.addEventListener('click', () => {
+  const items = mixIds.map((id) => ALL_EFFECTS.find((e) => e.id === id)).filter(Boolean);
+  if (!items.length) return;
+  navigator.clipboard?.writeText(t().buildMixPrompt(items));
+  mixCopyBtn.textContent = t().mixCopied;
+  setTimeout(() => { mixCopyBtn.textContent = t().mixCopyBtn; }, 1600);
+});
+
+// Overview rendering (8 Presets + 6 Category cards)
+function renderOverview() {
+  const dict = t();
+  document.documentElement.lang = lang;
+  langToggleBtn.textContent = lang.toUpperCase();
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setTxt('modeOverviewBtn', dict.navOverview);
+  setTxt('modeSandboxBtn', dict.navSandbox);
+  setTxt('menuToggle', dict.menuEffects);
+  setTxt('sidebarMobileTitle', dict.catalogTitle);
+  if (searchInput) searchInput.placeholder = dict.searchPlaceholder;
+  setTxt('mixDrawerTitle', dict.mixTitle);
+  setTxt('mixCopyBtn', dict.mixCopyBtn);
+  setTxt('mixClearBtn', dict.mixClearBtn);
+
+  setTxt('ovEyebrow', dict.heroEyebrow);
+  const ovTitleEl = document.getElementById('ovTitle');
+  if (ovTitleEl) ovTitleEl.innerHTML = dict.heroTitleHtml;
+  setTxt('ovSub', dict.heroSub);
+  setTxt('ovLaunchText', dict.ctaLaunch);
+  setTxt('ovPresetsBtn', dict.ctaPresets);
+  setTxt('ovInstallLabel', dict.installLabel);
+  setTxt('ovCopyCmdBtn', dict.copyCmd);
+  setTxt('ovStatEffectsLbl', dict.statEffects);
+  setTxt('ovStatPresetsLbl', dict.statPresets);
+  setTxt('ovStatStacksLbl', dict.statStacks);
+  setTxt('ovStatGpuLbl', dict.statIdleGpu);
+  setTxt('ovStatDepsLbl', dict.statDeps);
+  setTxt('ovPresetsHeading', dict.presetsHeading);
+  setTxt('ovPresetsSub', dict.presetsSub);
+  setTxt('ovCatsHeading', dict.catsHeading);
+  setTxt('ovCatsSub', dict.catsSub);
+  setTxt('ovWorksWith', dict.worksWith);
+  setTxt('ovAdaptersFor', dict.adaptersFor);
+
+  // Render 8 Presets
+  ovPresetsGrid.innerHTML = '';
+  STUDIO_PRESETS.forEach((p) => {
+    const card = document.createElement('article');
+    card.className = 'preset-card';
+    const sectorTags = (p.sectors[lang] || p.sectors.en).map((s) => `<span>${s}</span>`).join('');
+    const heroEf = ALL_EFFECTS.find((e) => e.id === p.combo.hero);
+
+    card.innerHTML = `
+      <div class="preset-swatches">
+        <span style="background:${p.palette.bg}" title="bg ${p.palette.bg}"><em>bg</em></span>
+        <span style="background:${p.palette.surface}" title="surface ${p.palette.surface}"><em>surface</em></span>
+        <span style="background:${p.palette.text}" title="text ${p.palette.text}"><em>text</em></span>
+        <span style="background:${p.palette.accent}" title="accent ${p.palette.accent}"><em>accent</em></span>
+      </div>
+      <div class="preset-body">
+        <div class="preset-head">
+          <h3>${p.name}</h3>
+          <code>${p.id}</code>
+        </div>
+        <p class="preset-palette-note">${dict.paletteLegend}</p>
+        <p class="preset-fonts">${p.fonts.display} + ${p.fonts.body}</p>
+        <div class="preset-tags">${sectorTags}</div>
+        <div class="preset-hero-ref">Hero: <strong>${heroEf ? heroEf.name : p.combo.hero}</strong></div>
+        <div class="preset-actions">
+          <button class="preset-copy-btn" type="button">${dict.presetCopyPrompt}</button>
+          <button class="preset-preview-btn" type="button">${dict.presetPreview}</button>
+        </div>
+      </div>
+    `;
+
+    const copyPresetBtn = card.querySelector('.preset-copy-btn');
+    copyPresetBtn.onclick = () => {
+      navigator.clipboard?.writeText(dict.buildPresetPrompt(p));
+      copyPresetBtn.textContent = dict.copiedPrompt;
+      setTimeout(() => { copyPresetBtn.textContent = dict.presetCopyPrompt; }, 1600);
+    };
+
+    card.querySelector('.preset-preview-btn').onclick = () => {
+      setViewMode('sandbox', { effectIdToOpen: p.combo.hero, presetContext: p });
+    };
+
+    ovPresetsGrid.appendChild(card);
+  });
+
+  // Render 6 Categories
+  ovCatsGrid.innerHTML = '';
+  CATEGORY_IDS.forEach((catId) => {
+    const meta = dict.categories[catId];
+    const count = ALL_EFFECTS.filter((e) => getEffectCategories(e).includes(catId)).length;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'cat-card';
+    card.innerHTML = `
+      <div class="cat-card-top">
+        <h3>${meta.label}</h3>
+        <span class="count-pill">${count}</span>
+      </div>
+      <p>${meta.desc}</p>
+      <span class="cat-card-link">${dict.catOpen}</span>
+    `;
+    card.onclick = () => setViewMode('sandbox', { categoryToOpen: catId });
+    ovCatsGrid.appendChild(card);
+  });
+
+  renderMixDrawer();
+  if (currentEffect) renderInspector(currentEffect);
+}
+
+// Sidebar & drawer
 const sidebarEl = document.getElementById('sidebar');
 const menuToggleBtn = document.getElementById('menuToggle');
 const drawerCloseBtn = document.getElementById('drawerClose');
@@ -231,7 +524,10 @@ function setDrawerOpen(open) {
   drawerBackdrop?.classList.toggle('is-open', open);
 }
 
-menuToggleBtn?.addEventListener('click', () => setDrawerOpen(!sidebarEl?.classList.contains('is-open')));
+menuToggleBtn?.addEventListener('click', () => {
+  if (viewMode === 'overview') setViewMode('sandbox');
+  setDrawerOpen(!sidebarEl?.classList.contains('is-open'));
+});
 drawerCloseBtn?.addEventListener('click', () => setDrawerOpen(false));
 drawerBackdrop?.addEventListener('click', () => setDrawerOpen(false));
 
@@ -240,6 +536,7 @@ function renderList(autoSelect = false) {
   const matchesQuery = (e) =>
     !q ||
     e.name.toLowerCase().includes(q) ||
+    e.id.toLowerCase().includes(q) ||
     e.catLabel.toLowerCase().includes(q) ||
     e.desc.toLowerCase().includes(q);
 
@@ -247,15 +544,15 @@ function renderList(autoSelect = false) {
   currentFiltered = uniqueFiltered;
 
   listEl.innerHTML = '';
-  CATEGORIES.forEach((cat) => {
-    const items = uniqueFiltered.filter((e) => getEffectCategories(e).includes(cat.id));
-    if (cat.id === 'scroll') {
+  CATEGORY_IDS.forEach((catId) => {
+    const items = uniqueFiltered.filter((e) => getEffectCategories(e).includes(catId));
+    if (catId === 'scroll') {
       const pIdx = items.findIndex((e) => e.id === 'parallax-gallery-pro');
       if (pIdx > 0) items.unshift(...items.splice(pIdx, 1));
     }
     if (q && items.length === 0) return;
 
-    const isOpen = q ? true : expandedCats.has(cat.id);
+    const isOpen = q ? true : expandedCats.has(catId);
     const hasActive = currentEffect && items.some((e) => e.id === currentEffect.id);
 
     const group = document.createElement('div');
@@ -267,13 +564,13 @@ function renderList(autoSelect = false) {
     head.setAttribute('aria-expanded', String(isOpen));
     head.innerHTML = `
       <span class="cat-group-chevron" aria-hidden="true">▸</span>
-      <span class="cat-group-label">${cat.label}</span>
+      <span class="cat-group-label">${t().categories[catId].label}</span>
       <span class="cat-group-count">${items.length}</span>
     `;
     head.onclick = () => {
-      const wasOpen = expandedCats.has(cat.id);
+      const wasOpen = expandedCats.has(catId);
       expandedCats.clear();
-      if (!wasOpen) expandedCats.add(cat.id);
+      if (!wasOpen) expandedCats.add(catId);
       renderList(false);
     };
 
@@ -289,7 +586,6 @@ function renderList(autoSelect = false) {
         btn.innerHTML = `<span class="item-name">${ef.name}</span><span class="item-cat">${ef.catLabel}</span>`;
         btn.onclick = () => {
           selectEffect(ef);
-          // Actualizar indicador has-active en las categorías padre
           listEl.querySelectorAll('.cat-group').forEach((g) => {
             g.classList.toggle('has-active', !!g.querySelector(`.item[data-id="${ef.id}"]`));
           });
@@ -305,14 +601,13 @@ function renderList(autoSelect = false) {
 
   if (autoSelect && uniqueFiltered.length > 0) {
     let pick = initialEffectId ? uniqueFiltered.find((e) => e.id === initialEffectId) : null;
-    if (!pick && initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
+    if (!pick && initialCat && CATEGORY_IDS.includes(initialCat)) {
       pick = uniqueFiltered.find((e) => getEffectCategories(e).includes(initialCat));
     }
     if (!pick) {
       pick = uniqueFiltered.find((e) => e.id === 'parallax-gallery-pro') || uniqueFiltered[0];
     }
     selectEffect(pick);
-    // Sincronizar marca has-active tras la selección inicial
     listEl.querySelectorAll('.cat-group').forEach((g) => {
       g.classList.toggle('has-active', !!g.querySelector(`.item[data-id="${pick.id}"]`));
     });
@@ -328,7 +623,7 @@ function stepEffect(delta) {
 prevBtn?.addEventListener('click', () => stepEffect(-1));
 nextBtn?.addEventListener('click', () => stepEffect(1));
 
-// Puente táctil para móvil: permite probar cursores, fluidos y ondas arrastrando el dedo sobre #stage
+// Puente táctil para móvil
 const dispatchSyntheticMouse = (type, touch) => {
   if (!touch) return;
   const ev = new MouseEvent(type, {
@@ -342,9 +637,9 @@ const dispatchSyntheticMouse = (type, touch) => {
   window.dispatchEvent(ev);
 };
 stage.addEventListener('touchstart', (e) => {
-  const t = e.touches[0];
-  dispatchSyntheticMouse('mousemove', t);
-  dispatchSyntheticMouse('mousedown', t);
+  const t0 = e.touches[0];
+  dispatchSyntheticMouse('mousemove', t0);
+  dispatchSyntheticMouse('mousedown', t0);
 }, { passive: true });
 stage.addEventListener('touchmove', (e) => {
   dispatchSyntheticMouse('mousemove', e.touches[0]);
@@ -360,9 +655,31 @@ searchInput.addEventListener('input', () => {
 
 copyBtn.onclick = () => {
   if (!currentEffect) return;
-  navigator.clipboard?.writeText(currentEffect.name);
-  copyBtn.textContent = '¡Copiado!';
-  setTimeout(() => { copyBtn.textContent = 'Copiar'; }, 1400);
+  navigator.clipboard?.writeText(t().buildEffectPrompt(currentEffect));
+  copyBtn.textContent = t().copiedPrompt;
+  setTimeout(() => { copyBtn.textContent = t().copyPrompt; }, 1600);
 };
 
+// Navigation & Language events
+brandHomeBtn?.addEventListener('click', () => setViewMode('overview'));
+modeOverviewBtn?.addEventListener('click', () => setViewMode('overview'));
+modeSandboxBtn?.addEventListener('click', () => setViewMode('sandbox'));
+ovLaunchBtn?.addEventListener('click', () => setViewMode('sandbox'));
+
+ovCopyCmdBtn?.addEventListener('click', () => {
+  navigator.clipboard?.writeText('npx skills add franxudiaz/web3d-creative-studio-skill');
+  ovCopyCmdBtn.textContent = t().copiedCmd;
+  setTimeout(() => { ovCopyCmdBtn.textContent = t().copyCmd; }, 1500);
+});
+
+langToggleBtn?.addEventListener('click', () => {
+  lang = lang === 'en' ? 'es' : 'en';
+  try { localStorage.setItem('web3d_studio_lang', lang); } catch {}
+  renderOverview();
+  renderList(false);
+});
+
+// Boot
+renderOverview();
 renderList(true);
+setViewMode(viewMode);

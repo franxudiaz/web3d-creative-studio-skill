@@ -263,7 +263,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
     category: 'transitions',
     catLabel: 'Revelado · Navier-Stokes 1:1',
     source: 'https://homiot.es/',
-    desc: 'Port EXACTO 1:1 de HomiotV3 (FluidRevealCanvas.tsx): simulación Navier-Stokes 2D en GPU (18 iteraciones Jacobi) con corte líquido nítido. ⚠️ Requiere una imagen de fondo personalizada (revealImageUrl) para revelar.',
+    desc: 'Simulación Navier-Stokes 2D en GPU (18 iteraciones Jacobi) con corte líquido nítido, inspirada en homiot.es. Requiere una imagen de fondo personalizada para revelar.',
     mount({ stage, extraControls }) {
       const wrap = document.createElement('div');
       wrap.style.cssText =
@@ -275,7 +275,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
       caption.style.cssText =
         'font:500 13px/1.5 Inter,system-ui,sans-serif;color:rgba(226,232,240,0.72);text-align:center;max-width:640px;pointer-events:none;';
       caption.innerHTML =
-        'Pasa el cursor sobre <strong style="color:#fff">Hom<span style="color:#00d1ff">iOT</span></strong> para revelar la imagen oculta con fluido Navier-Stokes 2D.<br><span style="color:#38bdf8;font-size:12px">⚠️ Nota: Este efecto requiere proporcionar una imagen de fondo (<code>revealImageUrl</code>) — aquí usa <code>homiot_iot.png</code> de HomiotV3.</span>';
+        'Pasa el cursor sobre <strong style="color:#fff">Hom<span style="color:#00d1ff">iOT</span></strong> para revelar la imagen oculta con fluido Navier-Stokes 2D.<br><span style="color:#38bdf8;font-size:12px">Inspirado en <a href="https://homiot.es/" target="_blank" rel="noreferrer" style="color:#7dd3fc;text-decoration:underline;pointer-events:auto">homiot.es ↗</a> · Personalizable con tu propia imagen de fondo.</span>';
       wrap.append(container, caption);
       stage.appendChild(wrap);
 

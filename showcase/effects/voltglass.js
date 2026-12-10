@@ -60,7 +60,7 @@ export const VOLTGLASS_EFFECT = {
   category: 'backgrounds',
   catLabel: 'Fondo & Cursor · Esfera Eléctrica 1:1',
   desc: 'Port 1:1 de VoltGlass: esfera de cristal eléctrico con anillos de polvo orbital en 3D, rayos fractales por el borde, filamentos de plasma al cursor y onda expansiva al mantener pulsado y soltar.',
-  mount({ stage, extraControls }) {
+  mount({ stage, extraControls, activePreset }) {
     const wrap = document.createElement('div');
     wrap.style.cssText = 'position:absolute;inset:0;background:#000000;overflow:hidden;user-select:none;';
 
@@ -72,7 +72,7 @@ export const VOLTGLASS_EFFECT = {
     const ctx = canvas.getContext('2d');
     if (!ctx) return () => { wrap.remove(); };
 
-    let palKey = 'aurora';
+    let palKey = activePreset?.id === 'playful-kinetic' ? 'rose' : 'aurora';
     let styKey = 'rings';
     let pal = PALETTES[palKey];
     let sty = STYLES[styKey];

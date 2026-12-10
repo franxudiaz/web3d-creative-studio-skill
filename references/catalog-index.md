@@ -1,4 +1,4 @@
-# Live Showcase Catalog Index (68 Effects — Layer 1 Token-Safe Lookup)
+# Live Showcase Catalog Index (88 Effects — Layer 1 Token-Safe Lookup)
 
 > **Token-Saving Rule**: NEVER read full `showcase/effects/*.js` files (~220 KB total). Use this 4 KB index to pick 1–3 matching effects, then read **ONLY** the exact `Lstart-Lend` line range of the chosen effect(s).
 

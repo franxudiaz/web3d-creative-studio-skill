@@ -1,9 +1,14 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Web3D Creative Studio — Escaparate Modular</title>
+    <title>Web3D Creative Studio — 88 Live WebGL, 3D &amp; Micro-UI Effects</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+    <meta
+      name="description"
+      content="Turn any AI coding agent into a Senior 3D & Creative Web Studio. 88 live playable WebGL, GLSL, Three.js & CSS 3D effects with 0% idle GPU guard."
+    />
     <link rel="stylesheet" href="./styles.css" />
     <script type="importmap">
       {
@@ -14,46 +19,206 @@
       }
     </script>
   </head>
-  <body>
+  <body class="view-overview">
     <div id="stage"></div>
 
     <header class="topbar">
       <div class="brand-row">
-        <div class="brand">
-          <span class="dot"></span>
+        <button class="brand" id="brandHomeBtn" type="button" aria-label="Web3D Creative Studio Home">
+          <img class="brand-logo" src="./assets/logo.svg" alt="" width="22" height="22" />
           <span>Web3D Creative Studio</span>
           <span class="count-pill" id="totalCount">0</span>
-        </div>
-        <button class="mobile-menu-btn" id="menuToggle" type="button" aria-label="Abrir catálogo de efectos">
-          ☰ Efectos
         </button>
+
+        <div class="topbar-controls">
+          <div class="mode-switch" role="tablist" aria-label="View mode">
+            <button class="mode-btn is-active" id="modeOverviewBtn" type="button" role="tab" aria-selected="true">Overview</button>
+            <button class="mode-btn" id="modeSandboxBtn" type="button" role="tab" aria-selected="false">Sandbox</button>
+          </div>
+
+          <button class="mix-pill-btn" id="mixToggleBtn" type="button" aria-label="Open effect mix">
+            <span class="gpu-dot is-ok" id="mixGpuDot"></span>
+            <span>Mix</span>
+            <span class="count-pill" id="mixCount">0</span>
+          </button>
+
+          <button class="lang-btn" id="langToggleBtn" type="button" aria-label="Switch language">EN</button>
+
+          <button class="mobile-menu-btn" id="menuToggle" type="button" aria-label="Open effects catalog">
+            ☰ Effects
+          </button>
+        </div>
       </div>
     </header>
+
+    <!-- Editorial Overview Landing (0% idle GPU while browsing) -->
+    <main class="overview-layer" id="overviewLayer" aria-label="Studio Overview">
+      <div class="overview-inner">
+        <section class="ov-hero">
+          <span class="ov-eyebrow" id="ovEyebrow">AGENT SKILL · ZERO DEPENDENCIES · 60 FPS PC &amp; MOBILE</span>
+          <h1 class="ov-title" id="ovTitle">Turn any AI coding agent into a Senior 3D &amp; Creative Web Studio.</h1>
+          <p class="ov-sub" id="ovSub">
+            88 live playable WebGL, GLSL, Three.js &amp; CSS 3D effects — with 4-layer token-saving architecture (&gt;95% fewer tokens), cross-chat STUDIO.md persistence, and automatic 0% idle GPU guard.
+          </p>
+
+          <div class="ov-cta-row">
+            <button class="ov-btn-primary" id="ovLaunchBtn" type="button">
+              <span id="ovLaunchText">Launch Live Sandbox</span>
+              <span class="ov-btn-badge" id="ovLaunchCount">88</span>
+            </button>
+            <a class="ov-btn-secondary" href="#ovPresets" id="ovPresetsBtn">Explore 8 Presets</a>
+            <a
+              class="ov-btn-ghost"
+              href="https://github.com/franxudiaz/web3d-creative-studio-skill"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub ↗
+            </a>
+          </div>
+
+          <div class="ov-install-box">
+            <span class="ov-install-label" id="ovInstallLabel">Install in 1 command (Claude Code, Cursor, Antigravity, Codex, Gemini CLI)</span>
+            <div class="ov-install-cmd">
+              <code>npx skills add franxudiaz/web3d-creative-studio-skill</code>
+              <button class="ov-copy-cmd-btn" id="ovCopyCmdBtn" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div class="ov-stats">
+            <div class="ov-stat"><strong id="ovStatEffects">88</strong><span id="ovStatEffectsLbl">Live Effects</span></div>
+            <div class="ov-stat"><strong>8</strong><span id="ovStatPresetsLbl">Art Presets</span></div>
+            <div class="ov-stat"><strong>6</strong><span id="ovStatStacksLbl">Stack Adapters</span></div>
+            <div class="ov-stat"><strong>0%</strong><span id="ovStatGpuLbl">Idle GPU</span></div>
+            <div class="ov-stat"><strong>0</strong><span id="ovStatDepsLbl">Dependencies</span></div>
+          </div>
+        </section>
+
+        <section class="ov-section" id="ovPresets">
+          <div class="ov-section-head">
+            <h2 id="ovPresetsHeading">Start with a Curated Art Direction Preset</h2>
+            <p id="ovPresetsSub">Skip choice paralysis. Each preset locks a 60–30–10 palette, Google Fonts pairing, and 4 GPU-balanced effects — click to copy an instant AI prompt or preview live.</p>
+          </div>
+          <div class="ov-presets-grid" id="ovPresetsGrid"></div>
+        </section>
+
+        <section class="ov-section" id="ovCategories">
+          <div class="ov-section-head">
+            <h2 id="ovCatsHeading">Browse by Category</h2>
+            <p id="ovCatsSub">Jump straight into the interactive sandbox filtered by the exact layer you need.</p>
+          </div>
+          <div class="ov-cats-grid" id="ovCatsGrid"></div>
+        </section>
+
+        <footer class="ov-footer">
+          <div class="ov-compat-block">
+            <span class="ov-compat-label" id="ovWorksWith">Works out of the box with</span>
+            <div class="ov-brand-pills">
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/antigravity.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Antigravity</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/claude.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Claude Code</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/cursor.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Cursor</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/windsurf.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Windsurf</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/githubcopilot.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>GitHub Copilot</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/openai.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Codex</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/googlegemini.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Gemini CLI</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="ov-compat-block">
+            <span class="ov-compat-label" id="ovAdaptersFor">Production mount &amp; dispose adapters for</span>
+            <div class="ov-brand-pills">
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/nextdotjs.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Next.js</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/react.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>React + Vite</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/astro.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Astro</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/vuedotjs.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Vue / Nuxt</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/framer.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Framer</span>
+              </span>
+              <span class="brand-pill">
+                <img class="brand-ico" src="./assets/icons/javascript.svg" alt="" width="18" height="18" loading="lazy" />
+                <span>Vanilla ES</span>
+              </span>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <!-- Floating Mix Cart Drawer (GPU Budget Traffic Light + Copy Mix Prompt) -->
+    <aside class="mix-drawer" id="mixDrawer" aria-label="Effect Mix Builder">
+      <div class="mix-drawer-head">
+        <div>
+          <h3 id="mixDrawerTitle">Your Effect Mix</h3>
+          <span class="mix-gpu-status" id="mixGpuStatus">Mobile 60 FPS Ready</span>
+        </div>
+        <button class="drawer-close-btn" id="mixCloseBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="mix-list" id="mixList"></div>
+      <div class="mix-drawer-actions">
+        <button class="ov-btn-primary mix-copy-btn" id="mixCopyBtn" type="button">Copy Full Mix Prompt</button>
+        <button class="ov-btn-ghost mix-clear-btn" id="mixClearBtn" type="button">Clear</button>
+      </div>
+    </aside>
 
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
 
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-mobile-head">
-        <span>Catálogo de efectos</span>
-        <button class="drawer-close-btn" id="drawerClose" type="button" aria-label="Cerrar">✕</button>
+        <span id="sidebarMobileTitle">Effects Catalog</span>
+        <button class="drawer-close-btn" id="drawerClose" type="button" aria-label="Close">✕</button>
       </div>
       <input
         id="searchInput"
         class="search-input"
         type="search"
-        placeholder="Buscar efecto por nombre..."
+        placeholder="Search effect by name..."
         autocomplete="off"
       />
       <div id="effectList" class="effect-list"></div>
     </aside>
 
-    <section class="inspector">
+    <section class="inspector" id="inspector">
       <div class="inspector-head">
         <h2 class="inspector-title" id="infoTitle">—</h2>
         <div class="inspector-actions">
-          <button class="nav-btn" id="prevBtn" type="button" aria-label="Efecto anterior">‹</button>
-          <button class="nav-btn" id="nextBtn" type="button" aria-label="Siguiente efecto">›</button>
-          <button class="copy-btn" id="copyBtn" type="button">Copiar</button>
+          <button class="nav-btn" id="prevBtn" type="button" aria-label="Previous effect">‹</button>
+          <button class="nav-btn" id="nextBtn" type="button" aria-label="Next effect">›</button>
+          <button class="mix-add-btn" id="mixAddBtn" type="button">+ Mix</button>
+          <button class="copy-btn" id="copyBtn" type="button">Copy AI Prompt</button>
         </div>
       </div>
       <p class="inspector-desc" id="infoDesc"></p>

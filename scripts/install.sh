@@ -39,4 +39,4 @@ case "$AGENT" in
 esac
 
 echo ""
-echo "Done! Run 'npm run showcase' inside the skill folder to launch the 42-effect Live Showcase."
+echo "Done! Run 'npm run showcase' inside the skill folder to launch the 88-effect Live Showcase."

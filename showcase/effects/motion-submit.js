@@ -164,7 +164,7 @@ export const MOTION_SUBMIT_EFFECT = {
   mount({ stage, extraControls }) {
     const uid = Math.random().toString(36).slice(2, 8);
     const wrap = document.createElement('div');
-    wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, #17181d 0%, #090a0d 76%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;overflow:hidden;user-select:none;font-family:Inter,system-ui,-apple-system,sans-serif;';
+    wrap.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, #17181d 0%, #090a0d 76%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:70px 16px 110px;overflow-y:auto;user-select:none;font-family:Inter,system-ui,-apple-system,sans-serif;';
 
     const head = document.createElement('div');
     head.style.cssText = 'text-align:center;pointer-events:none;z-index:2;';

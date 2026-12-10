@@ -347,9 +347,58 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 9px;
+  gap: 8px;
 }
-.inspector-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; line-height: 1.25; }
+.inspector-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inspector-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.inspector-toggle-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.18s, background 0.18s, color 0.18s;
+}
+.inspector-toggle-btn:hover {
+  border-color: rgba(var(--duo-b-rgb), 0.48);
+  background: rgba(var(--duo-b-rgb), 0.14);
+  color: #cffafe;
+}
+.inspector-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inspector.is-collapsed {
+  padding: 10px 13px;
+  gap: 0;
+}
+.inspector.is-collapsed .inspector-body {
+  display: none;
+}
 .inspector-actions { display: flex; align-items: center; gap: 6px; width: 100%; }
 .inspector-actions .mix-add-btn { margin-left: auto; }
 
@@ -983,13 +1032,13 @@ html, body {
   }
   .drawer-backdrop.is-open { display: block; }
 
-  /* Center ALL .center-demo, 3D Tagcloud & Focus-Blur Gallery on mobile (clear topbar + bottom inspector) */
+  /* Center ALL .center-demo, 3D Tagcloud & Focus-Blur Gallery on mobile (clear topbar + minimized bottom inspector) */
   .center-demo,
   .tagcloud-stage {
     padding-left: 0 !important;
     padding-right: 0 !important;
     padding-top: 64px;
-    padding-bottom: 185px;
+    padding-bottom: 108px;
   }
   .tagcloud-stage {
     --tagcloud-diameter: min(76vw, 42vh);

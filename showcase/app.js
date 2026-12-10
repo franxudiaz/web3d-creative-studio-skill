@@ -665,6 +665,23 @@ const drawerCloseBtn = document.getElementById('drawerClose');
 const drawerBackdrop = document.getElementById('drawerBackdrop');
 const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
+const inspectorEl = document.getElementById('inspector');
+const inspectorToggleBtn = document.getElementById('inspectorToggleBtn');
+
+// Inspector minimize / maximize (auto-minimized on mobile so effects stay 100% visible)
+let inspectorCollapsed = window.innerWidth <= 860;
+function applyInspectorCollapsed() {
+  inspectorEl?.classList.toggle('is-collapsed', inspectorCollapsed);
+  if (inspectorToggleBtn) {
+    inspectorToggleBtn.textContent = inspectorCollapsed ? '▴' : '▾';
+    inspectorToggleBtn.setAttribute('aria-expanded', String(!inspectorCollapsed));
+  }
+}
+inspectorToggleBtn?.addEventListener('click', () => {
+  inspectorCollapsed = !inspectorCollapsed;
+  applyInspectorCollapsed();
+});
+applyInspectorCollapsed();
 
 function setDrawerOpen(open) {
   sidebarEl?.classList.toggle('is-open', open);

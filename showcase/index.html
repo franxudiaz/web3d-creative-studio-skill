@@ -9,7 +9,7 @@
       name="description"
       content="Turn any AI coding agent into a Senior 3D & Creative Web Studio. 88 live playable WebGL, GLSL, Three.js & CSS 3D effects with 0% idle GPU guard."
     />
-    <link rel="stylesheet" href="./styles.css?v=20261210d" />
+    <link rel="stylesheet" href="./styles.css?v=20261210e" />
     <script type="importmap">
       {
         "imports": {
@@ -269,7 +269,17 @@
 
     <section class="inspector" id="inspector">
       <div class="inspector-head">
-        <h2 class="inspector-title" id="infoTitle">—</h2>
+        <div class="inspector-title-row">
+          <h2 class="inspector-title" id="infoTitle">—</h2>
+          <button
+            class="inspector-toggle-btn"
+            id="inspectorToggleBtn"
+            type="button"
+            aria-label="Toggle details"
+            aria-expanded="true"
+            title="Minimize / Expand"
+          >▾</button>
+        </div>
         <div class="inspector-actions">
           <button class="nav-btn" id="prevBtn" type="button" aria-label="Previous effect">‹</button>
           <button class="nav-btn" id="nextBtn" type="button" aria-label="Next effect">›</button>
@@ -277,11 +287,13 @@
           <button class="copy-btn" id="copyBtn" type="button">Copy AI Prompt</button>
         </div>
       </div>
-      <p class="inspector-desc" id="infoDesc"></p>
-      <div class="inspector-meta" id="infoMeta"></div>
-      <div id="extraControls"></div>
+      <div class="inspector-body" id="inspectorBody">
+        <p class="inspector-desc" id="infoDesc"></p>
+        <div class="inspector-meta" id="infoMeta"></div>
+        <div id="extraControls"></div>
+      </div>
     </section>
 
-    <script type="module" src="./app.js?v=20261210d"></script>
+    <script type="module" src="./app.js?v=20261210e"></script>
   </body>
 </html>

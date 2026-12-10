@@ -50,6 +50,8 @@ const ovLaunchBtn = document.getElementById('ovLaunchBtn');
 const ovCopyCmdBtn = document.getElementById('ovCopyCmdBtn');
 const ovPresetsGrid = document.getElementById('ovPresetsGrid');
 const ovCatsGrid = document.getElementById('ovCatsGrid');
+const ovSitesGrid = document.getElementById('ovSitesGrid');
+const sfLinkSandbox = document.getElementById('sfLinkSandbox');
 
 const mixToggleBtn = document.getElementById('mixToggleBtn');
 const mixCloseBtn = document.getElementById('mixCloseBtn');
@@ -60,6 +62,15 @@ const mixGpuDot = document.getElementById('mixGpuDot');
 const mixGpuStatus = document.getElementById('mixGpuStatus');
 const mixCopyBtn = document.getElementById('mixCopyBtn');
 const mixClearBtn = document.getElementById('mixClearBtn');
+
+const CATEGORY_ICONS = {
+  scroll: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 9h8M8 13h5M8 17h3"/></svg>',
+  buttons: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="15" cy="12" r="2.2"/></svg>',
+  cursors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l6.5 16 2.3-5.8L19.5 12 5 4z"/></svg>',
+  backgrounds: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
+  transitions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 6.9 12"/></svg>',
+  typography: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M12 6v13M8.5 19h7"/></svg>',
+};
 
 const CATEGORY_IDS = ['scroll', 'buttons', 'cursors', 'backgrounds', 'transitions', 'typography'];
 
@@ -435,12 +446,26 @@ function renderOverview() {
   setTxt('ovStatStacksLbl', dict.statStacks);
   setTxt('ovStatGpuLbl', dict.statIdleGpu);
   setTxt('ovStatDepsLbl', dict.statDeps);
-  setTxt('ovPresetsHeading', dict.presetsHeading);
+  const ovPresetsHead = document.getElementById('ovPresetsHeading');
+  if (ovPresetsHead) ovPresetsHead.innerHTML = dict.presetsHeadingHtml;
   setTxt('ovPresetsSub', dict.presetsSub);
-  setTxt('ovCatsHeading', dict.catsHeading);
+  const ovCatsHead = document.getElementById('ovCatsHeading');
+  if (ovCatsHead) ovCatsHead.innerHTML = dict.catsHeadingHtml;
   setTxt('ovCatsSub', dict.catsSub);
+  const ovSitesHead = document.getElementById('ovSitesHeading');
+  if (ovSitesHead) ovSitesHead.innerHTML = dict.sitesHeadingHtml;
+  setTxt('ovSitesSub', dict.sitesSub);
   setTxt('ovWorksWith', dict.worksWith);
   setTxt('ovAdaptersFor', dict.adaptersFor);
+  setTxt('sfTagline', dict.sfTagline);
+  setTxt('sfColExplore', dict.sfColExplore);
+  setTxt('sfColDocs', dict.sfColDocs);
+  setTxt('sfColCreator', dict.sfColCreator);
+  setTxt('sfLinkPresets', dict.sfLinkPresets);
+  setTxt('sfLinkCats', dict.sfLinkCats);
+  setTxt('sfLinkSites', dict.sfLinkSites);
+  setTxt('sfLinkSandbox', dict.sfLinkSandbox);
+  setTxt('sfCopy', dict.sfCopy);
 
   // Render 8 Presets
   ovPresetsGrid.innerHTML = '';
@@ -489,15 +514,19 @@ function renderOverview() {
 
   // Render 6 Categories
   ovCatsGrid.innerHTML = '';
-  CATEGORY_IDS.forEach((catId) => {
+  CATEGORY_IDS.forEach((catId, idx) => {
     const meta = dict.categories[catId];
     const count = ALL_EFFECTS.filter((e) => getEffectCategories(e).includes(catId)).length;
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'cat-card';
+    const icoTone = idx % 2 === 0 ? 'is-cyan' : 'is-lime';
     card.innerHTML = `
       <div class="cat-card-top">
-        <h3>${meta.label}</h3>
+        <div class="cat-card-head">
+          <span class="cat-card-ico ${icoTone}" aria-hidden="true">${CATEGORY_ICONS[catId] || ''}</span>
+          <h3>${meta.label}</h3>
+        </div>
         <span class="count-pill">${count}</span>
       </div>
       <p>${meta.desc}</p>
@@ -506,6 +535,43 @@ function renderOverview() {
     card.onclick = () => setViewMode('sandbox', { categoryToOpen: catId });
     ovCatsGrid.appendChild(card);
   });
+
+  // Render Live Production Websites (CMS Website Mockups showcase)
+  if (ovSitesGrid) {
+    ovSitesGrid.innerHTML = '';
+    (dict.liveSites || []).forEach((site) => {
+      const card = document.createElement('article');
+      card.className = 'site-mockup-card';
+      const tagsHtml = site.tags.map((tg) => `<span>${tg}</span>`).join('');
+      card.innerHTML = `
+        <div class="site-browser-bar">
+          <div class="site-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <a class="site-url-pill" href="${site.url}" target="_blank" rel="noreferrer">
+            <i class="site-live-dot"></i>
+            <span>${site.domain}</span>
+          </a>
+        </div>
+        <div class="site-viewport">
+          <iframe src="${site.url}" title="${site.title}" loading="lazy" referrerpolicy="no-referrer"></iframe>
+        </div>
+        <div class="site-card-body">
+          <h3>${site.title}</h3>
+          <p>${site.desc}</p>
+          <div class="site-tags">${tagsHtml}</div>
+          <div class="site-actions">
+            <a class="preset-copy-btn site-visit-link" href="${site.url}" target="_blank" rel="noreferrer">${dict.siteVisit}</a>
+            <button class="preset-preview-btn site-mockup-btn" type="button">${dict.siteMockup}</button>
+          </div>
+        </div>
+      `;
+      card.querySelector('.site-mockup-btn').onclick = () => {
+        setViewMode('sandbox', { effectIdToOpen: 'cms-website-mockups' });
+      };
+      ovSitesGrid.appendChild(card);
+    });
+  }
 
   renderMixDrawer();
   if (currentEffect) renderInspector(currentEffect);
@@ -665,6 +731,7 @@ brandHomeBtn?.addEventListener('click', () => setViewMode('overview'));
 modeOverviewBtn?.addEventListener('click', () => setViewMode('overview'));
 modeSandboxBtn?.addEventListener('click', () => setViewMode('sandbox'));
 ovLaunchBtn?.addEventListener('click', () => setViewMode('sandbox'));
+sfLinkSandbox?.addEventListener('click', () => setViewMode('sandbox'));
 
 ovCopyCmdBtn?.addEventListener('click', () => {
   navigator.clipboard?.writeText('npx skills add franxudiaz/web3d-creative-studio-skill');

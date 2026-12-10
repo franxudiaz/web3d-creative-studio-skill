@@ -55,7 +55,7 @@ export const STUDIO_PRESETS = [
     sectors: { en: ['Gaming', 'Web3', 'Space', '3D Art'], es: ['Gaming', 'Web3', 'Espacio', 'Arte 3D'] },
     palette: { bg: '#070506', surface: '#170d09', text: '#fff4ed', accent: '#ff5a1f' },
     fonts: { display: 'Unbounded', body: 'Space Grotesk' },
-    combo: { hero: 'spectral-wraith', cursor: 'tubes-3d-cursor', gallery: 'stars-scroll-velocity', text: 'cinematic-intro-text' },
+    combo: { hero: 'omega-centauri-cluster', cursor: 'tubes-3d-cursor', gallery: 'stars-scroll-velocity', text: 'cinematic-intro-text' },
   },
   {
     id: 'playful-kinetic',
@@ -107,7 +107,7 @@ export const I18N = {
     miniDemos: [
       { id: 'voltglass-orb', name: 'VoltGlass Plasma Orb', tag: 'Interactive Glass · Plasma', poster: './assets/previews/showcase-voltglass.jpg', presetId: 'playful-kinetic' },
       { id: 'venom-symbiote-btn', name: 'Venom Symbiote Button', tag: 'WebGL2 · by @thedev', poster: './assets/previews/showcase-venom.jpg' },
-      { id: 'spectral-wraith', name: 'Spectral Wraith Volumetric', tag: 'GLSL Volumetric · 3D Text', poster: './assets/previews/showcase-spectral-wraith.jpg' },
+      { id: 'hyper-z-scroll', name: 'Hyper Z-Depth Scroll Tunnel', tag: 'CSS 3D · Volumetric Fog', poster: './assets/previews/showcase-hyper-z.jpg' },
       { id: 'depthfx-parallax', name: 'DepthFX 3D Carousel', tag: '3D Depth · Interactive Carousel', poster: './assets/previews/showcase-depthfx.jpg' },
     ],
     presetsHeadingHtml: 'Start with a Curated <span class="duo-accent">Art Direction Preset</span>',
@@ -218,7 +218,7 @@ export const I18N = {
     miniDemos: [
       { id: 'voltglass-orb', name: 'VoltGlass Plasma Orb', tag: 'Cristal Interactivo · Plasma', poster: './assets/previews/showcase-voltglass.jpg', presetId: 'playful-kinetic' },
       { id: 'venom-symbiote-btn', name: 'Venom Symbiote Button', tag: 'WebGL2 · por @thedev', poster: './assets/previews/showcase-venom.jpg' },
-      { id: 'spectral-wraith', name: 'Spectral Wraith Volumetric', tag: 'GLSL Volumétrico · Texto 3D', poster: './assets/previews/showcase-spectral-wraith.jpg' },
+      { id: 'hyper-z-scroll', name: 'Hyper Z-Depth Scroll Tunnel', tag: 'CSS 3D · Túnel Volumétrico', poster: './assets/previews/showcase-hyper-z.jpg' },
       { id: 'depthfx-parallax', name: 'DepthFX 3D Carousel', tag: 'Profundidad 3D · Carrusel', poster: './assets/previews/showcase-depthfx.jpg' },
     ],
     presetsHeadingHtml: 'Empieza con un <span class="duo-accent">Preset de Dirección de Arte</span>',

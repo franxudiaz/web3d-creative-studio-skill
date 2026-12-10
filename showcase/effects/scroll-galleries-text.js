@@ -766,14 +766,15 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       const canvas = document.createElement('canvas');
       canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;';
       wrap.appendChild(canvas);
+      const isMob = window.innerWidth <= 860;
       const hint = document.createElement('div');
       hint.textContent = 'Pasa el cursor para ondear · Haz clic y arrastra cualquier letra de la cortina';
       hint.style.cssText =
-        'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding-left:260px;font:500 12.5px/1.4 Inter,system-ui,sans-serif;color:rgba(226,232,240,0.62);pointer-events:none;white-space:nowrap;';
+        `position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding-left:${isMob ? 0 : 260}px;font:500 12px/1.4 Inter,system-ui,sans-serif;color:rgba(226,232,240,0.62);pointer-events:none;white-space:nowrap;display:${isMob ? 'none' : 'block'};`;
       wrap.appendChild(hint);
       stage.appendChild(wrap);
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, isMob ? 1.5 : 2);
       const ctx = canvas.getContext('2d');
 
       const getPointID = (j, i, gridH) => i * gridH + j;
@@ -782,8 +783,8 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
         return t * t * (3 - 2 * t);
       };
 
-      const w0 = Math.min(440, Math.max(260, window.innerWidth - 360));
-      const h0 = Math.min(420, Math.max(260, window.innerHeight - 160));
+      const w0 = isMob ? Math.min(340, Math.max(240, window.innerWidth - 36)) : Math.min(440, Math.max(260, window.innerWidth - 360));
+      const h0 = isMob ? Math.min(320, Math.max(220, window.innerHeight - 310)) : Math.min(420, Math.max(260, window.innerHeight - 160));
       const CONFIG = {
         awidth: w0,
         aheight: h0,
@@ -922,10 +923,14 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
         extraControls.appendChild(b);
       });
 
-      const getOffsets = () => ({
-        offsetX: (canvas.width / dpr + 260 - CONFIG.awidth) / 2,
-        offsetY: (canvas.height / dpr - CONFIG.aheight) / 2 - 20,
-      });
+      const getOffsets = () => {
+        const mob = window.innerWidth <= 860;
+        const sidebarOff = mob ? 0 : 260;
+        return {
+          offsetX: (canvas.width / dpr + sidebarOff - CONFIG.awidth) / 2,
+          offsetY: (canvas.height / dpr - CONFIG.aheight) / 2 - (mob ? 75 : 20),
+        };
+      };
 
       const mousePos = { x: 0, y: 0 };
       let grabbed = null;

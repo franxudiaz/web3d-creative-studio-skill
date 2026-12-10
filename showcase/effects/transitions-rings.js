@@ -124,7 +124,7 @@ export const TRANSITIONS_RINGS_EFFECTS = [
       const vs = `attribute vec2 a_pos; varying vec2 vUv; void main(){ vUv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0.0,1.0); }`;
       const fs = `
         precision highp float; varying vec2 vUv; uniform float uTime, uCover; uniform vec2 uRes;
-        float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+        float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
         float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);}
         const mat2 rot=mat2(0.8,0.6,-0.6,0.8);
         float fbm(vec2 p){float v=0.0,a=0.52;for(int i=0;i<5;i++){v+=a*noise(p);p=rot*p*2.03+vec2(17.1,31.7);a*=0.5;}return v;}

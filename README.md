@@ -8,7 +8,7 @@
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Try_68_Effects-ec4899?style=for-the-badge)](https://franxudiaz.github.io/web3d-creative-studio-skill/)
 [![Agent Skill Standard](https://img.shields.io/badge/Agent_Skill-SKILL.md-10b981?style=for-the-badge)](./SKILL.md)
 [![Zero Dependencies](https://img.shields.io/badge/Showcase_Deps-0_npm_packages-f59e0b?style=for-the-badge)](#live-interactive-showcase-0-dependencies)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0ea5e9?style=for-the-badge)](./LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-0ea5e9?style=for-the-badge)](./LICENSE)
 
 **Works out of the box with:**
 `Antigravity` · `Claude Code` · `Cursor` · `OpenAI Codex` · `Gemini CLI` · `GitHub Copilot`
@@ -181,5 +181,5 @@ and zero idle GPU when scrolled out of view."
 ## Contributing & License
 
 - Want to add a new shader, CSS 3D gallery, or mobile optimization? Check [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-- Released under the [MIT License](./LICENSE). Built & maintained by **[Franxu Diaz](https://franxudiaz.es/)**.
+- Released under the [Apache License 2.0](./LICENSE) (see [NOTICE](./NOTICE) for required attribution). Built & maintained by **[Franxu Diaz](https://franxudiaz.es/)**.
 - If this skill saves you hours of WebGL debugging or helps you ship a standout site, **consider giving it a Star!**

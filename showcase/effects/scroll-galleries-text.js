@@ -121,9 +121,9 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       wrap.appendChild(cross);
 
       const hint = document.createElement('div');
-      hint.textContent = 'SCROLL PARA VIAJAR EN PROFUNDIDAD Z  ·  MUEVE EL CURSOR PARA INCLINAR LA CÁMARA 3D';
+      hint.textContent = 'AUTO-CRUCERO ACTIVO  ·  SCROLL O ARRASTRA PARA ACELERAR  ·  MUEVE EL CURSOR PARA INCLINAR 3D';
       hint.style.cssText =
-        'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font:600 10.5px/1.4 ui-monospace,monospace;letter-spacing:0.2em;color:rgba(255,255,255,0.42);pointer-events:none;white-space:nowrap;z-index:6;';
+        'position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font:600 10.5px/1.4 ui-monospace,monospace;letter-spacing:0.18em;color:rgba(255,255,255,0.42);pointer-events:none;white-space:nowrap;z-index:6;';
       wrap.appendChild(hint);
 
       stage.appendChild(wrap);
@@ -149,11 +149,11 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
         const el = document.createElement('div');
         if (it.type === 'word') {
           el.style.cssText =
-            'position:absolute;left:50%;top:50%;font:900 clamp(74px,11.5vw,165px)/0.92 Impact,"Arial Black",Inter,sans-serif;letter-spacing:0.04em;color:#e81c1c;white-space:nowrap;pointer-events:none;will-change:transform,opacity,filter;transform-origin:center center;';
+            'position:absolute;left:50%;top:50%;font:900 clamp(74px,11.5vw,165px)/0.92 Impact,"Arial Black",Inter,sans-serif;letter-spacing:0.04em;color:#e81c1c;white-space:nowrap;pointer-events:none;will-change:transform,opacity;backface-visibility:hidden;transform-origin:center center;text-shadow:-3px 0 rgba(0,245,255,0.72),2px 0 rgba(255,20,60,0.52);';
           el.textContent = it.text;
         } else {
           el.style.cssText =
-            `position:absolute;left:50%;top:50%;width:270px;height:350px;padding:18px 20px;box-sizing:border-box;border:1px solid rgba(255,255,255,0.14);background:linear-gradient(to bottom,rgba(10,10,14,0.68) 0%,rgba(10,10,14,0.22) 48%,rgba(10,10,14,0.78) 100%),url("${it.img}") center/cover no-repeat;backdrop-filter:blur(6px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;will-change:transform,opacity,filter;box-shadow:0 24px 60px rgba(0,0,0,0.65);`;
+            `position:absolute;left:50%;top:50%;width:270px;height:350px;padding:18px 20px;box-sizing:border-box;border:1px solid rgba(255,255,255,0.14);background:linear-gradient(to bottom,rgba(10,10,14,0.68) 0%,rgba(10,10,14,0.22) 48%,rgba(10,10,14,0.78) 100%),url("${it.img}") center/cover no-repeat;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;will-change:transform,opacity;backface-visibility:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.65);`;
           el.innerHTML = `
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -174,9 +174,10 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
         return { el, it, baseZ: -idx * STEP_Z };
       });
 
-      let autoCruise = false;
+      let autoCruise = true;
       const cruiseBtn = document.createElement('button');
-      cruiseBtn.textContent = '▶ Auto-Crucero';
+      cruiseBtn.classList.add('active');
+      cruiseBtn.textContent = '⏸ Pausar Crucero';
       cruiseBtn.onclick = () => {
         autoCruise = !autoCruise;
         cruiseBtn.classList.toggle('active', autoCruise);
@@ -205,14 +206,29 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       resize();
       addEventListener('resize', resize);
 
-      let zPos = 180, targetZ = 180, scrollVel = 0;
+      let zPos = 180, targetZ = 180;
       let mx = 0.5, my = 0.5, cmx = 0.5, cmy = 0.5;
+      let lastTouchY = null;
 
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
-        targetZ += e.deltaY * 1.25;
+        // Normalize line-mode mouse wheels & clamp spikes for butter-smooth Lenis-like inertia
+        const unit = e.deltaMode === 1 ? 28 : e.deltaMode === 2 ? innerHeight * 0.5 : 1;
+        const delta = Math.max(-180, Math.min(180, e.deltaY * unit));
+        targetZ += delta * 1.15;
       };
+      const onTouchStart = (e) => {
+        if (e.touches.length) lastTouchY = e.touches[0].clientY;
+      };
+      const onTouchMove = (e) => {
+        if (!e.touches.length || lastTouchY === null) return;
+        const y = e.touches[0].clientY;
+        const dy = lastTouchY - y;
+        lastTouchY = y;
+        targetZ += dy * 2.2;
+      };
+      const onTouchEnd = () => { lastTouchY = null; };
       const onMove = (e) => {
         mx = e.clientX / Math.max(1, innerWidth);
         my = e.clientY / Math.max(1, innerHeight);
@@ -220,6 +236,9 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
       const onLeave = () => { mx = 0.5; my = 0.5; };
 
       stage.addEventListener('wheel', onWheel, { passive: false });
+      stage.addEventListener('touchstart', onTouchStart, { passive: true });
+      stage.addEventListener('touchmove', onTouchMove, { passive: true });
+      stage.addEventListener('touchend', onTouchEnd, { passive: true });
       addEventListener('mousemove', onMove);
       addEventListener('mouseleave', onLeave);
 
@@ -229,65 +248,50 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
         const dt = Math.min(0.05, Math.max(0.001, (now - prev) * 0.001));
         prev = now;
 
-        if (autoCruise) targetZ += 240 * dt;
+        if (autoCruise) targetZ += 165 * dt;
 
-        const prevZ = zPos;
-        zPos += (targetZ - zPos) * (1 - Math.exp(-7.5 * dt));
-        scrollVel = (zPos - prevZ) / Math.max(0.008, dt);
-        const chroma = Math.min(10, 2.5 + Math.abs(scrollVel) * 0.006);
+        // Smooth exponential damping — zero stutter on notched wheels
+        zPos += (targetZ - zPos) * (1 - Math.exp(-5.8 * dt));
 
         // Smooth 3D camera tilt reactive to cursor
-        const k = 1 - Math.exp(-6.5 * dt);
+        const k = 1 - Math.exp(-6.0 * dt);
         cmx += (mx - cmx) * k;
         cmy += (my - cmy) * k;
-        const rotY = (cmx - 0.5) * 18;
-        const rotX = (0.5 - cmy) * 14;
-        const shiftX = (0.5 - cmx) * 48;
-        const shiftY = (0.5 - cmy) * 32;
+        const rotY = (cmx - 0.5) * 16;
+        const rotX = (0.5 - cmy) * 12;
+        const shiftX = (0.5 - cmx) * 44;
+        const shiftY = (0.5 - cmy) * 28;
 
         rig.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
-        cross.style.transform = `translate(calc(-50% + ${((cmx - 0.5) * 140).toFixed(1)}px), calc(-50% + ${((cmy - 0.5) * 90).toFixed(1)}px))`;
+        cross.style.transform = `translate3d(calc(-50% + ${((cmx - 0.5) * 120).toFixed(1)}px), calc(-50% + ${((cmy - 0.5) * 80).toFixed(1)}px), 0)`;
 
-        // Smooth perspective stretch when scrolling fast
-        const dynPersp = Math.max(680, 960 - Math.min(220, Math.abs(scrollVel) * 0.14));
-        wrap.style.perspective = `${dynPersp.toFixed(0)}px`;
-
+        // Pure GPU-composited loop (transform + opacity only — zero filter/perspective reflows)
         for (let i = 0; i < nodes.length; i++) {
           const { el, it, baseZ } = nodes[i];
-          let z = (((baseZ + zPos) % SPAN) + SPAN) % SPAN - SPAN + Z_FRONT_CUTOFF;
+          const z = (((baseZ + zPos) % SPAN) + SPAN) % SPAN - SPAN + Z_FRONT_CUTOFF;
 
-          // Smooth deep-fog fade-in AND smooth front fade-out (never pops abruptly!)
           let op = 1;
-          let blur = 0;
           if (z < -1100) {
             const t = Math.max(0, (z + 2500) / 1400);
             op = t * t;
-            blur = (1 - t) * 4.5;
           } else if (z > 140) {
             const t = Math.max(0, 1 - (z - 140) / 480);
-            op = t * t * (3 - 2 * t); // smoothstep fade-out
-            blur = (1 - t) * 5.5;
+            op = t * t * (3 - 2 * t);
+          }
+
+          if (op < 0.008) {
+            el.style.visibility = 'hidden';
+            continue;
           }
 
           if (it.type === 'word') {
             el.style.transform = `translate3d(-50%, -50%, ${z.toFixed(1)}px)`;
-            el.style.textShadow = `${(-chroma).toFixed(1)}px 0 rgba(0, 245, 255, ${(0.78 * op).toFixed(2)}), ${(chroma * 0.65).toFixed(1)}px 0 rgba(255, 20, 60, ${(0.55 * op).toFixed(2)})`;
-            // Subtle ghost-outline dissolve as the word passes close
-            if (z > 220) {
-              const ghostT = Math.min(1, (z - 220) / 260);
-              el.style.color = `rgba(232, 28, 28, ${(1 - ghostT * 0.78).toFixed(2)})`;
-              el.style.webkitTextStroke = `${(ghostT * 1.4).toFixed(2)}px rgba(255, 70, 70, ${(op * 0.7).toFixed(2)})`;
-            } else {
-              el.style.color = '#e81c1c';
-              el.style.webkitTextStroke = '0px transparent';
-            }
           } else {
             el.style.transform = `translate3d(calc(-50% + ${it.ox}px), calc(-50% + ${it.oy}px), ${z.toFixed(1)}px) rotateZ(${it.rot}deg)`;
           }
 
           el.style.opacity = op.toFixed(3);
-          el.style.filter = blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none';
-          el.style.visibility = op < 0.008 ? 'hidden' : 'visible';
+          el.style.visibility = 'visible';
         }
 
         raf = requestAnimationFrame(loop);
@@ -298,6 +302,9 @@ export const SCROLL_GALLERIES_TEXT_EFFECTS = [
         cancelAnimationFrame(raf);
         removeEventListener('resize', resize);
         stage.removeEventListener('wheel', onWheel);
+        stage.removeEventListener('touchstart', onTouchStart);
+        stage.removeEventListener('touchmove', onTouchMove);
+        stage.removeEventListener('touchend', onTouchEnd);
         removeEventListener('mousemove', onMove);
         removeEventListener('mouseleave', onLeave);
         wrap.remove();

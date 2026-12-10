@@ -19,7 +19,7 @@
 
 <br/>
 
-<img src="./docs/screenshots/showcase-tubes-3d.jpg" alt="Web 3D Creative Studio — Live Local Showcase (Tubes 3D Iridescent Cursor)" width="100%" />
+<img src="./docs/screenshots/showcase-overview.jpg" alt="Web 3D Creative Studio — Editorial Overview Landing & 88-Effect Live Showcase" width="100%" />
 
 </div>
 
@@ -62,11 +62,11 @@ Open **`http://localhost:5174/`** (or jump straight to a category):
 
 ### Showcase Preview Gallery
 
-| Liquid Ink-Blot Wordmark *(2D Navier-Stokes GPU)* | Hyper Z-Depth Scroll Tunnel *(CSS 3D + Fog)* |
+| VoltGlass Plasma Orb *(Interactive Glass + Lightning)* | Venom Symbiote Button *(WebGL2 Tendrils)* |
 | :---: | :---: |
-| ![Liquid Ink-Blot Wordmark](./docs/screenshots/showcase-liquid-ink.jpg) | ![Hyper Z-Depth Scroll Tunnel](./docs/screenshots/showcase-hyper-z.jpg) |
-| **Elastic Strings Interactive** *(Verlet Cloth Physics)* | **Tubes 3D Iridescent Cursor** *(WebGL/WebGPU + Bloom)* |
-| ![Elastic Strings Interactive](./docs/screenshots/showcase-elastic-strings.jpg) | ![Tubes 3D Iridescent Cursor](./docs/screenshots/showcase-tubes-3d.jpg) |
+| ![VoltGlass Plasma Orb](./docs/screenshots/showcase-voltglass.jpg) | ![Venom Symbiote Button](./docs/screenshots/showcase-venom.jpg) |
+| **Spectral Wraith Volumetric** *(GLSL Volumetric + 3D Text)* | **Parallax Gallery Pro** *(Z-Depth Floating Nodes)* |
+| ![Spectral Wraith Volumetric](./docs/screenshots/showcase-spectral-wraith.jpg) | ![Parallax Gallery Pro](./docs/screenshots/showcase-parallax-gallery.jpg) |
 
 ---
 
@@ -177,6 +177,11 @@ Ask me the discovery questions first, then open the local showcase so I can pick
 ```text
 "Add Editorya Liquid Ripple (Wave FBO) to our Hero section with full PC/Mobile GPU guard
 and zero idle GPU when scrolled out of view."
+```
+
+```text
+"I love the floating spheres effect in the middle of https://example.com —
+recreate it with 0% idle GPU and save it to web3d-creative-studio."
 ```
 
 ```text

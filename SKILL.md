@@ -95,12 +95,12 @@ When the user asks to browse or test effects:
 
 ---
 
-## Self-Improvement & Knowledge Capture Loop
+## Self-Improvement & Effect Capture Loop (Grow Your Skill)
 
-Whenever the user explicitly says things like **"save this effect to the skill"**, **"guarda este efecto"**, **"anota lo aprendido hoy"**, or **"save what we learned"** — OR proactively at the end of a milestone that produced a reusable shader, UI pattern, or hard-won mobile/GPU fix — save it cleanly to the installed skill folder:
+Whenever the user asks to **capture/recreate an effect from any website URL, screenshot, video, or snippet** — OR says **"save this effect to the skill"**, **"guarda este efecto"**, **"anota lo aprendido hoy"** — load [effect-capture-workflow.md](./references/effect-capture-workflow.md) and follow its 4-step pipeline:
 1. **Lesson / Bug Fix / UI Pattern**: Append a concise, reusable recipe to the matching `references/*.md` file (keep `SKILL.md` lean!).
-2. **New Visual Effect**: Add the playable entry to `showcase/effects/*.js`, register its line range in `references/catalog-index.md`, and add its metadata to `data/catalog.json`.
-3. **Optional Git Sync**: Ask if the user wants to `git commit` (and `git push` if they have push access to their own repo/fork).
+2. **New Visual Effect (from URL, screenshot, video, or code)**: Recreate cleanly with `0%` idle GPU + `.dispose()`, register in `showcase/effects/*.js` + `showcase/app.js` + `data/catalog.json` + `references/catalog-index.md`, and run `npm run sync-docs` to auto-validate and update counts.
+3. **Preview & Optional Git Sync**: Open `http://localhost:5174/?effect=<id>` to verify live, then ask if the user wants to commit/push.
 
 ---
 
@@ -121,4 +121,5 @@ Whenever the user explicitly says things like **"save this effect to the skill"*
 | **Cursors & pointer physics (3KB Ribbon, Tubes, Legendary, Physarum, Fluid)** | [cursors-and-interactions.md](./references/cursors-and-interactions.md) |
 | **Preloaders, energy rings, SVG calligraphy, 3D tagclouds, kinetic text** | [rings-loaders-and-text.md](./references/rings-loaders-and-text.md) |
 | **Backgrounds, CSS galleries (`:has()`, `animation-timeline`), Z-scroll, volumetric** | [backgrounds-galleries-scroll-audio.md](./references/backgrounds-galleries-scroll-audio.md) |
+| **Capture & save new effects from any URL, screenshot, video, or snippet** | [effect-capture-workflow.md](./references/effect-capture-workflow.md) |
 | **Awwwards benchmarks & creative-dev references** | [inspiration-and-collections.md](./references/inspiration-and-collections.md) |

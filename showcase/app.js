@@ -272,6 +272,9 @@ function selectEffect(effect) {
   listEl.querySelectorAll('.item').forEach((el) => {
     el.classList.toggle('active', el.dataset.id === effect.id);
   });
+  listEl.querySelectorAll('.cat-group').forEach((g) => {
+    g.classList.toggle('has-active', g.dataset.cat === effect.category);
+  });
   if (viewMode === 'sandbox' && !document.hidden) {
     activeCleanup = effect.mount(studioHelpers);
   }
@@ -619,10 +622,11 @@ function renderList(autoSelect = false) {
     if (q && items.length === 0) return;
 
     const isOpen = q ? true : expandedCats.has(catId);
-    const hasActive = currentEffect && items.some((e) => e.id === currentEffect.id);
+    const hasActive = Boolean(currentEffect && currentEffect.category === catId);
 
     const group = document.createElement('div');
     group.className = 'cat-group' + (isOpen ? ' is-open' : '') + (hasActive ? ' has-active' : '');
+    group.dataset.cat = catId;
 
     const head = document.createElement('button');
     head.type = 'button';
@@ -653,7 +657,7 @@ function renderList(autoSelect = false) {
         btn.onclick = () => {
           selectEffect(ef);
           listEl.querySelectorAll('.cat-group').forEach((g) => {
-            g.classList.toggle('has-active', !!g.querySelector(`.item[data-id="${ef.id}"]`));
+            g.classList.toggle('has-active', g.dataset.cat === ef.category);
           });
           setDrawerOpen(false);
         };
@@ -675,7 +679,7 @@ function renderList(autoSelect = false) {
     }
     selectEffect(pick);
     listEl.querySelectorAll('.cat-group').forEach((g) => {
-      g.classList.toggle('has-active', !!g.querySelector(`.item[data-id="${pick.id}"]`));
+      g.classList.toggle('has-active', g.dataset.cat === pick.category);
     });
   }
 }

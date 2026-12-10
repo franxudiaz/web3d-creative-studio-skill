@@ -952,58 +952,64 @@ html, body {
 /* ── Mobile Responsive Layout (<= 860px) ───────────────────────────────── */
 @media (max-width: 860px) {
   .topbar {
-    top: calc(10px + env(safe-area-inset-top));
-    left: 10px;
-    right: 10px;
+    top: calc(8px + env(safe-area-inset-top));
+    left: 6px;
+    right: 6px;
     flex-direction: column;
     align-items: stretch;
-    gap: 7px;
+    gap: 6px;
   }
   .brand-row {
     width: 100%;
+    gap: 4px;
     pointer-events: none;
   }
   .brand {
-    padding: 6px 9px;
+    padding: 5px 7px;
     font-size: 10px;
-    letter-spacing: 0.08em;
-    gap: 6px;
+    letter-spacing: 0.06em;
+    gap: 4px;
+    flex-shrink: 0;
   }
   .brand .count-pill { display: none; }
   .topbar-controls {
-    gap: 5px;
-    flex-shrink: 0;
+    gap: 4px;
+    flex-shrink: 1;
+    min-width: 0;
   }
+  .mode-switch { padding: 2px; }
   .mode-btn {
-    padding: 5px 9px;
-    font-size: 10.5px;
+    padding: 5px 7px;
+    font-size: 10px;
   }
   .mix-pill-btn {
-    padding: 5px 8px;
-    gap: 4px;
-    font-size: 10.5px;
+    padding: 5px 6px;
+    gap: 3px;
+    font-size: 10px;
   }
   .mix-pill-btn > span:nth-child(2) { display: none; }
+  .mix-pill-btn .count-pill { padding: 1px 5px; font-size: 9.5px; }
   .lang-btn {
-    padding: 5px 8px;
-    font-size: 10.5px;
+    padding: 5px 6px;
+    font-size: 10px;
   }
   .mobile-menu-btn {
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 6px 11px;
+    gap: 4px;
+    padding: 5px 9px;
     border-radius: 999px;
     background: linear-gradient(135deg, var(--duo-a) 0%, var(--duo-b) 100%);
     border: none;
     color: #09090b;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.01em;
+    letter-spacing: 0;
     box-shadow: 0 6px 18px rgba(var(--duo-a-rgb), 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45);
     cursor: pointer;
     white-space: nowrap;
+    flex-shrink: 0;
   }
   body.view-overview .mobile-menu-btn { display: none; }
   .tabs {
@@ -1032,13 +1038,26 @@ html, body {
   }
   .drawer-backdrop.is-open { display: block; }
 
-  /* Center ALL .center-demo, 3D Tagcloud & Focus-Blur Gallery on mobile (clear topbar + minimized bottom inspector) */
+  /* Center ALL .center-demo, 3D Tagcloud, Cinematic 3D Intro & Focus-Blur Gallery on mobile */
   .center-demo,
-  .tagcloud-stage {
+  .tagcloud-stage,
+  .intro-seq-stage {
     padding-left: 0 !important;
     padding-right: 0 !important;
     padding-top: 64px;
     padding-bottom: 108px;
+  }
+  .intro-seq-wrap h2 {
+    font-size: clamp(20px, 6.2vw, 34px);
+    flex-wrap: wrap;
+    padding: 0 14px;
+    line-height: 1.15;
+  }
+  .intro-seq-wrap h2 > span {
+    margin: 2px 6px;
+  }
+  .intro-seq-wrap h2:nth-child(5) > span > span > span {
+    font-size: clamp(34px, 11vw, 56px);
   }
   .tagcloud-stage {
     --tagcloud-diameter: min(76vw, 42vh);

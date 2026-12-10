@@ -1,17 +1,17 @@
-import { MASCOT_3D_EFFECT } from './effects/mascot-3d.js';
-import { CURSORS_EFFECTS } from './effects/cursors.js';
-import { VOLTGLASS_EFFECT } from './effects/voltglass.js';
-import { BACKGROUNDS_EFFECTS } from './effects/backgrounds.js';
-import { TRANSITIONS_RINGS_EFFECTS } from './effects/transitions-rings.js';
-import { SCROLL_GALLERIES_TEXT_EFFECTS } from './effects/scroll-galleries-text.js';
-import { TEXT_FX_PRO_EFFECTS } from './effects/text-fx-pro.js';
-import { GALLERIES_PRO_EFFECTS } from './effects/galleries-pro.js';
-import { WATER_FOOTER_EFFECT } from './effects/water-footer.js';
-import { VENOM_BUTTON_EFFECT } from './effects/venom-button.js';
-import { MOTION_SUBMIT_EFFECT } from './effects/motion-submit.js';
-import { BUTTONS_EFFECTS } from './effects/buttons.js';
-import { BUTTONS_PRO_EFFECTS } from './effects/buttons-pro.js';
-import { STUDIO_PRESETS, I18N } from './presets-data.js';
+import { MASCOT_3D_EFFECT } from './effects/mascot-3d.js?v=20261210f';
+import { CURSORS_EFFECTS } from './effects/cursors.js?v=20261210f';
+import { VOLTGLASS_EFFECT } from './effects/voltglass.js?v=20261210f';
+import { BACKGROUNDS_EFFECTS } from './effects/backgrounds.js?v=20261210f';
+import { TRANSITIONS_RINGS_EFFECTS } from './effects/transitions-rings.js?v=20261210f';
+import { SCROLL_GALLERIES_TEXT_EFFECTS } from './effects/scroll-galleries-text.js?v=20261210f';
+import { TEXT_FX_PRO_EFFECTS } from './effects/text-fx-pro.js?v=20261210f';
+import { GALLERIES_PRO_EFFECTS } from './effects/galleries-pro.js?v=20261210f';
+import { WATER_FOOTER_EFFECT } from './effects/water-footer.js?v=20261210f';
+import { VENOM_BUTTON_EFFECT } from './effects/venom-button.js?v=20261210f';
+import { MOTION_SUBMIT_EFFECT } from './effects/motion-submit.js?v=20261210f';
+import { BUTTONS_EFFECTS } from './effects/buttons.js?v=20261210f';
+import { BUTTONS_PRO_EFFECTS } from './effects/buttons-pro.js?v=20261210f';
+import { STUDIO_PRESETS, I18N } from './presets-data.js?v=20261210f';
 
 // Registro modular extensible: para añadir nuevos efectos en el futuro,
 // solo añade una entrada en su pack ./effects/*.js (o importa un pack nuevo aquí).
@@ -788,7 +788,7 @@ function stepEffect(delta) {
 prevBtn?.addEventListener('click', () => stepEffect(-1));
 nextBtn?.addEventListener('click', () => stepEffect(1));
 
-// Puente táctil para móvil
+// Puente táctil universal para móvil: cursores/fluidos + touch-to-wheel para galerías y transiciones scroll
 const dispatchSyntheticMouse = (type, touch) => {
   if (!touch) return;
   const ev = new MouseEvent(type, {
@@ -801,15 +801,60 @@ const dispatchSyntheticMouse = (type, touch) => {
   });
   window.dispatchEvent(ev);
 };
+
+function hasNativeVerticalScroll(el) {
+  let node = el;
+  while (node && node !== stage && node !== document.body) {
+    const ov = getComputedStyle(node).overflowY;
+    if ((ov === 'auto' || ov === 'scroll') && node.scrollHeight > node.clientHeight + 8) {
+      return true;
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
+
+let lastStageTouchX = null;
+let lastStageTouchY = null;
+let stageTouchNativeScroll = false;
+
 stage.addEventListener('touchstart', (e) => {
   const t0 = e.touches[0];
+  if (!t0) return;
+  lastStageTouchX = t0.clientX;
+  lastStageTouchY = t0.clientY;
+  stageTouchNativeScroll = hasNativeVerticalScroll(e.target);
   dispatchSyntheticMouse('mousemove', t0);
   dispatchSyntheticMouse('mousedown', t0);
 }, { passive: true });
+
 stage.addEventListener('touchmove', (e) => {
-  dispatchSyntheticMouse('mousemove', e.touches[0]);
+  const t0 = e.touches[0];
+  if (!t0) return;
+  dispatchSyntheticMouse('mousemove', t0);
+  if (!stageTouchNativeScroll && lastStageTouchX !== null && lastStageTouchY !== null) {
+    const dx = lastStageTouchX - t0.clientX;
+    const dy = lastStageTouchY - t0.clientY;
+    lastStageTouchX = t0.clientX;
+    lastStageTouchY = t0.clientY;
+    if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) {
+      const targetEl = (e.target && e.target.nodeType === 1) ? e.target : stage;
+      targetEl.dispatchEvent(new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        deltaX: dx * 2.4,
+        deltaY: dy * 2.4,
+        clientX: t0.clientX,
+        clientY: t0.clientY,
+      }));
+    }
+  }
 }, { passive: true });
+
 stage.addEventListener('touchend', (e) => {
+  lastStageTouchX = null;
+  lastStageTouchY = null;
+  stageTouchNativeScroll = false;
   dispatchSyntheticMouse('mouseup', e.changedTouches[0]);
 }, { passive: true });
 

@@ -682,23 +682,36 @@ export const TEXT_FX_PRO_EFFECTS = [
       const mouse = { x: -9999, y: -9999 };
 
       function sample() {
-        const dpr = Math.min(devicePixelRatio || 1, 2);
+        const isMob = innerWidth < 640;
+        const dpr = Math.min(devicePixelRatio || 1, isMob ? 1.5 : 2);
         canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const off = document.createElement('canvas');
         off.width = innerWidth; off.height = innerHeight;
         const octx = off.getContext('2d');
-        const fs = Math.min(innerWidth * 0.11, 130);
-        octx.fillStyle = '#fff'; octx.font = `900 ${fs}px Inter, system-ui, sans-serif`;
+        octx.fillStyle = '#fff';
         octx.textAlign = 'center'; octx.textBaseline = 'middle';
-        octx.fillText(text, innerWidth * 0.5, innerHeight * 0.48);
+        if (isMob && text.includes(' ') && text.length > 7) {
+          const words = text.split(/\s+/);
+          const mid = Math.ceil(words.length / 2);
+          const l1 = words.slice(0, mid).join(' ');
+          const l2 = words.slice(mid).join(' ');
+          const fs = Math.min(innerWidth * 0.16, 68);
+          octx.font = `900 ${fs}px Inter, system-ui, sans-serif`;
+          octx.fillText(l1, innerWidth * 0.5, innerHeight * 0.41);
+          octx.fillText(l2, innerWidth * 0.5, innerHeight * 0.41 + fs * 1.12);
+        } else {
+          const fs = Math.min(innerWidth * (isMob ? 0.14 : 0.11), 130);
+          octx.font = `900 ${fs}px Inter, system-ui, sans-serif`;
+          octx.fillText(text, innerWidth * 0.5, innerHeight * 0.46);
+        }
         const data = octx.getImageData(0, 0, off.width, off.height).data;
         pts = [];
-        const step = innerWidth < 640 ? 7 : 5;
+        const step = isMob ? 3 : 5;
         for (let y = 0; y < off.height; y += step) {
           for (let x = 0; x < off.width; x += step) {
             if (data[(y * off.width + x) * 4 + 3] > 128) {
-              pts.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, s: 1.6 + Math.random() * 1.4 });
+              pts.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, s: isMob ? 1.05 + Math.random() * 0.5 : 1.6 + Math.random() * 1.4 });
             }
           }
         }
@@ -1560,17 +1573,23 @@ export const TEXT_FX_PRO_EFFECTS = [
       };
       raf = requestAnimationFrame(tick);
 
+      let wheelLockUntil = 0;
       const onWheel = (e) => {
         if (e.target.closest('aside')) return;
         e.preventDefault();
-        if (zoomed) {
+        const now = performance.now();
+        if (now < wheelLockUntil) return;
+        const primary = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (zoomed && Math.abs(primary) > 16) {
           zoomed = false;
           sync(false);
+          wheelLockUntil = now + 260;
           return;
         }
-        if (Math.abs(e.deltaY) > 16) {
-          active = (active + (e.deltaY > 0 ? 1 : -1) + SLIDES.length) % SLIDES.length;
+        if (Math.abs(primary) > 16) {
+          active = (active + (primary > 0 ? 1 : -1) + SLIDES.length) % SLIDES.length;
           sync(true);
+          wheelLockUntil = now + 260;
         }
       };
       const onKey = (e) => {

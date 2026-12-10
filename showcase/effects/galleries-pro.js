@@ -1045,17 +1045,20 @@ export const GALLERIES_PRO_EFFECTS = [
         { title: 'Quiet Facade', sub: 'Minimalist form, 2026', note: 'Soft pastel planes meeting clean geometry.', w: 310, h: 415, img: PORTRAIT_PHOTOS[16] },
       ];
 
-      // Posicionar las obras a lo largo de la pared con separación arquitectónica
-      const GAP = 74;
+      // Escala más contenida en móvil para que las obras respiren dentro de pantalla
+      const sc = innerWidth < 860 ? 0.62 : 1;
+      const GAP = Math.round(74 * sc);
       let cursorX = 0;
       const items = WORKS.map((w, i) => {
-        const cx = cursorX + w.w / 2;
-        cursorX += w.w + GAP;
-        return { ...w, idx: i, cx };
+        const sw = Math.round(w.w * sc);
+        const sh = Math.round(w.h * sc);
+        const cx = cursorX + sw / 2;
+        cursorX += sw + GAP;
+        return { ...w, w: sw, h: sh, idx: i, cx };
       });
       const totalW = cursorX - GAP;
       const WALL_H = 1800;
-      const FLOOR_Y = 290; // distancia desde el centro vertical hasta el suelo
+      const FLOOR_Y = Math.round(290 * sc); // distancia desde el centro vertical hasta el suelo
 
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:absolute;inset:0;background:#dad4cc;overflow:hidden;user-select:none;font-family:"Georgia","Times New Roman",serif;';
@@ -2045,6 +2048,9 @@ export const GALLERIES_PRO_EFFECTS = [
         `;
         const grid = inner.querySelector('#fgGrid');
 
+        const fanMap = new Map();
+        let peekedCard = null;
+
         FOLDERS.forEach((f, fi) => {
           const shots = shotCache[fi];
           const card = document.createElement('div');
@@ -2093,11 +2099,37 @@ export const GALLERIES_PRO_EFFECTS = [
             card.querySelector('.fg-p1').style.transform = on ? 'translate(16px, -20px) rotate(11deg)' : 'none';
             card.querySelector('.fg-p2').style.transform = on ? 'translateY(-30px) scale(1.04)' : 'none';
           };
+          card.dataset.fgCard = String(fi);
+          fanMap.set(card, fan);
           card.onmouseenter = () => fan(true);
           card.onmouseleave = () => fan(false);
           card.onclick = () => renderFolderDetail(fi);
           grid.appendChild(card);
         });
+
+        // Touch-peek en móvil: al deslizar el dedo sobre cualquier carpeta, se abre en abanico (medio abierta)
+        const updatePeekAt = (clientX, clientY) => {
+          const hit = document.elementFromPoint(clientX, clientY)?.closest?.('[data-fg-card]') || null;
+          if (hit === peekedCard) return;
+          if (peekedCard) fanMap.get(peekedCard)?.(false);
+          peekedCard = hit;
+          if (peekedCard) fanMap.get(peekedCard)?.(true);
+        };
+        grid.addEventListener('touchstart', (e) => {
+          const t = e.touches[0];
+          if (t) updatePeekAt(t.clientX, t.clientY);
+        }, { passive: true });
+        grid.addEventListener('touchmove', (e) => {
+          const t = e.touches[0];
+          if (t) updatePeekAt(t.clientX, t.clientY);
+        }, { passive: true });
+        grid.addEventListener('touchend', () => {
+          if (peekedCard) {
+            const c = peekedCard;
+            setTimeout(() => { fanMap.get(c)?.(false); }, 420);
+            peekedCard = null;
+          }
+        }, { passive: true });
       }
 
       // Lightbox compartido para ver cualquier foto al frente (clic de nuevo o Esc para volver)

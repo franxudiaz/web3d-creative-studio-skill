@@ -15,11 +15,11 @@ export const TRANSITIONS_RINGS_EFFECTS = [
       const gl = canvas.getContext('webgl', { alpha: true });
       const vs = `attribute vec2 a_pos; varying vec2 vUv; void main(){ vUv=0.5*(a_pos+1.0); gl_Position=vec4(a_pos,0,1); }`;
       const fs = `
-        precision mediump float; varying vec2 vUv;
+        precision highp float; varying vec2 vUv;
         uniform float u_time, u_progress, u_click_time; uniform vec2 u_pointer, u_click, u_res;
         #define TWO_PI 6.28318530718
         #define PI 3.14159265358979323846
-        float rand(vec2 n){return fract(cos(dot(n,vec2(12.9898,4.1414)))*43758.5453);}
+        float rand(vec2 n){vec3 p3=fract(vec3(n.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
         float noise(vec2 n){const vec2 d=vec2(0.0,1.0);vec2 b=floor(n),f=smoothstep(vec2(0.0),vec2(1.0),fract(n));return mix(mix(rand(b),rand(b+d.yx),f.x),mix(rand(b+d.xy),rand(b+d.yy),f.x),f.y);}
         float fbm(vec2 n){float t=0.0,a=0.42;for(int i=0;i<8;i++){t+=noise(n)*a;n+=n;a*=0.6;}return t;}
         float get_ring(vec2 uv,float ir,float or){float d=length(uv),lw=max(0.001,or-ir);return clamp(smoothstep(ir,ir+lw,d)-smoothstep(or,or+lw,d),0.0,1.0);}
@@ -27,8 +27,9 @@ export const TRANSITIONS_RINGS_EFFECTS = [
         float get_sym(float v,float p){return 1.0-pow(1.0-pow(2.0*v-1.0,4.0),p);}
         void main(){
           float asp = u_res.x / max(1.0, u_res.y);
-          vec2 uv = (vUv * 2.0 - 1.0) * vec2(asp, 1.0);
-          uv *= 1.45;
+          vec2 aspScale = asp >= 1.0 ? vec2(asp, 1.0) : vec2(1.0, 1.0 / max(0.25, asp));
+          vec2 uv = (vUv * 2.0 - 1.0) * aspScale;
+          uv *= (asp >= 1.0 ? 1.45 : 1.32);
           float t = 0.00038 * u_time, tc = 0.001 * u_click_time;
           float expl = pow(max(0.0, (1.0 - step(3.2, tc)) * tc), 0.6);
           float atg = atan(uv.y, uv.x), angle = (atg + PI) / TWO_PI;
@@ -44,8 +45,8 @@ export const TRANSITIONS_RINGS_EFFECTS = [
           float progMask = mix(headMask * tailFade, 1.0, closeBlend);
           float angDist = min(abs(cwAngle - u_progress), 1.0 - abs(cwAngle - u_progress));
           float tipGlow = exp(-pow(angDist * 24.0, 2.0)) * 0.85 * (1.0 - closeBlend) * smoothstep(0.0, 0.05, u_progress);
-          vec2 pt = (u_pointer * 2.0 - 1.0) * vec2(asp, 1.0); pt *= 1.45;
-          vec2 cl = (u_click * 2.0 - 1.0) * vec2(asp, 1.0); cl *= 1.45;
+          vec2 pt = (u_pointer * 2.0 - 1.0) * aspScale; pt *= (asp >= 1.0 ? 1.45 : 1.32);
+          vec2 cl = (u_click * 2.0 - 1.0) * aspScale; cl *= (asp >= 1.0 ? 1.45 : 1.32);
           float ps = 0.0;
           for(int i=0;i<5;i++){
             float a = float(i)/5.0 * TWO_PI + 4.0 * t;

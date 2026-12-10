@@ -12,7 +12,7 @@ uniform float uTime, uAmb, uWaves, uRefl, uMoon, uGlow, uFs, uMoonX;
 uniform vec3 uColor, uTint, uNeon;
 float ink(vec2 q){ return texture2D(uText, q / uTextRes).a; }
 float bloomAt(vec2 st){ return texture2D(uSim, st).a * 1.5; }
-float hash(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 q){ vec3 p3 = fract(vec3(q.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 x){
   vec2 i = floor(x), f = fract(x);
   f = f * f * (3.0 - 2.0 * f);

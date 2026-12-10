@@ -50,6 +50,7 @@ const ovLaunchBtn = document.getElementById('ovLaunchBtn');
 const ovCopyCmdBtn = document.getElementById('ovCopyCmdBtn');
 const ovPresetsGrid = document.getElementById('ovPresetsGrid');
 const ovCatsGrid = document.getElementById('ovCatsGrid');
+const ovMiniGrid = document.getElementById('ovMiniGrid');
 const ovSitesGrid = document.getElementById('ovSitesGrid');
 const sfLinkSandbox = document.getElementById('sfLinkSandbox');
 
@@ -124,18 +125,25 @@ const params = new URLSearchParams(location.search);
 const initialCat = params.get('category');
 const initialEffectId = params.get('effect');
 const initialViewParam = params.get('view');
+const initialPresetParam = params.get('preset');
+const isEmbedMode = params.get('embed') === '1';
 let searchQuery = '';
 const expandedCats = new Set();
+
+if (isEmbedMode) {
+  document.body.classList.add('is-embed');
+}
 
 if (initialCat && CATEGORY_IDS.includes(initialCat)) {
   expandedCats.add(initialCat);
 }
 
-let viewMode = (initialCat || initialEffectId || initialViewParam === 'sandbox') ? 'sandbox' : 'overview';
+let viewMode = (isEmbedMode || initialCat || initialEffectId || initialViewParam === 'sandbox') ? 'sandbox' : 'overview';
 let activeCleanup = null;
 let currentEffect = null;
 let currentFiltered = [];
 const mixIds = [];
+let activeMiniCard = null;
 
 totalCountEl.textContent = String(ALL_EFFECTS.length);
 const ovLaunchCount = document.getElementById('ovLaunchCount');
@@ -146,7 +154,7 @@ if (ovStatEffects) ovStatEffects.textContent = String(ALL_EFFECTS.length);
 export const studioHelpers = {
   stage,
   extraControls,
-  activePreset: null,
+  activePreset: initialPresetParam ? STUDIO_PRESETS.find((p) => p.id === initialPresetParam) || null : null,
   createFullCanvas(id) {
     const c = document.createElement('canvas');
     if (id) c.id = id;
@@ -280,8 +288,21 @@ function selectEffect(effect) {
   }
 }
 
+function stopActiveMiniDemo() {
+  if (!activeMiniCard) return;
+  const vp = activeMiniCard.querySelector('.mini-viewport');
+  const iframe = vp?.querySelector('iframe');
+  if (iframe) iframe.remove();
+  activeMiniCard.classList.remove('is-playing');
+  const btn = activeMiniCard.querySelector('.mini-toggle-btn');
+  if (btn) btn.textContent = t().miniPlay;
+  activeMiniCard = null;
+}
+
 function setViewMode(mode, { categoryToOpen = null, effectIdToOpen = null, presetContext = null } = {}) {
-  studioHelpers.activePreset = presetContext;
+  if (presetContext !== null || !initialPresetParam) {
+    studioHelpers.activePreset = presetContext || (initialPresetParam ? STUDIO_PRESETS.find((p) => p.id === initialPresetParam) || null : null);
+  }
   viewMode = mode;
   document.body.classList.toggle('view-overview', mode === 'overview');
   document.body.classList.toggle('view-sandbox', mode === 'sandbox');
@@ -296,6 +317,8 @@ function setViewMode(mode, { categoryToOpen = null, effectIdToOpen = null, prese
     setDrawerOpen(false);
     return;
   }
+
+  stopActiveMiniDemo();
 
   if (categoryToOpen && CATEGORY_IDS.includes(categoryToOpen)) {
     expandedCats.clear();
@@ -449,6 +472,9 @@ function renderOverview() {
   setTxt('ovStatStacksLbl', dict.statStacks);
   setTxt('ovStatGpuLbl', dict.statIdleGpu);
   setTxt('ovStatDepsLbl', dict.statDeps);
+  const ovMiniHead = document.getElementById('ovMiniHeading');
+  if (ovMiniHead) ovMiniHead.innerHTML = dict.miniHeadingHtml;
+  setTxt('ovMiniSub', dict.miniSub);
   const ovPresetsHead = document.getElementById('ovPresetsHeading');
   if (ovPresetsHead) ovPresetsHead.innerHTML = dict.presetsHeadingHtml;
   setTxt('ovPresetsSub', dict.presetsSub);
@@ -469,6 +495,58 @@ function renderOverview() {
   setTxt('sfLinkSites', dict.sfLinkSites);
   setTxt('sfLinkSandbox', dict.sfLinkSandbox);
   setTxt('sfCopy', dict.sfCopy);
+
+  // Render 4 Click-to-Play Flagship Mini-Demos (strictly max 1 active, 0% idle GPU)
+  if (ovMiniGrid && !isEmbedMode) {
+    stopActiveMiniDemo();
+    ovMiniGrid.innerHTML = '';
+    (dict.miniDemos || []).forEach((demo) => {
+      const card = document.createElement('article');
+      card.className = 'mini-demo-card';
+      const embedUrl = `./index.html?effect=${encodeURIComponent(demo.id)}&embed=1${demo.presetId ? `&preset=${encodeURIComponent(demo.presetId)}` : ''}`;
+      card.innerHTML = `
+        <div class="site-browser-bar">
+          <div class="site-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <span class="mini-tag">${demo.tag}</span>
+        </div>
+        <div class="mini-viewport">
+          <img class="mini-poster" src="${demo.poster}" alt="${demo.name}" loading="lazy" />
+          <button class="mini-play-overlay" type="button">${dict.miniPlay}</button>
+        </div>
+        <div class="mini-card-foot">
+          <h3>${demo.name}</h3>
+          <div class="mini-card-actions">
+            <button class="preset-copy-btn mini-toggle-btn" type="button">${dict.miniPlay}</button>
+            <button class="preset-preview-btn mini-open-btn" type="button">${dict.miniOpen}</button>
+          </div>
+        </div>
+      `;
+
+      const togglePlay = () => {
+        const wasPlaying = activeMiniCard === card;
+        stopActiveMiniDemo();
+        if (wasPlaying) return;
+        const vp = card.querySelector('.mini-viewport');
+        const iframe = document.createElement('iframe');
+        iframe.src = embedUrl;
+        iframe.title = demo.name;
+        iframe.allow = 'autoplay';
+        vp.appendChild(iframe);
+        card.classList.add('is-playing');
+        card.querySelector('.mini-toggle-btn').textContent = dict.miniStop;
+        activeMiniCard = card;
+      };
+
+      card.querySelector('.mini-play-overlay').onclick = togglePlay;
+      card.querySelector('.mini-toggle-btn').onclick = togglePlay;
+      card.querySelector('.mini-open-btn').onclick = () => {
+        const pObj = demo.presetId ? STUDIO_PRESETS.find((p) => p.id === demo.presetId) || null : null;
+        setViewMode('sandbox', { effectIdToOpen: demo.id, presetContext: pObj });
+      };
+
+      ovMiniGrid.appendChild(card);
+    });
+  }
 
   // Render 8 Presets
   ovPresetsGrid.innerHTML = '';
@@ -750,7 +828,21 @@ langToggleBtn?.addEventListener('click', () => {
   renderList(false);
 });
 
+// Pause active mini-demo when scrolled out of view (0% idle GPU)
+const miniSectionEl = document.getElementById('ovMiniDemos');
+if (miniSectionEl && typeof IntersectionObserver !== 'undefined' && !isEmbedMode) {
+  const miniObs = new IntersectionObserver(
+    (entries) => {
+      if (entries[0] && !entries[0].isIntersecting && activeMiniCard) {
+        stopActiveMiniDemo();
+      }
+    },
+    { threshold: 0.05 }
+  );
+  miniObs.observe(miniSectionEl);
+}
+
 // Boot
-renderOverview();
+if (!isEmbedMode) renderOverview();
 renderList(true);
 setViewMode(viewMode);

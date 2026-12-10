@@ -608,7 +608,8 @@ export const VENOM_BUTTON_EFFECT = {
   name: 'Venom Symbiote Button (WebGL2)',
   category: 'buttons',
   catLabel: 'Botón · WebGL2 Raymarching + Verlet 1:1',
-  desc: 'Port 1:1 del Venom Button en WebGL2: píldora negra viscosa con física Verlet de tentáculos simbiontes que persiguen, atrapan y se tensan hasta romperse con el cursor 3D, reflejos especulares ACES y FXAA.',
+  author: '@thedev',
+  desc: 'Port 1:1 del Venom Button (@thedev) en WebGL2: píldora negra viscosa con física Verlet de tentáculos simbiontes que persiguen, atrapan y se tensan hasta romperse con el cursor 3D, reflejos especulares ACES y FXAA.',
   mount({ stage, extraControls }) {
     const wrap = document.createElement('div');
     wrap.style.cssText = 'position:absolute;inset:0;background:#ffffff;overflow:hidden;user-select:none;';
